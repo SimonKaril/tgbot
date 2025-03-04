@@ -1,0 +1,30 @@
+Name: tgbot.rpc
+ListenOn: 0.0.0.0:8080
+#Etcd:
+#  Hosts:
+#  - 127.0.0.1:2379
+#  Key: tgbot.rpc
+
+DB:
+  DataSource:
+    - "root:Zq11UrHB@tcp(192.168.50.251:3316)/tg?charset=utf8mb4&parseTime=true"
+  MaxIdleConns: 1000
+  MaxOpenConns: 1000
+  MaxLifeTime: 1000
+
+Redis:
+  Host: 127.0.0.1:6379
+  Type: node
+  Pass: ohEoQzPLaj
+  Tls: false
+  NonBlock: false
+  Key:
+
+Webhook:
+  Domain: "https://a296-223-197-136-117.ngrok-free.app"
+
+GateWay:
+  Domain: "https://stg-marble-h5.tzi789.com/api/"
+
+HttpCallBack:
+  Domain: ":8817"

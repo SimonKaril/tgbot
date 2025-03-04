@@ -1,0 +1,52 @@
+// goctl rpc protoc tgbot.proto --go_out=./types --go-grpc_out=./types --zrpc_out=. --style goZero
+
+syntax = "proto3";
+
+package tgbot;
+option go_package="./tgbot";
+
+service TgBot {
+  // 创建或更新Bot Token
+  rpc CreateOrUpdateToken(CreateOrUpdateTokenRequest) returns (CreateOrUpdateTokenResponse);
+  // 获取Bot Token
+  rpc GetBotTokens(GetBotTokensRequest) returns (GetBotTokensResponse);
+  // 启用/禁用Bot
+  rpc UpdateBotStatus(UpdateBotStatusRequest) returns (UpdateBotStatusResponse);
+}
+
+message CreateOrUpdateTokenRequest {
+  int64 company_id = 1;
+  string bot_token = 2;
+}
+
+message CreateOrUpdateTokenResponse {
+  int32 code = 1;
+  string message = 2;
+  bool is_update = 3;
+}
+
+message GetBotTokensRequest {
+  int64 company_id = 1;
+}
+
+message GetBotTokensResponse {
+  BotToken token = 1;
+}
+
+message BotToken {
+  int64 id = 1;
+  int64 company_id = 2;
+  string bot_token = 3;
+  int32 status = 4;
+}
+
+message UpdateBotStatusRequest {
+  int64 company_id = 1;
+  string bot_token = 2;
+  int32 status = 3;
+}
+
+message UpdateBotStatusResponse {
+  int32 code = 1;
+  string message = 2;
+} 
