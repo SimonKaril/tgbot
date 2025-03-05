@@ -4,13 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"git.168tzi.com/cash/tgbot/internal/config"
-	"github.com/go-telegram/bot/models"
 	"io"
-	"log"
 	"net/http"
 	"strings"
 	"sync"
+
+	"git.168tzi.com/cash/tgbot/internal/config"
+	"github.com/go-telegram/bot/models"
 
 	"git.168tzi.com/cash/tgbot/internal/model"
 
@@ -85,6 +85,7 @@ func (m *BotManager) GetBot(ctx context.Context, token string) (*Bot, error) {
 
 	bot, exists := m.botMap[token]
 	if !exists {
+		logx.Errorf("bot not found")
 		return nil, fmt.Errorf("bot not found")
 	}
 	return bot, nil
@@ -96,33 +97,43 @@ func (m *BotManager) GetBot(ctx context.Context, token string) (*Bot, error) {
 // 内存如果不存在则启动
 // 数据库如果已存在则更新
 // 数据库如果不存在则创建
-func (m *BotManager) CreateOrUpdateToken(ctx context.Context, companyID int64, token string) (bool, error) {
-
+func (m *BotManager) CreateOrUpdateToken(ctx context.Context, companyID int64, token string) error {
 	oldToken, err := m.botTokenModel.FindByCompanyID(ctx, companyID)
 	if err != nil {
-		// todo: handle notfound error
-		return false, fmt.Errorf("failed to find bot token: %w", err)
+		logx.Errorf("CreateOrUpdateToken failed to find bot token: %v", err)
+		return err
 	}
 
-	logx.Debugf("[CreateOrUpdateToken] oldToken: %+v", oldToken)
+	oldToken.BotToken = token
+	// todo 验证bot是否合法
+	err = m.botTokenModel.Update(ctx, oldToken)
+	if err != nil {
+		logx.Errorf("CreateOrUpdateToken failed to update bot token: %v", err)
+		return err
+	}
 
-	panic("not implemented")
+	return nil
 }
 
 // UpdateBotStatus 更新Bot状态
 func (m *BotManager) UpdateBotStatus(ctx context.Context, id int64, status int) error {
 	botToken, err := m.botTokenModel.FindOne(ctx, id)
+	if err != nil || botToken == nil {
+		logx.Errorf("UpdateBotStatus failed to find bot token: %v", err)
+		return err
+	}
+	err = m.botTokenModel.UpdateStatus(ctx, id, status)
 	if err != nil {
-		return fmt.Errorf("failed to find bot token: %w", err)
+		logx.Errorf("UpdateBotStatus failed to update bot status: %v", err)
+		return err
 	}
 
-	logx.Debugf("[UpdateBotStatus] botToken: %+v", botToken)
-
-	panic("not implemented")
-
+	return nil
 }
 
-func (m *BotManager) LoadHttpCallBack(ctx context.Context) {
+// StartWebhookServer 启动 Webhook 服务器来接收 Telegram 回调
+// 注意：此函数应该在单独的 goroutine 中调用，因为它会阻塞当前线程
+func (m *BotManager) StartWebhookServer(ctx context.Context) error {
 	// 启动 HTTP 服务器以接收 Webhook 请求
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		// 读取请求体
@@ -141,9 +152,9 @@ func (m *BotManager) LoadHttpCallBack(ctx context.Context) {
 
 		messageJSON, err := json.Marshal(update)
 		if err != nil {
-			log.Printf("Error marshalling message to JSON: %v", err)
+			logx.Errorf("Error marshalling message to JSON: %v", err)
 		} else {
-			log.Printf("HandleFunc Received message: %s\n", messageJSON)
+			logx.Infof("Received webhook update: %s", messageJSON)
 		}
 
 		// 处理 Webhook 请求
@@ -159,5 +170,6 @@ func (m *BotManager) LoadHttpCallBack(ctx context.Context) {
 		}
 	})
 
-	log.Fatal(http.ListenAndServe(m.config.HttpCallBack.Domain, nil)) // 确保端口开放并可访问
+	logx.Infof("Starting webhook server on %s", m.config.HttpCallBack.Domain)
+	return http.ListenAndServe(m.config.HttpCallBack.Domain, nil)
 }

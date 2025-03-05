@@ -2,6 +2,7 @@ package logic
 
 import (
 	"context"
+
 	"git.168tzi.com/cash/tgbot/tgbotclient"
 
 	"github.com/zeromicro/go-zero/core/logx"
@@ -33,7 +34,15 @@ func (l *GetBotTokensLogic) GetBotTokens(in *tgbotclient.GetBotTokensRequest) (*
 		return nil, err
 	}
 
-	logx.Debugf("[GetBotTokens] in: %v, tokens: %v", in, tokens)
+	// 将 model.BotToken 转换为 tgbot.BotToken
+	botToken := &tgbotclient.BotToken{
+		Id:        tokens.ID,
+		CompanyId: tokens.CompanyID,
+		BotToken:  tokens.BotToken,
+		Status:    int32(tokens.Status),
+	}
 
-	panic("implement me")
+	return &tgbotclient.GetBotTokensResponse{
+		Token: botToken,
+	}, nil
 }

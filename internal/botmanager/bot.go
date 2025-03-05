@@ -2,9 +2,9 @@ package botmanager
 
 import (
 	"context"
-	"fmt"
 	"git.168tzi.com/cash/tgbot/internal/config"
 	"git.168tzi.com/cash/tgbot/internal/model"
+	"github.com/zeromicro/go-zero/core/logx"
 	"sync"
 
 	"github.com/go-telegram/bot"
@@ -27,7 +27,8 @@ func NewBot(companyID int64, token string, redisClient *redis.Redis, botTokenMod
 
 	client, err := bot.New(token)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create telegram bot: %w", err)
+		logx.Errorf("NewBot failed to create telegram bot: %v", err)
+		return nil, err
 	}
 
 	handler := NewBotHandler(token, redisClient, botTokenModel, config)
@@ -59,7 +60,8 @@ func (b *Bot) Start(ctx context.Context) error {
 
 	// 启动Webhook
 	if err := b.startWebhook(ctx); err != nil {
-		return fmt.Errorf("failed to start webhook: %w", err)
+		logx.Errorf("Start failed to start webhook: %v", err)
+		return err
 	}
 
 	b.running = true
@@ -77,7 +79,8 @@ func (b *Bot) Stop(ctx context.Context) error {
 
 	// 删除Webhook
 	if _, err := b.client.DeleteWebhook(ctx, &bot.DeleteWebhookParams{}); err != nil {
-		return fmt.Errorf("failed to delete webhook: %w", err)
+		logx.Errorf("Stop failed to delete webhook: %w", err)
+		return err
 	}
 
 	b.running = false
@@ -91,7 +94,8 @@ func (b *Bot) startWebhook(ctx context.Context) error {
 		DropPendingUpdates: false, // 不丢弃待处理的更新
 	})
 	if err != nil {
-		fmt.Errorf("failed to delete webhook for bot with token %s: %v", b.token, err) //nolint:errcheck
+		logx.Errorf("startWebhook failed to delete webhook for bot with token %s: %v", b.token, err)
+		return err
 	}
 
 	// 这里应该从配置中获取webhook URL, TODO: 从配置中获取 webhook URL
@@ -103,7 +107,8 @@ func (b *Bot) startWebhook(ctx context.Context) error {
 	})
 
 	if err != nil {
-		return fmt.Errorf("failed to set webhook: %w", err)
+		logx.Errorf("failed to set webhook: %w", err)
+		return err
 	}
 
 	return nil

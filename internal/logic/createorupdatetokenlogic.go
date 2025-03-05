@@ -27,9 +27,12 @@ func NewCreateOrUpdateTokenLogic(ctx context.Context, svcCtx *svc.ServiceContext
 
 // CreateOrUpdateToken 创建或更新Bot Token
 func (l *CreateOrUpdateTokenLogic) CreateOrUpdateToken(in *tgbot.CreateOrUpdateTokenRequest) (*tgbot.CreateOrUpdateTokenResponse, error) {
-	isUpdate, err := l.svcCtx.BotManager.CreateOrUpdateToken(l.ctx, in.CompanyId, in.BotToken)
+	err := l.svcCtx.BotManager.CreateOrUpdateToken(l.ctx, in.CompanyId, in.BotToken)
+	if err != nil {
 
-	logx.Debugf("CreateOrUpdateToken isUpdate=%+v err=%+v", isUpdate, err)
+		logx.Errorf("CreateOrUpdateToken err=%+v", err)
+		return nil, err
+	}
 
 	panic("implement me")
 }

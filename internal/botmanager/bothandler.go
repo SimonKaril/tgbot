@@ -12,7 +12,6 @@ import (
 	"github.com/tidwall/gjson"
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/redis"
-	"log"
 	"strconv"
 )
 
@@ -36,17 +35,11 @@ func NewBotHandler(token string, redisClient *redis.Redis, botTokenModel model.B
 
 // HandleStart 处理/start命令
 func (h *BotHandler) HandleStart(ctx context.Context, b *bot.Bot, update *models.Update) {
-	botJson, err := json.Marshal(b.ID())
-	if err != nil {
-		log.Printf("Error marshalling message to JSON: %v", err)
-	} else {
-		log.Printf("botJson Received message: %s\n", botJson)
-	}
 	messageJSON, err := json.Marshal(update.Message)
 	if err != nil {
-		log.Printf("Error marshalling message to JSON: %v", err)
+		logx.Errorf("HandleStart error marshalling message to JSON: %v", err)
 	} else {
-		log.Printf("handleStart Received message: %s\n", messageJSON)
+		logx.Errorf("HandleStart Received message: %s\n", messageJSON)
 	}
 
 	userToken, companyUrl := h.userRegisterAndLogin(ctx, b, update)
@@ -56,8 +49,8 @@ func (h *BotHandler) HandleStart(ctx context.Context, b *bot.Bot, update *models
 
 	companyUrl = "https://" + companyUrl + "/sso?token=" + userToken
 
-	println("\nuserToken \n", userToken)
-	println("\ncompanyUrl \n", companyUrl)
+	logx.Infof("userToken : %v", userToken)
+	logx.Infof("companyUrl : \n %v", companyUrl)
 
 	buttons := [][]models.KeyboardButton{
 		{{Text: "open game"}},
@@ -113,7 +106,7 @@ func (h *BotHandler) getBusinessID(ctx context.Context, b *bot.Bot, update *mode
 func (h *BotHandler) userRegisterAndLogin(ctx context.Context, b *bot.Bot, update *models.Update) (string, string) {
 	companyId := h.getBusinessID(ctx, b, update)
 	if companyId == "" {
-		log.Printf("getBusinessID error bot token: %s", b.Token())
+		logx.Errorf("getBusinessID error bot token: %s", b.Token())
 		return "", ""
 	}
 	httpCli := httpClient.NewHttp()
@@ -145,22 +138,22 @@ func (h *BotHandler) userRegisterAndLogin(ctx context.Context, b *bot.Bot, updat
 // HandleDefault 处理默认消息
 func (h *BotHandler) HandleDefault(ctx context.Context, b *bot.Bot, update *models.Update) {
 	if update == nil || update.Message == nil {
-		log.Printf("handleMenuSelection: update or update.Message is nil")
+		logx.Errorf("handleMenuSelection: update or update.Message is nil")
 		return
 	}
 
 	botJson, err := json.Marshal(b.ID())
 	if err != nil {
-		log.Printf("Error marshalling message to JSON: %v", err)
+		logx.Errorf("Error marshalling message to JSON: %v", err)
 	} else {
-		log.Printf("botJson Received message: %s\n", botJson)
+		logx.Errorf("botJson Received message: %s\n", botJson)
 	}
 
 	messageJSON, err := json.Marshal(update.Message)
 	if err != nil {
-		log.Printf("Error marshalling message to JSON: %v", err)
+		logx.Errorf("Error marshalling message to JSON: %v", err)
 	} else {
-		log.Printf("handleMenuSelection Received message: %s\n", messageJSON)
+		logx.Errorf("handleMenuSelection Received message: %s\n", messageJSON)
 	}
 
 	userToken, companyUrl := h.userRegisterAndLogin(ctx, b, update)
@@ -170,8 +163,8 @@ func (h *BotHandler) HandleDefault(ctx context.Context, b *bot.Bot, update *mode
 
 	companyUrl = "https://" + companyUrl + "/sso?token=" + userToken
 
-	println("\nuserToken \n", userToken)
-	println("\ncompanyUrl \n", companyUrl)
+	logx.Infof("userToken : %v", userToken)
+	logx.Infof("companyUrl :\n %v", companyUrl)
 
 	switch update.Message.Text {
 	case "open game":
