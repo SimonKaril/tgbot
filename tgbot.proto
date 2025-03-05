@@ -12,6 +12,8 @@ service TgBot {
   rpc GetBotTokens(GetBotTokensRequest) returns (GetBotTokensResponse);
   // 启用/禁用Bot
   rpc UpdateBotStatus(UpdateBotStatusRequest) returns (UpdateBotStatusResponse);
+  // 添加Bot
+  rpc AddBot(UpdateBotStatusRequest) returns (UpdateBotStatusResponse);
 }
 
 message CreateOrUpdateTokenRequest {

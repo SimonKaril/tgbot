@@ -1,9 +1,17 @@
-Name: tgbot.rpc
-ListenOn: 0.0.0.0:8080
+Name: cash.tgbot.rpc
+ListenOn: :8080
 #Etcd:
 #  Hosts:
-#  - 127.0.0.1:2379
-#  Key: tgbot.rpc
+#    - 192.168.50.251:2379
+#  Key: cash.tgbot.rpc
+#Timeout: 5000 # 超时时间5s
+#
+#UsersRpc:
+#  Etcd:
+#    Hosts:
+#      - 192.168.50.251:2379
+#    Key: cash.users.rpc
+#  Timeout: 5000
 
 DB:
   DataSource:
@@ -12,19 +20,11 @@ DB:
   MaxOpenConns: 1000
   MaxLifeTime: 1000
 
-Redis:
-  Host: 127.0.0.1:6379
-  Type: node
-  Pass: ohEoQzPLaj
-  Tls: false
-  NonBlock: false
-  Key:
-
 Webhook:
-  Domain: "https://a296-223-197-136-117.ngrok-free.app"
+  Url: "https://a296-223-197-136-117.ngrok-free.app"
 
 GateWay:
-  Domain: "https://stg-marble-h5.tzi789.com/api/"
+  Url: "https://stg-marble-h5.tzi789.com/api/"
 
 HttpCallBack:
-  Domain: ":8817"
+  Port: ":8817"

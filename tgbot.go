@@ -26,11 +26,15 @@ func main() {
 
 	ctx := svc.NewServiceContext(c)
 
-	go ctx.BotManager.LoadBot(context.Background())
-
-	// 异步启动http服务
 	go func() {
-		if err := ctx.BotManager.StartWebhookServer(context.Background()); err != nil {
+		if err := ctx.BotManager.LoadBot(context.Background()); err != nil {
+			logx.Errorf("main LoadBot failed: %v", err)
+			// todo 终止服务/重新启动
+		}
+	}()
+
+	go func() {
+		if err := ctx.TgCallBackServer.StartWebhookServer(); err != nil {
 			logx.Errorf("main webhook server failed: %v", err)
 			// todo 终止服务/重新启动
 		}

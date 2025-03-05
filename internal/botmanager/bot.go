@@ -2,13 +2,13 @@ package botmanager
 
 import (
 	"context"
+	"sync"
+
 	"git.168tzi.com/cash/tgbot/internal/config"
 	"git.168tzi.com/cash/tgbot/internal/model"
 	"github.com/zeromicro/go-zero/core/logx"
-	"sync"
 
 	"github.com/go-telegram/bot"
-	"github.com/zeromicro/go-zero/core/stores/redis"
 )
 
 // Bot 表示一个Telegram机器人
@@ -23,15 +23,13 @@ type Bot struct {
 }
 
 // NewBot 创建一个新的Bot
-func NewBot(companyID int64, token string, redisClient *redis.Redis, botTokenModel model.BotTokenModel, config config.Config) (*Bot, error) {
-
+func NewBot(companyID int64, token string, botTokenModel model.BotTokenModel, config config.Config) (*Bot, error) {
 	client, err := bot.New(token)
 	if err != nil {
 		logx.Errorf("NewBot failed to create telegram bot: %v", err)
 		return nil, err
 	}
-
-	handler := NewBotHandler(token, redisClient, botTokenModel, config)
+	handler := NewBotHandler(token, botTokenModel, config)
 
 	return &Bot{
 		token:     token,
@@ -98,8 +96,8 @@ func (b *Bot) startWebhook(ctx context.Context) error {
 		return err
 	}
 
-	// 这里应该从配置中获取webhook URL, TODO: 从配置中获取 webhook URL
-	webhookURL := b.config.Webhook.Domain + "/" + b.token
+	// 这里应该从配置中获取webhook URL
+	webhookURL := b.config.Webhook.Url + "/" + b.token
 
 	// 设置Webhook
 	_, err = b.client.SetWebhook(ctx, &bot.SetWebhookParams{
@@ -129,4 +127,8 @@ func (b *Bot) IsRunning() bool {
 	b.mutex.Lock()
 	defer b.mutex.Unlock()
 	return b.running
+}
+
+func (b *Bot) GetClient() *bot.Bot {
+	return b.client
 }

@@ -5,7 +5,6 @@ go 1.23.4
 require (
 	git.168tzi.com/cash/common v1.1.36
 	github.com/go-telegram/bot v1.14.0
-	github.com/redis/go-redis/v9 v9.7.1
 	github.com/tidwall/gjson v1.18.0
 	github.com/zeromicro/go-zero v1.8.1
 	google.golang.org/grpc v1.67.0
@@ -13,6 +12,8 @@ require (
 	gorm.io/driver/mysql v1.5.7
 	gorm.io/gorm v1.25.12
 )
+
+replace git.168tzi.com/cash/common => D:\code\golang\goServer\common
 
 require (
 	filippo.io/edwards25519 v1.1.0 // indirect
@@ -58,6 +59,7 @@ require (
 	github.com/prometheus/client_model v0.6.1 // indirect
 	github.com/prometheus/common v0.62.0 // indirect
 	github.com/prometheus/procfs v0.15.1 // indirect
+	github.com/redis/go-redis/v9 v9.7.1 // indirect
 	github.com/spaolacci/murmur3 v1.1.0 // indirect
 	github.com/tidwall/match v1.1.1 // indirect
 	github.com/tidwall/pretty v1.2.0 // indirect

@@ -12,14 +12,16 @@ type Config struct {
 	DB gorm.MysqlConfig
 
 	Webhook struct {
-		Domain string
+		Url string
 	}
 
 	GateWay struct {
-		Domain string
+		Url string
 	}
 
 	HttpCallBack struct {
-		Domain string
+		Port string
 	}
+
+	UsersRpc zrpc.RpcClientConf
 }
