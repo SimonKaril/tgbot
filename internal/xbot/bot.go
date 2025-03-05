@@ -1,47 +1,49 @@
-package botmanager
+package xbot
 
 import (
 	"context"
+	"fmt"
 	"sync"
 
-	"git.168tzi.com/cash/tgbot/internal/config"
-	"github.com/zeromicro/go-zero/core/logx"
-
 	"github.com/go-telegram/bot"
+	"github.com/zeromicro/go-zero/core/logx"
 )
 
 // Bot 表示一个Telegram机器人
 type Bot struct {
-	token     string
-	companyID int64
-	client    *bot.Bot
-	running   bool
-	mutex     sync.Mutex
-	config    config.Config
-	handler   bot.HandlerFunc
+	token       string
+	companyID   int64
+	client      *bot.Bot
+	running     bool
+	mutex       sync.Mutex
+	handlerFunc bot.HandlerFunc
+	webhookUrl  string
 }
 
 // NewBot 创建一个新的Bot
-func NewBot(companyID int64, token string, config config.Config, handler bot.HandlerFunc) (*Bot, error) {
+func NewBot(companyID int64, token, webhookUrl string, handlerFunc bot.HandlerFunc) (*Bot, error) {
+
 	client, err := bot.New(token)
 	if err != nil {
-		logx.Errorf("NewBot failed to create telegram bot: %v", err)
+		logx.Errorf("NewBot failed to create telegram xbot: %v", err)
 		return nil, err
 	}
 
 	return &Bot{
-		token:     token,
-		companyID: companyID,
-		client:    client,
-		handler:   handler,
-		running:   false,
-		mutex:     sync.Mutex{},
-		config:    config,
+		token:       token,
+		companyID:   companyID,
+		client:      client,
+		handlerFunc: handlerFunc,
+		running:     false,
+		mutex:       sync.Mutex{},
+		webhookUrl:  webhookUrl,
 	}, nil
 }
 
 // Start 启动Bot
 func (b *Bot) Start(ctx context.Context) error {
+
+	logx.Debugf("Starting xbot with token: %s", b.token)
 
 	b.mutex.Lock()
 	defer b.mutex.Unlock()
@@ -51,8 +53,8 @@ func (b *Bot) Start(ctx context.Context) error {
 	}
 
 	// 注册消息处理器
-	b.client.RegisterHandler(bot.HandlerTypeMessageText, "/start", bot.MatchTypeExact, b.handler)
-	b.client.RegisterHandler(bot.HandlerTypeMessageText, "", bot.MatchTypePrefix, b.handler)
+	b.client.RegisterHandler(bot.HandlerTypeMessageText, "/start", bot.MatchTypeExact, b.handlerFunc)
+	b.client.RegisterHandler(bot.HandlerTypeMessageText, "", bot.MatchTypePrefix, b.handlerFunc)
 
 	// 启动Webhook
 	if err := b.startWebhook(ctx); err != nil {
@@ -66,6 +68,9 @@ func (b *Bot) Start(ctx context.Context) error {
 
 // Stop 停止Bot
 func (b *Bot) Stop(ctx context.Context) error {
+
+	logx.Debugf("Stopping xbot with token: %s", b.token)
+
 	b.mutex.Lock()
 	defer b.mutex.Unlock()
 
@@ -85,29 +90,26 @@ func (b *Bot) Stop(ctx context.Context) error {
 
 // startWebhook 启动Webhook
 func (b *Bot) startWebhook(ctx context.Context) error {
+
+	logx.Debugf("Starting webhook for xbot with token: %s", b.token)
+
 	// 先删除现有的webhook
-	_, err := b.client.DeleteWebhook(context.Background(), &bot.DeleteWebhookParams{
+	_, err := b.client.DeleteWebhook(ctx, &bot.DeleteWebhookParams{
 		DropPendingUpdates: false, // 不丢弃待处理的更新
 	})
 	if err != nil {
-		logx.Errorf("startWebhook failed to delete webhook for bot with token %s: %v", b.token, err)
+		logx.Errorf("startWebhook failed to delete webhook for xbot with token %s: %v", b.token, err)
 		return err
 	}
 
-	// 这里应该从配置中获取webhook URL
-	webhookURL := b.config.Webhook.Url + "/" + b.token
+	webhookURL := fmt.Sprintf("%s/%s", b.webhookUrl, b.token)
 
 	// 设置Webhook
 	_, err = b.client.SetWebhook(ctx, &bot.SetWebhookParams{
 		URL: webhookURL,
 	})
 
-	if err != nil {
-		logx.Errorf("failed to set webhook: %w", err)
-		return err
-	}
-
-	return nil
+	return err
 }
 
 // GetToken 获取Bot的Token

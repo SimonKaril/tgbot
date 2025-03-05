@@ -92,9 +92,9 @@ func (m *DefaultBotTokenModel) UpdateStatus(ctx context.Context, id int64, statu
 // Delete 删除记录
 func (m *DefaultBotTokenModel) Delete(ctx context.Context, id int64) error {
 	return m.db.WithContext(ctx).Delete(&BotToken{}, id).Error
-} 
+}
 
-// FindAllEnabled retrieves all enabled bot tokens with pagination
+// FindAllEnabled retrieves all enabled xbot tokens with pagination
 func (m *DefaultBotTokenModel) FindAllEnabled(ctx context.Context, offset int64, pageSize int) ([]*BotToken, error) {
 	var result []*BotToken
 	err := m.db.WithContext(ctx).

@@ -1,0 +1,135 @@
+package bothandler
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"strconv"
+
+	"git.168tzi.com/cash/common/protocol/system"
+	"git.168tzi.com/cash/common/protocol/users"
+	"git.168tzi.com/cash/tgbot/internal/rpcclient"
+	"git.168tzi.com/cash/tgbot/internal/xbot/botmanager"
+	"git.168tzi.com/cash/tgbot/internal/xbot/botmenu"
+	"github.com/go-telegram/bot"
+	"github.com/go-telegram/bot/models"
+	"github.com/zeromicro/go-zero/core/logx"
+)
+
+func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter) bot.HandlerFunc {
+	return func(ctx context.Context, bot *bot.Bot, update *models.Update) {
+		if update.Message.Text == "/start" {
+			handleStart(ctx, bot, update, rpc, botGetter)
+		} else {
+			handleDefault(ctx, bot, update, rpc, botGetter)
+		}
+		return
+	}
+}
+
+// 处理/start命令
+func handleStart(ctx context.Context, b *bot.Bot, update *models.Update,
+	rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter) {
+
+	logx.Debugf("handleStart token: %s, update: %v", b.Token(), update)
+
+	messageJSON, err := json.Marshal(update.Message)
+	if err != nil {
+		logx.Errorf("handleStart error marshalling message to JSON: %v", err)
+		return
+	}
+	logx.Debugf("handleStart Received message: %s", messageJSON)
+
+	userToken, companyDomain, err := userRegisterAndLogin(ctx, b, update, rpc, botGetter)
+	if companyDomain == "" || err != nil {
+		logx.Errorf("handleStart can not get bot token : %v, err : %v", b.Token(), err)
+		return
+	}
+	// 组装url
+	companyUrl := fmt.Sprintf("https://%s/sso?token=%s", companyDomain, userToken)
+
+	logx.Debugf("handleStart companyUrl: %s", companyUrl)
+
+	if err := botmenu.SendStartMenu(ctx, b, update, companyUrl); err != nil {
+		logx.Errorf("handleStart error sending default message: %v", err)
+	}
+
+	return
+}
+
+// 处理默认消息
+func handleDefault(ctx context.Context, b *bot.Bot, update *models.Update,
+	rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter) {
+
+	logx.Debugf("handleDefault token: %s, update: %v", b.Token(), update)
+
+	if update == nil || update.Message == nil {
+		logx.Errorf("HandleDefault: update or update.Message is nil")
+		return
+	}
+
+	messageJSON, err := json.Marshal(update.Message)
+	if err != nil {
+		logx.Errorf("HandleDefault Error marshalling message to JSON: %v", err)
+	}
+	logx.Infof("HandleDefault Received message: %s\n", messageJSON)
+
+	userToken, companyDomain, err := userRegisterAndLogin(ctx, b, update, rpc, botGetter)
+	if companyDomain == "" || err != nil {
+		logx.Errorf("HandleDefault can not get bot token : %v, err : %v", b.Token(), err)
+		return
+	}
+	companyUrl := fmt.Sprintf("https://%s/sso?token=%s", companyDomain, userToken)
+
+	logx.Debugf("handleDefault companyUrl: %s", companyUrl)
+
+	if err := botmenu.DefaultMenu(ctx, b, update, companyUrl); err != nil {
+		logx.Errorf("HandleDefault error sending default message: %v", err)
+	}
+	return
+}
+
+func userRegisterAndLogin(ctx context.Context, b *bot.Bot, update *models.Update,
+	rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter) (string, string, error) {
+
+	bot, ok := botGetter.GetBot(ctx, b.Token())
+	if !ok {
+		logx.Errorf("getBusinessID error xbot token: %s", b.Token())
+		return "", "", nil
+	}
+
+	companyId := bot.GetCompanyID()
+
+	// todo: account 还是这样拼接?
+	apiResp, err := rpc.UsersCli.OneClickLogin(ctx, &users.OneClickLoginRequest{
+		Account:   "tg-" + strconv.FormatInt(update.Message.Chat.ID, 10),
+		CompanyId: companyId,
+		Platform:  "tg",
+		IsClient:  true,
+	})
+	if err != nil {
+		logx.Errorf("oneClickLogin error: %v", err)
+		return "", "", err
+	}
+
+	sysApiResp, err := system.NewSystemClient(rpc.SysCli.Conn()).ListSysLinkSettings(ctx, &system.ListSysLinkSettingsRequest{
+		CompanyId: companyId,
+		LoginType: int32(users.UserType_UserTypeMember),
+	})
+
+	userToken := apiResp.Token
+	if userToken == "" {
+		logx.Errorf("token is nil")
+		return "", "", nil
+	}
+
+	companyUrl := ""
+	for _, setting := range sysApiResp.SysLinkSettings {
+		// 会员 && h5启用
+		if setting.LoginType == int32(users.UserType_UserTypeMember) && setting.IsWebChange == int32(system.SwitchStatus_ON) {
+			companyUrl = setting.Url
+			break
+		}
+	}
+	return userToken, companyUrl, nil
+}

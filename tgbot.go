@@ -3,13 +3,15 @@ package main
 import (
 	"context"
 	"flag"
+
 	"git.168tzi.com/cash/tgbot/internal/config"
 	"git.168tzi.com/cash/tgbot/internal/server"
 	"git.168tzi.com/cash/tgbot/internal/svc"
+	"git.168tzi.com/cash/tgbot/internal/tgcallback"
 	"git.168tzi.com/cash/tgbot/types/tgbot"
-	"github.com/zeromicro/go-zero/core/logx"
 
 	"github.com/zeromicro/go-zero/core/conf"
+	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/service"
 	"github.com/zeromicro/go-zero/zrpc"
 	"google.golang.org/grpc"
@@ -19,6 +21,7 @@ import (
 var configFile = flag.String("f", "etc/tgbot.yaml", "the config file")
 
 func main() {
+
 	flag.Parse()
 
 	var c config.Config
@@ -28,15 +31,13 @@ func main() {
 
 	go func() {
 		if err := ctx.BotManager.LoadBot(context.Background()); err != nil {
-			logx.Errorf("main LoadBot failed: %v", err)
-			// todo 终止服务/重新启动
+			panic(err)
 		}
 	}()
 
 	go func() {
-		if err := ctx.TgCallBackServer.StartWebhookServer(); err != nil {
-			logx.Errorf("main webhook server failed: %v", err)
-			// todo 终止服务/重新启动
+		if err := tgcallback.StartWebhookServer(ctx.BotManager, c.HttpCallBack.Port); err != nil {
+			panic(err)
 		}
 	}()
 

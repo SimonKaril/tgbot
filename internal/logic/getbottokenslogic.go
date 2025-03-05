@@ -30,7 +30,7 @@ func NewGetBotTokensLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetB
 func (l *GetBotTokensLogic) GetBotTokens(in *tgbotclient.GetBotTokensRequest) (*tgbotclient.GetBotTokensResponse, error) {
 	tokens, err := l.svcCtx.BotTokenModel.FindByCompanyID(l.ctx, in.CompanyId)
 	if err != nil {
-		l.Logger.Errorf("Failed to get bot tokens: %v", err)
+		l.Logger.Errorf("Failed to get xbot tokens: %v", err)
 		return nil, err
 	}
 
