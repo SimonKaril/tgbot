@@ -14,6 +14,7 @@ import (
 
 type RpcClient struct {
 	UsersCli zrpc.Client
+	SysCli   zrpc.Client
 }
 
 // ServiceContext 包含服务所需的上下文
@@ -33,21 +34,27 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		panic(err)
 	}
 
+	usersCli, err := zrpc.NewClient(c.UsersRpc)
+	if err != nil {
+		logx.Errorf("usersCli rpc err(%+v)", err)
+	}
+	sysCli, err := zrpc.NewClient(c.SysRpc)
+	if err != nil {
+		logx.Errorf("SysCli rpc err(%+v)", err)
+	}
+	rpcCli := &RpcClient{
+		UsersCli: usersCli,
+		SysCli:   sysCli,
+	}
+
 	// 初始化模型
 	botTokenModel := model.NewBotTokenModel(db)
 
 	// 初始化Bot管理器
-	botManager := botmanager.NewBotManager(botTokenModel, c)
+	botManager := botmanager.NewBotManager(botTokenModel, c, botmanager.NewBotHandlerFunc(rpcCli, botTokenModel))
 
 	httpServer := tgCallBackServer.NewBotManager(botManager, c)
 
-	usersCli, err := zrpc.NewClient(c.UsersRpc)
-	if err != nil {
-		logx.Errorf("sms rpc err(%+v)", err)
-	}
-	rpcCli := &RpcClient{
-		UsersCli: usersCli,
-	}
 	return &ServiceContext{
 		Config:           c,
 		BotManager:       botManager,

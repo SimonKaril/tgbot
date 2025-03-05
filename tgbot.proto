@@ -51,4 +51,9 @@ message UpdateBotStatusRequest {
 message UpdateBotStatusResponse {
   int32 code = 1;
   string message = 2;
-} 
+}
+
+message AddBotRequest {
+  int64 company_id = 1;
+  string bot_token = 2;
+}

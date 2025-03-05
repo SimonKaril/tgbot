@@ -1,17 +1,24 @@
 Name: cash.tgbot.rpc
 ListenOn: :8080
-#Etcd:
-#  Hosts:
-#    - 192.168.50.251:2379
-#  Key: cash.tgbot.rpc
-#Timeout: 5000 # 超时时间5s
-#
-#UsersRpc:
-#  Etcd:
-#    Hosts:
-#      - 192.168.50.251:2379
-#    Key: cash.users.rpc
-#  Timeout: 5000
+Etcd:
+  Hosts:
+    - 192.168.50.251:2379
+  Key: cash.tgbot.rpc
+Timeout: 5000 # 超时时间5s
+
+UsersRpc:
+  Etcd:
+    Hosts:
+      - 192.168.50.251:2379
+    Key: cash.users.rpc
+  Timeout: 5000
+
+SystemRpc:
+  Etcd:
+    Hosts:
+      - etcd:2379
+    Key: cash.system.rpc
+  Timeout: 5000
 
 DB:
   DataSource:

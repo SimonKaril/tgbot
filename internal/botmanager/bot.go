@@ -5,7 +5,6 @@ import (
 	"sync"
 
 	"git.168tzi.com/cash/tgbot/internal/config"
-	"git.168tzi.com/cash/tgbot/internal/model"
 	"github.com/zeromicro/go-zero/core/logx"
 
 	"github.com/go-telegram/bot"
@@ -16,20 +15,19 @@ type Bot struct {
 	token     string
 	companyID int64
 	client    *bot.Bot
-	handler   *BotHandler
 	running   bool
 	mutex     sync.Mutex
 	config    config.Config
+	handler   bot.HandlerFunc
 }
 
 // NewBot 创建一个新的Bot
-func NewBot(companyID int64, token string, botTokenModel model.BotTokenModel, config config.Config) (*Bot, error) {
+func NewBot(companyID int64, token string, config config.Config, handler bot.HandlerFunc) (*Bot, error) {
 	client, err := bot.New(token)
 	if err != nil {
 		logx.Errorf("NewBot failed to create telegram bot: %v", err)
 		return nil, err
 	}
-	handler := NewBotHandler(token, botTokenModel, config)
 
 	return &Bot{
 		token:     token,
@@ -53,8 +51,8 @@ func (b *Bot) Start(ctx context.Context) error {
 	}
 
 	// 注册消息处理器
-	b.client.RegisterHandler(bot.HandlerTypeMessageText, "/start", bot.MatchTypeExact, b.handler.HandleStart)
-	b.client.RegisterHandler(bot.HandlerTypeMessageText, "", bot.MatchTypePrefix, b.handler.HandleDefault)
+	b.client.RegisterHandler(bot.HandlerTypeMessageText, "/start", bot.MatchTypeExact, b.handler)
+	b.client.RegisterHandler(bot.HandlerTypeMessageText, "", bot.MatchTypePrefix, b.handler)
 
 	// 启动Webhook
 	if err := b.startWebhook(ctx); err != nil {

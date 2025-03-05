@@ -3,6 +3,7 @@ package botmanager
 import (
 	"context"
 	"fmt"
+	"github.com/go-telegram/bot"
 	"sync"
 
 	"git.168tzi.com/cash/tgbot/internal/config"
@@ -17,15 +18,17 @@ type BotManager struct {
 	botTokenModel model.BotTokenModel
 	mutex         sync.RWMutex
 	config        config.Config
+	botHandler    bot.HandlerFunc
 }
 
 // NewBotManager 创建一个新的BotManager
-func NewBotManager(botTokenModel model.BotTokenModel, config config.Config) *BotManager {
+func NewBotManager(botTokenModel model.BotTokenModel, config config.Config, botHandler bot.HandlerFunc) *BotManager {
 	return &BotManager{
 		botMap:        make(map[string]*Bot),
 		botTokenModel: botTokenModel,
 		mutex:         sync.RWMutex{},
 		config:        config,
+		botHandler:    botHandler,
 	}
 }
 
@@ -46,7 +49,7 @@ func (m *BotManager) LoadBot(ctx context.Context) error {
 		}
 
 		for _, botToken := range botTokens {
-			bot, err := NewBot(botToken.CompanyID, botToken.BotToken, m.botTokenModel, m.config)
+			bot, err := NewBot(botToken.CompanyID, botToken.BotToken, m.config, m.botHandler)
 			if err != nil {
 				logx.Errorf("LoadBot failed to create bot %s: %v", botToken.BotToken, err)
 				continue

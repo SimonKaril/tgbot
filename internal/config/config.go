@@ -24,4 +24,5 @@ type Config struct {
 	}
 
 	UsersRpc zrpc.RpcClientConf
+	SysRpc   zrpc.RpcClientConf
 }
