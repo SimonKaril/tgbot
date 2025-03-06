@@ -7,7 +7,6 @@ import (
 	"git.168tzi.com/cash/tgbot/internal/config"
 	"git.168tzi.com/cash/tgbot/internal/server"
 	"git.168tzi.com/cash/tgbot/internal/svc"
-	"git.168tzi.com/cash/tgbot/internal/tgcallback"
 	"git.168tzi.com/cash/tgbot/types/tgbot"
 
 	"github.com/zeromicro/go-zero/core/conf"
@@ -37,11 +36,11 @@ func main() {
 		}
 	}()
 
-	go func() {
-		if err := tgcallback.StartWebhookServer(ctx.BotManager, c.HttpCallBack.Port); err != nil {
-			panic(err)
-		}
-	}()
+	//go func() {
+	//	if err := tgcallback.StartWebhookServer(ctx.BotManager, c.HttpCallBack.Port); err != nil {
+	//		panic(err)
+	//	}
+	//}()
 
 	s := zrpc.MustNewServer(c.RpcServerConf, func(grpcServer *grpc.Server) {
 		tgbot.RegisterTgBotServer(grpcServer, server.NewTgBotServer(ctx))

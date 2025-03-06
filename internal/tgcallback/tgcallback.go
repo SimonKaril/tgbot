@@ -29,7 +29,7 @@ func StartWebhookServer(botGetter botmanager.BotGetter, port string) error {
 
 		// 解析请求体为 Update 对象
 		var update models.Update
-		if err := json.Unmarshal(body, &update); err != nil {
+		if err = json.Unmarshal(body, &update); err != nil {
 			http.Error(w, "Failed to parse request body", http.StatusBadRequest)
 			return
 		}

@@ -45,3 +45,9 @@ func (s *TgBotServer) AddBot(ctx context.Context, in *tgbot.AddBotRequest) (*tgb
 	l := logic.NewAddBotLogic(ctx, s.svcCtx)
 	return l.AddBot(in)
 }
+
+// Bot回调
+func (s *TgBotServer) BotCallback(ctx context.Context, in *tgbot.BotCallbackRequest) (*tgbot.BaseResponse, error) {
+	l := logic.NewBotCallbackLogic(ctx, s.svcCtx)
+	return l.BotCallback(in)
+}
