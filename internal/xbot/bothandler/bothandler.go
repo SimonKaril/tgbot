@@ -100,8 +100,7 @@ func userRegisterAndLogin(ctx context.Context, b *bot.Bot, update *models.Update
 
 	companyId := bot.GetCompanyID()
 
-	// todo: account 还是这样拼接?
-	apiResp, err := rpc.UsersCli.OneClickLogin(ctx, &users.OneClickLoginRequest{
+	apiResp, err := users.NewUsersClient(rpc.UsersCli.Conn()).OneClickLogin(ctx, &users.OneClickLoginRequest{
 		Account:   "tg-" + strconv.FormatInt(update.Message.Chat.ID, 10),
 		CompanyId: companyId,
 		Platform:  "tg",

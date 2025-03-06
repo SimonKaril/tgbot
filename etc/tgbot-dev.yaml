@@ -7,6 +7,20 @@ Etcd:
   Key: cash.tgbot.rpc
 Timeout: 5000 # 超时时间5s
 
+UsersRpc:
+  Etcd:
+    Hosts:
+      - etcd:2379
+    Key: cash.users.rpc
+  Timeout: 5000
+
+SystemRpc:
+  Etcd:
+    Hosts:
+      - etcd:2379
+    Key: cash.system.rpc
+  Timeout: 5000
+
 DB:
   DataSource:
     - "root:Zq11UrHB@tcp(192.168.50.251:3316)/tg?charset=utf8mb4&parseTime=true"
@@ -15,7 +29,7 @@ DB:
   MaxLifeTime: 1000
 
 Webhook:
-  URL: "https://a296-223-197-136-117.ngrok-free.app"
+  Url: "https://a296-223-197-136-117.ngrok-free.app"
 
 GateWay:
   Url: "https://stg-marble-h5.tzi789.com/api/"

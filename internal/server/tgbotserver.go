@@ -39,3 +39,9 @@ func (s *TgBotServer) UpdateBotStatus(ctx context.Context, in *tgbot.UpdateBotSt
 	l := logic.NewUpdateBotStatusLogic(ctx, s.svcCtx)
 	return l.UpdateBotStatus(in)
 }
+
+// 添加Bot
+func (s *TgBotServer) AddBot(ctx context.Context, in *tgbot.AddBotRequest) (*tgbot.UpdateBotStatusResponse, error) {
+	l := logic.NewAddBotLogic(ctx, s.svcCtx)
+	return l.AddBot(in)
+}

@@ -13,6 +13,7 @@ import (
 )
 
 type (
+	AddBotRequest               = tgbot.AddBotRequest
 	BotToken                    = tgbot.BotToken
 	CreateOrUpdateTokenRequest  = tgbot.CreateOrUpdateTokenRequest
 	CreateOrUpdateTokenResponse = tgbot.CreateOrUpdateTokenResponse
@@ -28,6 +29,8 @@ type (
 		GetBotTokens(ctx context.Context, in *GetBotTokensRequest, opts ...grpc.CallOption) (*GetBotTokensResponse, error)
 		// 启用/禁用Bot
 		UpdateBotStatus(ctx context.Context, in *UpdateBotStatusRequest, opts ...grpc.CallOption) (*UpdateBotStatusResponse, error)
+		// 添加Bot
+		AddBot(ctx context.Context, in *AddBotRequest, opts ...grpc.CallOption) (*UpdateBotStatusResponse, error)
 	}
 
 	defaultTgBot struct {
@@ -57,4 +60,10 @@ func (m *defaultTgBot) GetBotTokens(ctx context.Context, in *GetBotTokensRequest
 func (m *defaultTgBot) UpdateBotStatus(ctx context.Context, in *UpdateBotStatusRequest, opts ...grpc.CallOption) (*UpdateBotStatusResponse, error) {
 	client := tgbot.NewTgBotClient(m.cli.Conn())
 	return client.UpdateBotStatus(ctx, in, opts...)
+}
+
+// 添加Bot
+func (m *defaultTgBot) AddBot(ctx context.Context, in *AddBotRequest, opts ...grpc.CallOption) (*UpdateBotStatusResponse, error) {
+	client := tgbot.NewTgBotClient(m.cli.Conn())
+	return client.AddBot(ctx, in, opts...)
 }

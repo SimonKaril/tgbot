@@ -2,7 +2,9 @@ package botmanager
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"gorm.io/gorm"
 	"sync"
 	"time"
 
@@ -105,16 +107,43 @@ func (m *BotManager) CreateOrUpdateToken(ctx context.Context, companyID int64, t
 	logx.Debugf("CreateOrUpdateToken companyID: %d, token: %s", companyID, token)
 
 	oldToken, err := m.botTokenModel.FindByCompanyID(ctx, companyID)
-	if err != nil {
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 		logx.Errorf("CreateOrUpdateToken failed to find bot token: %v", err)
 		return err
 	}
-	// todo: 老 token 是否先停掉？再更新后启动新 token
+	if oldToken.BotToken != "" {
+		// 已存在需停止
+		oldBot, ok := m.GetBot(ctx, oldToken.BotToken)
+		if !ok {
+			return fmt.Errorf("CreateOrUpdateToken failed to get bot: %v", err)
+		}
+
+		err = oldBot.Stop(ctx)
+		if err != nil {
+			logx.Errorf("CreateOrUpdateToken failed to stop bot: %v", err)
+			return err
+		}
+	}
+
+	// todo 验证bot是否合法
+	newBot, err := xbot.NewBot(companyID, token, m.webhookUrl, m.botHandlerFunc)
+	if err != nil {
+		logx.Errorf("LoadBot failed to create bot %s: %v", token, err)
+		return err
+	}
+
+	if err = newBot.Start(ctx); err != nil {
+		logx.Errorf("LoadBot failed to start bot %s: %v", token, err)
+		return err
+	}
+
+	m.mutex.Lock()
+	m.botMap[token] = newBot
+	m.mutex.Unlock()
 
 	oldToken.BotToken = token
 
-	// todo 验证bot是否合法
-	if err := m.botTokenModel.Update(ctx, oldToken); err != nil {
+	if err = m.botTokenModel.Update(ctx, oldToken); err != nil {
 		logx.Errorf("CreateOrUpdateToken failed to update bot token: %v", err)
 		return err
 	}
@@ -123,16 +152,17 @@ func (m *BotManager) CreateOrUpdateToken(ctx context.Context, companyID int64, t
 }
 
 // UpdateBotStatus 更新Bot状态
-func (m *BotManager) UpdateBotStatus(ctx context.Context, id int64, status int) error {
+func (m *BotManager) UpdateBotStatus(ctx context.Context, token string, status int) error {
 
-	logx.Debugf("UpdateBotStatus id: %d, status: %d", id, status)
+	logx.Debugf("UpdateBotStatus token: %v, status: %d", token, status)
 
-	if token, err := m.botTokenModel.FindOne(ctx, id); err != nil || token == nil {
+	tokenInfo, err := m.botTokenModel.FindByToken(ctx, token)
+	if err != nil || tokenInfo == nil {
 		logx.Errorf("UpdateBotStatus failed to find xbot token: %v", err)
 		return err
 	}
 
-	if err := m.botTokenModel.UpdateStatus(ctx, id, status); err != nil {
+	if err = m.botTokenModel.UpdateStatus(ctx, tokenInfo.ID, status); err != nil {
 		logx.Errorf("UpdateBotStatus failed to update xbot status: %v", err)
 		return err
 	}

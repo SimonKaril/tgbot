@@ -13,7 +13,7 @@ service TgBot {
   // 启用/禁用Bot
   rpc UpdateBotStatus(UpdateBotStatusRequest) returns (UpdateBotStatusResponse);
   // 添加Bot
-  rpc AddBot(UpdateBotStatusRequest) returns (UpdateBotStatusResponse);
+  rpc AddBot(AddBotRequest) returns (UpdateBotStatusResponse);
 }
 
 message CreateOrUpdateTokenRequest {

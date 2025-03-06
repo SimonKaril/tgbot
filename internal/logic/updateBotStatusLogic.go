@@ -2,6 +2,7 @@ package logic
 
 import (
 	"context"
+	"git.168tzi.com/cash/common/svcErr"
 
 	"git.168tzi.com/cash/tgbot/internal/svc"
 	"git.168tzi.com/cash/tgbot/types/tgbot"
@@ -25,7 +26,23 @@ func NewUpdateBotStatusLogic(ctx context.Context, svcCtx *svc.ServiceContext) *U
 
 // 启用/禁用Bot
 func (l *UpdateBotStatusLogic) UpdateBotStatus(in *tgbot.UpdateBotStatusRequest) (*tgbot.UpdateBotStatusResponse, error) {
-	// todo: add your logic here and delete this line
+	if in.BotToken == "" || in.Status == 0 {
+		return &tgbot.UpdateBotStatusResponse{
+			Code:    svcErr.SvcErrorParam,
+			Message: svcErr.ErrorParamTxt,
+		}, nil
+	}
 
-	panic("implement me")
+	err := l.svcCtx.BotManager.UpdateBotStatus(l.ctx, in.BotToken, int(in.Status))
+	if err != nil {
+		return &tgbot.UpdateBotStatusResponse{
+			Code:    svcErr.SvcErrorMysql,
+			Message: svcErr.ErrorMysqlTxt,
+		}, nil
+	}
+
+	return &tgbot.UpdateBotStatusResponse{
+		Code:    svcErr.Success,
+		Message: svcErr.SuccessTxt,
+	}, nil
 }
