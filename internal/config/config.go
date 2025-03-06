@@ -15,14 +15,10 @@ type Config struct {
 		Url string
 	}
 
-	GateWay struct {
-		Url string
-	}
-
 	HttpCallBack struct {
 		Port string
 	}
 
-	UsersRpc zrpc.RpcClientConf
-	SysRpc   zrpc.RpcClientConf
+	UsersRpc  zrpc.RpcClientConf
+	SystemRpc zrpc.RpcClientConf
 }

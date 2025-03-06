@@ -33,7 +33,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		panic(err)
 	}
 
-	sysCli, err := zrpc.NewClient(c.SysRpc)
+	sysCli, err := zrpc.NewClient(c.SystemRpc)
 	if err != nil {
 		panic(err)
 	}
