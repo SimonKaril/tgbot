@@ -23,7 +23,7 @@ SystemRpc:
 
 DB:
   DataSource:
-    - "root:tRyf6U58C1EI@tcp(192.168.50.251:3306)/cash_sys?charset=utf8mb4&parseTime=true"
+    - "root:tRyf6U58C1EI@tcp(localhost:3306)/tg_bot?charset=utf8mb4&parseTime=true"
   MaxIdleConns: 1000
   MaxOpenConns: 1000
   MaxLifeTime: 1000
