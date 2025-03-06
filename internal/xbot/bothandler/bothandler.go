@@ -83,7 +83,7 @@ func handleDefault(ctx context.Context, b *bot.Bot, update *models.Update,
 
 	logx.Debugf("handleDefault companyUrl: %s", companyUrl)
 
-	if err := botmenu.DefaultMenu(ctx, b, update, companyUrl); err != nil {
+	if err = botmenu.DefaultMenu(ctx, b, update, companyUrl); err != nil {
 		logx.Errorf("HandleDefault error sending default message: %v", err)
 	}
 	return
@@ -115,6 +115,10 @@ func userRegisterAndLogin(ctx context.Context, b *bot.Bot, update *models.Update
 		CompanyId: companyId,
 		LoginType: int32(users.UserType_UserTypeMember),
 	})
+	if err != nil {
+		logx.Errorf("ListSysLinkSettings error: %v", err)
+		return "", "", err
+	}
 
 	userToken := apiResp.Token
 	if userToken == "" {
