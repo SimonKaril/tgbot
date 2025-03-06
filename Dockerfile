@@ -15,6 +15,7 @@ RUN apk update --no-cache && apk add --no-cache tzdata git
 WORKDIR /build
 
 COPY . .
+RUN go get git.168tzi.com/cash/common@d1c95f5604a42e46a5ec4528c676eec3b83287c1
 RUN go mod tidy
 COPY ./etc /app/etc
 RUN go build -ldflags="-s -w" -o /app/tgbot ./tgbot.go
