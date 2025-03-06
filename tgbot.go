@@ -26,7 +26,7 @@ func main() {
 	var c config.Config
 	conf.MustLoad(*configFile, &c)
 
-	logx.Errorf("config : %#v", c)
+	logx.Errorf("config : %+v", c)
 
 	ctx := svc.NewServiceContext(c)
 
