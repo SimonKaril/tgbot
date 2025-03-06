@@ -18,7 +18,7 @@ import (
 	"google.golang.org/grpc/reflection"
 )
 
-var configFile = flag.String("f", "etc/tgbot-dev.yaml", "the config file")
+var configFile = flag.String("f", "etc/tgbot.yaml", "the config file")
 
 func main() {
 

@@ -92,13 +92,13 @@ func handleDefault(ctx context.Context, b *bot.Bot, update *models.Update,
 func userRegisterAndLogin(ctx context.Context, b *bot.Bot, update *models.Update,
 	rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter) (string, string, error) {
 
-	bot, ok := botGetter.GetBot(ctx, b.Token())
+	botInfo, ok := botGetter.GetBot(ctx, b.Token())
 	if !ok {
 		logx.Errorf("getBusinessID error xbot token: %s", b.Token())
 		return "", "", nil
 	}
 
-	companyId := bot.GetCompanyID()
+	companyId := botInfo.GetCompanyID()
 
 	apiResp, err := users.NewUsersClient(rpc.UsersCli.Conn()).OneClickLogin(ctx, &users.OneClickLoginRequest{
 		Account:   "tg-" + strconv.FormatInt(update.Message.Chat.ID, 10),
