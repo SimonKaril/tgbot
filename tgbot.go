@@ -27,9 +27,10 @@ func main() {
 	var c config.Config
 	conf.MustLoad(*configFile, &c)
 
-	logx.Errorf("config : %+v", c)
+	logx.WithContext(context.Background()).Errorf("config : %+v", c)
 
 	ctx := svc.NewServiceContext(c)
+	c.MustSetUp()
 
 	go func() {
 		if err := ctx.BotManager.LoadBot(context.Background()); err != nil {
@@ -46,6 +47,6 @@ func main() {
 	s.AddUnaryInterceptors(rpcserver.MetadataInterceptor)
 	defer s.Stop()
 
-	logx.Errorf("main starting rpc server at %s...\n", c.ListenOn)
+	logx.WithContext(context.Background()).Errorf("main starting rpc server at %s...\n", c.ListenOn)
 	s.Start()
 }

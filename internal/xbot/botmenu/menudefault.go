@@ -11,7 +11,7 @@ import (
 
 func DefaultMenu(ctx context.Context, b *bot.Bot, update *models.Update, companyDomain string) error {
 
-	logx.Debugf("DefaultMenu token: %s, update: %v, companyDomain: %s", b.Token(), update, companyDomain)
+	logx.WithContext(ctx).Debugf("DefaultMenu token: %s, update: %v, companyDomain: %s", b.Token(), update, companyDomain)
 
 	switch update.Message.Text {
 
@@ -31,7 +31,7 @@ func DefaultMenu(ctx context.Context, b *bot.Bot, update *models.Update, company
 			},
 		})
 		if err != nil {
-			logx.Errorf("DefaultMenu failed to send default message: %v", err)
+			logx.WithContext(ctx).Errorf("DefaultMenu failed to send default message: %v", err)
 			return err
 		}
 	}

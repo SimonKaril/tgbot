@@ -25,7 +25,7 @@ func NewBot(companyID int64, token, webhookUrl string, handlerFunc bot.HandlerFu
 
 	client, err := bot.New(token)
 	if err != nil {
-		logx.Errorf("NewBot failed to create telegram xbot: %v", err)
+		logx.WithContext(context.Background()).Errorf("NewBot failed to create telegram xbot: %v", err)
 		return nil, err
 	}
 
@@ -43,7 +43,7 @@ func NewBot(companyID int64, token, webhookUrl string, handlerFunc bot.HandlerFu
 // Start 启动Bot
 func (b *Bot) Start(ctx context.Context) error {
 
-	logx.Debugf("Starting xbot with token: %s", b.token)
+	logx.WithContext(ctx).Debugf("Starting xbot with token: %s", b.token)
 
 	b.mutex.Lock()
 	defer b.mutex.Unlock()
@@ -58,7 +58,7 @@ func (b *Bot) Start(ctx context.Context) error {
 
 	// 启动Webhook
 	if err := b.startWebhook(ctx); err != nil {
-		logx.Errorf("Start failed to start webhook: %v", err)
+		logx.WithContext(ctx).Errorf("Start failed to start webhook: %v", err)
 		return err
 	}
 
@@ -69,7 +69,7 @@ func (b *Bot) Start(ctx context.Context) error {
 // Stop 停止Bot
 func (b *Bot) Stop(ctx context.Context) error {
 
-	logx.Debugf("Stopping xbot with token: %s", b.token)
+	logx.WithContext(ctx).Debugf("Stopping xbot with token: %s", b.token)
 
 	b.mutex.Lock()
 	defer b.mutex.Unlock()
@@ -80,7 +80,7 @@ func (b *Bot) Stop(ctx context.Context) error {
 
 	// 删除Webhook
 	if _, err := b.client.DeleteWebhook(ctx, &bot.DeleteWebhookParams{}); err != nil {
-		logx.Errorf("Stop failed to delete webhook: %w", err)
+		logx.WithContext(ctx).Errorf("Stop failed to delete webhook: %w", err)
 		return err
 	}
 
@@ -91,14 +91,14 @@ func (b *Bot) Stop(ctx context.Context) error {
 // startWebhook 启动Webhook
 func (b *Bot) startWebhook(ctx context.Context) error {
 
-	logx.Debugf("Starting webhook for xbot with token: %s", b.token)
+	logx.WithContext(ctx).Debugf("Starting webhook for xbot with token: %s", b.token)
 
 	// 先删除现有的webhook
 	_, err := b.client.DeleteWebhook(ctx, &bot.DeleteWebhookParams{
 		DropPendingUpdates: false, // 不丢弃待处理的更新
 	})
 	if err != nil {
-		logx.Errorf("startWebhook failed to delete webhook for xbot with token %s: %v", b.token, err)
+		logx.WithContext(ctx).Errorf("startWebhook failed to delete webhook for xbot with token %s: %v", b.token, err)
 		return err
 	}
 

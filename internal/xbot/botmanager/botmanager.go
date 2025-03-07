@@ -4,9 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"gorm.io/gorm"
 	"sync"
 	"time"
+
+	"gorm.io/gorm"
 
 	"git.168tzi.com/cash/tgbot/internal/model"
 	"git.168tzi.com/cash/tgbot/internal/xbot"
@@ -59,10 +60,10 @@ func (m *BotManager) LoadBot(ctx context.Context) error {
 			return fmt.Errorf("LoadBot failed to find enabled bot tokens: %w", err)
 		}
 
-		logx.Debugf("LoadBot botTokens: %v, offset: %d", botTokens, offset)
+		logx.WithContext(ctx).Debugf("LoadBot botTokens: %v, offset: %d", botTokens, offset)
 
 		if len(botTokens) == 0 {
-			logx.Infof("LoadBot no more bot tokens to load")
+			logx.WithContext(ctx).Infof("LoadBot no more bot tokens to load")
 			break
 		}
 
@@ -70,12 +71,12 @@ func (m *BotManager) LoadBot(ctx context.Context) error {
 
 			b, err := xbot.NewBot(botToken.CompanyID, botToken.BotToken, m.webhookUrl, m.botHandlerFunc)
 			if err != nil {
-				logx.Errorf("LoadBot failed to create bot %s: %v", botToken.BotToken, err)
+				logx.WithContext(ctx).Errorf("LoadBot failed to create bot %s: %v", botToken.BotToken, err)
 				continue
 			}
 
 			if err := b.Start(ctx); err != nil {
-				logx.Errorf("LoadBot failed to start bot %s: %v", botToken.BotToken, err)
+				logx.WithContext(ctx).Errorf("LoadBot failed to start bot %s: %v", botToken.BotToken, err)
 				continue
 			}
 
@@ -103,11 +104,11 @@ func (m *BotManager) GetBot(ctx context.Context, token string) (*xbot.Bot, bool)
 }
 
 func (m *BotManager) CreateOrUpdateToken(ctx context.Context, companyID int64, token string) error {
-	logx.Debugf("CreateOrUpdateToken companyID: %d, token: %s", companyID, token)
+	logx.WithContext(ctx).Debugf("CreateOrUpdateToken companyID: %d, token: %s", companyID, token)
 
 	oldToken, err := m.botTokenModel.FindByCompanyID(ctx, companyID)
 	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
-		logx.Errorf("CreateOrUpdateToken failed to find bot token: %v", err)
+		logx.WithContext(ctx).Errorf("CreateOrUpdateToken failed to find bot token: %v", err)
 		return err
 	}
 	if oldToken.BotToken != "" {
@@ -119,7 +120,7 @@ func (m *BotManager) CreateOrUpdateToken(ctx context.Context, companyID int64, t
 
 		err = oldBot.Stop(ctx)
 		if err != nil {
-			logx.Errorf("CreateOrUpdateToken failed to stop bot: %v", err)
+			logx.WithContext(ctx).Errorf("CreateOrUpdateToken failed to stop bot: %v", err)
 			return err
 		}
 	}
@@ -127,19 +128,41 @@ func (m *BotManager) CreateOrUpdateToken(ctx context.Context, companyID int64, t
 	// todo 验证bot是否合法
 	newBot, err := xbot.NewBot(companyID, token, m.webhookUrl, m.botHandlerFunc)
 	if err != nil {
-		logx.Errorf("LoadBot failed to create bot %s: %v", token, err)
+		logx.WithContext(ctx).Errorf("LoadBot failed to create bot %s: %v", token, err)
 		return err
 	}
-	if oldToken.BotToken == "" {
-		// 删除Webhook
-		if _, err = newBot.GetClient().DeleteWebhook(ctx, &bot.DeleteWebhookParams{}); err != nil {
-			logx.Errorf("CreateOrUpdateToken stop failed to delete webhook: %w", err)
+
+	// 检查bot是否已绑定webhook，如果已绑定则删除
+	webhookInfo, err := newBot.GetClient().GetWebhookInfo(ctx)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("CreateOrUpdateToken failed to get webhook info: %v", err)
+		return err
+	}
+	// 如果webhook URL不为空，说明已经绑定了webhook
+	if webhookInfo.URL != "" {
+		logx.WithContext(ctx).Infof("CreateOrUpdateToken bot has webhook bound, deleting webhook: %s", webhookInfo.URL)
+		if _, err = newBot.GetClient().DeleteWebhook(ctx, &bot.DeleteWebhookParams{
+			DropPendingUpdates: false, // 不丢弃待处理的更新
+		}); err != nil {
+			logx.WithContext(ctx).Errorf("CreateOrUpdateToken failed to delete existing webhook: %w", err)
 			return err
 		}
+
+		//logx.WithContext(ctx).Infof("CreateOrUpdateToken bot has webhook bound, deleting webhook: %s", webhookInfo.URL)
+		//
+		//deleteCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		//defer cancel()
+		//
+		//// 尝试删除webhook，但如果失败则不阻止后续操作
+		//_, deleteErr := newBot.GetClient().DeleteWebhook(deleteCtx, &bot.DeleteWebhookParams{})
+		//if deleteErr != nil {
+		//	// 只记录错误但不返回，允许继续执行
+		//	logx.WithContext(ctx).Infof("CreateOrUpdateToken failed to delete webhook, but continuing: %v", deleteErr)
+		//}
 	}
 
 	if err = newBot.Start(ctx); err != nil {
-		logx.Errorf("LoadBot failed to start bot %s: %v", token, err)
+		logx.WithContext(ctx).Errorf("LoadBot failed to start bot %s: %v", token, err)
 		return err
 	}
 
@@ -148,9 +171,10 @@ func (m *BotManager) CreateOrUpdateToken(ctx context.Context, companyID int64, t
 	m.mutex.Unlock()
 
 	oldToken.BotToken = token
+	oldToken.CompanyID = companyID
 
 	if err = m.botTokenModel.Update(ctx, oldToken); err != nil {
-		logx.Errorf("CreateOrUpdateToken failed to update bot token: %v", err)
+		logx.WithContext(ctx).Errorf("CreateOrUpdateToken failed to update bot token: %v", err)
 		return err
 	}
 
@@ -160,16 +184,16 @@ func (m *BotManager) CreateOrUpdateToken(ctx context.Context, companyID int64, t
 // UpdateBotStatus 更新Bot状态
 func (m *BotManager) UpdateBotStatus(ctx context.Context, token string, status int) error {
 
-	logx.Debugf("UpdateBotStatus token: %v, status: %d", token, status)
+	logx.WithContext(ctx).Debugf("UpdateBotStatus token: %v, status: %d", token, status)
 
 	tokenInfo, err := m.botTokenModel.FindByToken(ctx, token)
 	if err != nil || tokenInfo == nil {
-		logx.Errorf("UpdateBotStatus failed to find xbot token: %v", err)
+		logx.WithContext(ctx).Errorf("UpdateBotStatus failed to find xbot token: %v", err)
 		return err
 	}
 
 	if err = m.botTokenModel.UpdateStatus(ctx, tokenInfo.ID, status); err != nil {
-		logx.Errorf("UpdateBotStatus failed to update xbot status: %v", err)
+		logx.WithContext(ctx).Errorf("UpdateBotStatus failed to update xbot status: %v", err)
 		return err
 	}
 
