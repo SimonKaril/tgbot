@@ -1,5 +1,5 @@
 Name: cash.tgbot.rpc
-ListenOn: :8080
+ListenOn: :8895
 Etcd:
   Hosts:
     - etcd:2379
