@@ -103,7 +103,6 @@ func (m *BotManager) GetBot(ctx context.Context, token string) (*xbot.Bot, bool)
 }
 
 func (m *BotManager) CreateOrUpdateToken(ctx context.Context, companyID int64, token string) error {
-
 	logx.Debugf("CreateOrUpdateToken companyID: %d, token: %s", companyID, token)
 
 	oldToken, err := m.botTokenModel.FindByCompanyID(ctx, companyID)
@@ -130,6 +129,13 @@ func (m *BotManager) CreateOrUpdateToken(ctx context.Context, companyID int64, t
 	if err != nil {
 		logx.Errorf("LoadBot failed to create bot %s: %v", token, err)
 		return err
+	}
+	if oldToken.BotToken == "" {
+		// 删除Webhook
+		if _, err = newBot.GetClient().DeleteWebhook(ctx, &bot.DeleteWebhookParams{}); err != nil {
+			logx.Errorf("CreateOrUpdateToken stop failed to delete webhook: %w", err)
+			return err
+		}
 	}
 
 	if err = newBot.Start(ctx); err != nil {
