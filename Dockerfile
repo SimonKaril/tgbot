@@ -31,3 +31,5 @@ COPY --from=builder /app/etc /app/etc
 
 CMD ["./tgbot", "-f", "etc/tgbot.yaml"]
 
+
+
