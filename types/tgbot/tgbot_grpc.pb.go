@@ -25,6 +25,7 @@ const (
 	TgBot_GetBotTokens_FullMethodName        = "/tgbot.TgBot/GetBotTokens"
 	TgBot_UpdateBotStatus_FullMethodName     = "/tgbot.TgBot/UpdateBotStatus"
 	TgBot_AddBot_FullMethodName              = "/tgbot.TgBot/AddBot"
+	TgBot_BotCallback_FullMethodName         = "/tgbot.TgBot/BotCallback"
 )
 
 // TgBotClient is the client API for TgBot service.
@@ -39,6 +40,8 @@ type TgBotClient interface {
 	UpdateBotStatus(ctx context.Context, in *UpdateBotStatusRequest, opts ...grpc.CallOption) (*UpdateBotStatusResponse, error)
 	// 添加Bot
 	AddBot(ctx context.Context, in *AddBotRequest, opts ...grpc.CallOption) (*UpdateBotStatusResponse, error)
+	// Bot回调
+	BotCallback(ctx context.Context, in *BotCallbackRequest, opts ...grpc.CallOption) (*BaseResponse, error)
 }
 
 type tgBotClient struct {
@@ -85,6 +88,15 @@ func (c *tgBotClient) AddBot(ctx context.Context, in *AddBotRequest, opts ...grp
 	return out, nil
 }
 
+func (c *tgBotClient) BotCallback(ctx context.Context, in *BotCallbackRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
+	out := new(BaseResponse)
+	err := c.cc.Invoke(ctx, TgBot_BotCallback_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // TgBotServer is the server API for TgBot service.
 // All implementations must embed UnimplementedTgBotServer
 // for forward compatibility
@@ -97,6 +109,8 @@ type TgBotServer interface {
 	UpdateBotStatus(context.Context, *UpdateBotStatusRequest) (*UpdateBotStatusResponse, error)
 	// 添加Bot
 	AddBot(context.Context, *AddBotRequest) (*UpdateBotStatusResponse, error)
+	// Bot回调
+	BotCallback(context.Context, *BotCallbackRequest) (*BaseResponse, error)
 	mustEmbedUnimplementedTgBotServer()
 }
 
@@ -115,6 +129,9 @@ func (UnimplementedTgBotServer) UpdateBotStatus(context.Context, *UpdateBotStatu
 }
 func (UnimplementedTgBotServer) AddBot(context.Context, *AddBotRequest) (*UpdateBotStatusResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method AddBot not implemented")
+}
+func (UnimplementedTgBotServer) BotCallback(context.Context, *BotCallbackRequest) (*BaseResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method BotCallback not implemented")
 }
 func (UnimplementedTgBotServer) mustEmbedUnimplementedTgBotServer() {}
 
@@ -201,6 +218,24 @@ func _TgBot_AddBot_Handler(srv interface{}, ctx context.Context, dec func(interf
 	return interceptor(ctx, in, info, handler)
 }
 
+func _TgBot_BotCallback_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(BotCallbackRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TgBotServer).BotCallback(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TgBot_BotCallback_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TgBotServer).BotCallback(ctx, req.(*BotCallbackRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // TgBot_ServiceDesc is the grpc.ServiceDesc for TgBot service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -223,6 +258,10 @@ var TgBot_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "AddBot",
 			Handler:    _TgBot_AddBot_Handler,
+		},
+		{
+			MethodName: "BotCallback",
+			Handler:    _TgBot_BotCallback_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

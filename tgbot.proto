@@ -14,6 +14,13 @@ service TgBot {
   rpc UpdateBotStatus(UpdateBotStatusRequest) returns (UpdateBotStatusResponse);
   // 添加Bot
   rpc AddBot(AddBotRequest) returns (UpdateBotStatusResponse);
+  // Bot回调
+  rpc BotCallback(BotCallbackRequest) returns (BaseResponse);
+}
+
+message BaseResponse {
+  int32 code = 1;
+  string message = 2;
 }
 
 message CreateOrUpdateTokenRequest {
@@ -56,4 +63,9 @@ message UpdateBotStatusResponse {
 message AddBotRequest {
   int64 company_id = 1;
   string bot_token = 2;
+}
+
+message BotCallbackRequest {
+  string body = 1;
+  string token = 2;
 }

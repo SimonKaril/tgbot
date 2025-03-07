@@ -28,10 +28,7 @@ DB:
   MaxLifeTime: 1000
 
 Webhook:
-  Url: "https://a296-223-197-136-117.ngrok-free.app"
-
-GateWay:
-  Url: "https://stg-marble-h5.tzi789.com/api/"
+  Url: "https://stg-api.tzi789.com/tgbot/v1/bot_callback"
 
 HttpCallBack:
   Port: ":8817"
