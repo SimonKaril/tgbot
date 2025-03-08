@@ -6,6 +6,7 @@ import (
 	"git.168tzi.com/cash/tgbot/internal/rpcclient"
 	"git.168tzi.com/cash/tgbot/internal/xbot/bothandler"
 	"git.168tzi.com/cash/tgbot/internal/xbot/botmanager"
+	"github.com/zeromicro/go-zero/zrpc"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 )
@@ -27,20 +28,20 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		panic(err)
 	}
 
-	//usersCli, err := zrpc.NewClient(c.UsersRpc)
-	//if err != nil {
-	//	panic(err)
-	//}
-	//
-	//sysCli, err := zrpc.NewClient(c.SystemRpc)
-	//if err != nil {
-	//	panic(err)
-	//}
-	//
-	//rpcCli := &rpcclient.RpcClient{
-	//	UsersCli: usersCli,
-	//	SysCli:   sysCli,
-	//}
+	usersCli, err := zrpc.NewClient(c.UsersRpc)
+	if err != nil {
+		panic(err)
+	}
+
+	sysCli, err := zrpc.NewClient(c.SystemRpc)
+	if err != nil {
+		panic(err)
+	}
+
+	rpcCli := &rpcclient.RpcClient{
+		UsersCli: usersCli,
+		SysCli:   sysCli,
+	}
 
 	// 初始化模型
 	botTokenModel := model.NewBotTokenModel(db)
@@ -48,12 +49,12 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	// 初始化Bot管理器
 	botManager := botmanager.NewBotManager(botTokenModel, c.Webhook.Url)
 
-	botManager.SetBotHandlerFunc(bothandler.NewBotHandlerFunc(nil, botManager))
+	botManager.SetBotHandlerFunc(bothandler.NewBotHandlerFunc(rpcCli, botManager))
 
 	return &ServiceContext{
 		Config:        c,
 		BotManager:    botManager,
 		BotTokenModel: botTokenModel,
-		RpcCli:        nil,
+		RpcCli:        rpcCli,
 	}
 }
