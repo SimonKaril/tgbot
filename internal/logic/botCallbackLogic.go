@@ -30,7 +30,7 @@ func (l *BotCallbackLogic) BotCallback(in *tgbot.BotCallbackRequest) (*tgbot.Bas
 	// 解析请求体为 Update 对象
 	var update models.Update
 	if err := json.Unmarshal([]byte(in.Body), &update); err != nil {
-		logx.Errorf("BotCallback failed to parse request body : %+v", in.Body)
+		logx.WithContext(l.ctx).Errorf("BotCallback failed to parse request body : %+v", in.Body)
 		return &tgbot.BaseResponse{
 			Code:    svcErr.SvcErrorParam,
 			Message: svcErr.ErrorParamTxt,
@@ -39,9 +39,9 @@ func (l *BotCallbackLogic) BotCallback(in *tgbot.BotCallbackRequest) (*tgbot.Bas
 
 	messageJSON, err := json.Marshal(update)
 	if err != nil {
-		logx.Errorf("BotCallback error marshalling message to JSON: %v", err)
+		logx.WithContext(l.ctx).Errorf("BotCallback error marshalling message to JSON: %v", err)
 	} else {
-		logx.Infof("BotCallback received webhook update: %s", messageJSON)
+		logx.WithContext(l.ctx).Infof("BotCallback received webhook update: %s", messageJSON)
 	}
 
 	if bot, ok := l.svcCtx.BotManager.GetBot(context.Background(), in.Token); ok {
@@ -52,7 +52,7 @@ func (l *BotCallbackLogic) BotCallback(in *tgbot.BotCallbackRequest) (*tgbot.Bas
 		}, err
 	}
 
-	logx.Errorf("BotCallback bot not found: %s", in.Token)
+	logx.WithContext(l.ctx).Errorf("BotCallback bot not found: %s", in.Token)
 
 	return &tgbot.BaseResponse{
 		Code:    svcErr.SvcErrorParam,

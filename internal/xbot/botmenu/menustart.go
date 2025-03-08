@@ -12,7 +12,7 @@ import (
 // 处理菜单按钮消息
 func SendStartMenu(ctx context.Context, b *bot.Bot, update *models.Update, companyDomain string) error {
 
-	logx.Debugf("SendStartMenu token: %s, update: %v, companyDomain: %s", b.Token(), update, companyDomain)
+	logx.WithContext(ctx).Debugf("SendStartMenu token: %s, update: %v, companyDomain: %s", b.Token(), update, companyDomain)
 
 	buttons := [][]models.KeyboardButton{
 		{{Text: base.StartMenuButtonOpenGame}},
@@ -34,7 +34,7 @@ func SendStartMenu(ctx context.Context, b *bot.Bot, update *models.Update, compa
 		},
 	})
 	if err != nil {
-		logx.Errorf("SendStartMenu failed to send buttons message: %v", err)
+		logx.WithContext(ctx).Errorf("SendStartMenu failed to send buttons message: %v", err)
 		return err
 	}
 
@@ -48,7 +48,7 @@ func SendStartMenu(ctx context.Context, b *bot.Bot, update *models.Update, compa
 		},
 	})
 	if err != nil {
-		logx.Errorf("SendStartMenu failed to send inline message: %v", err)
+		logx.WithContext(ctx).Errorf("SendStartMenu failed to send inline message: %v", err)
 		return err
 	}
 	return nil

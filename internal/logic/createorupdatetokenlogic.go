@@ -30,7 +30,7 @@ func (l *CreateOrUpdateTokenLogic) CreateOrUpdateToken(in *tgbot.CreateOrUpdateT
 	err := l.svcCtx.BotManager.CreateOrUpdateToken(l.ctx, in.CompanyId, in.BotToken)
 	if err != nil {
 
-		logx.Errorf("CreateOrUpdateToken err=%+v", err)
+		logx.WithContext(l.ctx).Errorf("CreateOrUpdateToken err=%+v", err)
 		return nil, err
 	}
 

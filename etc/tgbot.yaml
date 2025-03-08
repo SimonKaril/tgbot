@@ -27,6 +27,19 @@ DB:
   MaxOpenConns: 1000
   MaxLifeTime: 1000
 
+Prometheus:
+  Host: 0.0.0.0
+  Port: 9060
+  Path: /metrics
+
+Log:
+  ServiceName: tgbot-svc
+  Mode: console
+  Path: logs
+  Level: info
+  Encoding: json
+  KeepDays: 7
+
 Webhook:
   Url: "https://stg-api.tzi789.com/tgbot/v1/bot_callback"
 
