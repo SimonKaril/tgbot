@@ -38,8 +38,7 @@ func SendStartMenu(ctx context.Context, b *bot.Bot, update *models.Update, compa
 	// 发送输入框下方自定义键盘
 	_, err := b.SendMessage(ctx, &bot.SendMessageParams{
 		ChatID: update.Message.Chat.ID,
-		// todo: multi-language support
-		Text: welcomeText,
+		Text:   welcomeText,
 		ReplyMarkup: &models.ReplyKeyboardMarkup{
 			Keyboard:        buttons,
 			ResizeKeyboard:  true,
@@ -54,7 +53,6 @@ func SendStartMenu(ctx context.Context, b *bot.Bot, update *models.Update, compa
 	// 发送欢迎消息和内联键盘
 	//_, err = b.SendMessage(ctx, &bot.SendMessageParams{
 	//	ChatID: update.Message.Chat.ID,
-	//	// todo: multi-language support
 	//	Text: "请选择一个选项：",
 	//	ReplyMarkup: &models.InlineKeyboardMarkup{
 	//		InlineKeyboard: inlineButtons,

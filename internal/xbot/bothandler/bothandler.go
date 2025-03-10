@@ -84,7 +84,7 @@ func handleDefault(ctx context.Context, b *bot.Bot, update *models.Update,
 
 	logx.WithContext(ctx).Infof("handleDefault companyUrl: %s", companyUrl)
 
-	if err = botmenu.DefaultMenu(ctx, b, update, companyUrl); err != nil {
+	if err = botmenu.DefaultMenu(ctx, b, update, companyUrl, i18nBundle); err != nil {
 		logx.WithContext(ctx).Errorf("HandleDefault error sending default message: %v", err)
 	}
 	return
