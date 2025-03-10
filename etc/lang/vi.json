@@ -1,4 +1,5 @@
 {
-  "start_game_button": "Start game",
-  "welcome_text": "Welcome bot"
+  "start_game_button": "Bắt đầu trò chơi",
+  "welcome_text": "Chào mừng bạn sử dụng bot",
+  "click_open_game": "\uD83D\uDC47Nhấn để vào trò chơi"
 }
