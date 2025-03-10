@@ -81,7 +81,7 @@ func handleDefault(ctx context.Context, b *bot.Bot, update *models.Update,
 	}
 	companyUrl := fmt.Sprintf("https://%s/sso?token=%s", companyDomain, userToken)
 
-	logx.WithContext(ctx).Debugf("handleDefault companyUrl: %s", companyUrl)
+	logx.WithContext(ctx).Infof("handleDefault companyUrl: %s", companyUrl)
 
 	if err = botmenu.DefaultMenu(ctx, b, update, companyUrl); err != nil {
 		logx.WithContext(ctx).Errorf("HandleDefault error sending default message: %v", err)
