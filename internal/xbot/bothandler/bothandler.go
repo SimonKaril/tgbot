@@ -31,27 +31,27 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter)
 func handleStart(ctx context.Context, b *bot.Bot, update *models.Update,
 	rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter) {
 
-	logx.Debugf("handleStart token: %s, update: %v", b.Token(), update)
+	logx.WithContext(ctx).Debugf("handleStart token: %s, update: %v", b.Token(), update)
 
 	messageJSON, err := json.Marshal(update.Message)
 	if err != nil {
-		logx.Errorf("handleStart error marshalling message to JSON: %v", err)
+		logx.WithContext(ctx).Errorf("handleStart error marshalling message to JSON: %v", err)
 		return
 	}
-	logx.Debugf("handleStart Received message: %s", messageJSON)
+	logx.WithContext(ctx).Debugf("handleStart Received message: %s", messageJSON)
 
 	userToken, companyDomain, err := userRegisterAndLogin(ctx, b, update, rpc, botGetter)
 	if companyDomain == "" || err != nil {
-		logx.Errorf("handleStart can not get bot token : %v, err : %v", b.Token(), err)
+		logx.WithContext(ctx).Errorf("handleStart can not get bot token : %v, err : %v", b.Token(), err)
 		return
 	}
 	// 组装url
 	companyUrl := fmt.Sprintf("https://%s/sso?token=%s", companyDomain, userToken)
 
-	logx.Debugf("handleStart companyUrl: %s", companyUrl)
+	logx.WithContext(ctx).Debugf("handleStart companyUrl: %s", companyUrl)
 
 	if err := botmenu.SendStartMenu(ctx, b, update, companyUrl); err != nil {
-		logx.Errorf("handleStart error sending default message: %v", err)
+		logx.WithContext(ctx).Errorf("handleStart error sending default message: %v", err)
 	}
 
 	return
@@ -61,30 +61,30 @@ func handleStart(ctx context.Context, b *bot.Bot, update *models.Update,
 func handleDefault(ctx context.Context, b *bot.Bot, update *models.Update,
 	rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter) {
 
-	logx.Debugf("handleDefault token: %s, update: %v", b.Token(), update)
+	logx.WithContext(ctx).Debugf("handleDefault token: %s, update: %v", b.Token(), update)
 
 	if update == nil || update.Message == nil {
-		logx.Errorf("HandleDefault: update or update.Message is nil")
+		logx.WithContext(ctx).Errorf("HandleDefault: update or update.Message is nil")
 		return
 	}
 
 	messageJSON, err := json.Marshal(update.Message)
 	if err != nil {
-		logx.Errorf("HandleDefault Error marshalling message to JSON: %v", err)
+		logx.WithContext(ctx).Errorf("HandleDefault Error marshalling message to JSON: %v", err)
 	}
-	logx.Infof("HandleDefault Received message: %s\n", messageJSON)
+	logx.WithContext(ctx).Infof("HandleDefault Received message: %s\n", messageJSON)
 
 	userToken, companyDomain, err := userRegisterAndLogin(ctx, b, update, rpc, botGetter)
 	if companyDomain == "" || err != nil {
-		logx.Errorf("HandleDefault can not get bot token : %v, err : %v", b.Token(), err)
+		logx.WithContext(ctx).Errorf("HandleDefault can not get bot token : %v, err : %v", b.Token(), err)
 		return
 	}
 	companyUrl := fmt.Sprintf("https://%s/sso?token=%s", companyDomain, userToken)
 
-	logx.Debugf("handleDefault companyUrl: %s", companyUrl)
+	logx.WithContext(ctx).Debugf("handleDefault companyUrl: %s", companyUrl)
 
 	if err = botmenu.DefaultMenu(ctx, b, update, companyUrl); err != nil {
-		logx.Errorf("HandleDefault error sending default message: %v", err)
+		logx.WithContext(ctx).Errorf("HandleDefault error sending default message: %v", err)
 	}
 	return
 }
@@ -94,7 +94,7 @@ func userRegisterAndLogin(ctx context.Context, b *bot.Bot, update *models.Update
 
 	botInfo, ok := botGetter.GetBot(ctx, b.Token())
 	if !ok {
-		logx.Errorf("getBusinessID error xbot token: %s", b.Token())
+		logx.WithContext(ctx).Errorf("getBusinessID error xbot token: %s", b.Token())
 		return "", "", nil
 	}
 
@@ -107,7 +107,7 @@ func userRegisterAndLogin(ctx context.Context, b *bot.Bot, update *models.Update
 		IsClient:  true,
 	})
 	if err != nil {
-		logx.Errorf("oneClickLogin error: %v", err)
+		logx.WithContext(ctx).Errorf("oneClickLogin error: %v", err)
 		return "", "", err
 	}
 
@@ -116,13 +116,13 @@ func userRegisterAndLogin(ctx context.Context, b *bot.Bot, update *models.Update
 		LoginType: int32(users.UserType_UserTypeMember),
 	})
 	if err != nil {
-		logx.Errorf("ListSysLinkSettings error: %v", err)
+		logx.WithContext(ctx).Errorf("ListSysLinkSettings error: %v", err)
 		return "", "", err
 	}
 
 	userToken := apiResp.Token
 	if userToken == "" {
-		logx.Errorf("token is nil")
+		logx.WithContext(ctx).Errorf("token is nil")
 		return "", "", nil
 	}
 

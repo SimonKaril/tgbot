@@ -1,5 +1,5 @@
 Name: cash.tgbot.rpc
-ListenOn: :8080
+ListenOn: :8895
 Etcd:
   Hosts:
     - etcd:2379
@@ -27,11 +27,21 @@ DB:
   MaxOpenConns: 1000
   MaxLifeTime: 1000
 
-Webhook:
-  Url: "https://a296-223-197-136-117.ngrok-free.app"
+Prometheus:
+  Host: 0.0.0.0
+  Port: 9060
+  Path: /metrics
 
-GateWay:
-  Url: "https://stg-marble-h5.tzi789.com/api/"
+Log:
+  ServiceName: tgbot-svc
+  Mode: console
+  Path: logs
+  Level: info
+  Encoding: json
+  KeepDays: 7
+
+Webhook:
+  Url: "https://stg-api.tzi789.com/tgbot/v1/bot_callback"
 
 HttpCallBack:
   Port: ":8817"

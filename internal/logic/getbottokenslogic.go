@@ -2,8 +2,7 @@ package logic
 
 import (
 	"context"
-
-	"git.168tzi.com/cash/tgbot/tgbotclient"
+	"git.168tzi.com/cash/tgbot/tgBotClient"
 
 	"github.com/zeromicro/go-zero/core/logx"
 
@@ -27,7 +26,7 @@ func NewGetBotTokensLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetB
 }
 
 // GetBotTokens 获取Bot Token列表
-func (l *GetBotTokensLogic) GetBotTokens(in *tgbotclient.GetBotTokensRequest) (*tgbotclient.GetBotTokensResponse, error) {
+func (l *GetBotTokensLogic) GetBotTokens(in *tgBotClient.GetBotTokensRequest) (*tgBotClient.GetBotTokensResponse, error) {
 	tokens, err := l.svcCtx.BotTokenModel.FindByCompanyID(l.ctx, in.CompanyId)
 	if err != nil {
 		l.Logger.Errorf("Failed to get xbot tokens: %v", err)
@@ -35,14 +34,14 @@ func (l *GetBotTokensLogic) GetBotTokens(in *tgbotclient.GetBotTokensRequest) (*
 	}
 
 	// 将 model.BotToken 转换为 tgbot.BotToken
-	botToken := &tgbotclient.BotToken{
+	botToken := &tgBotClient.BotToken{
 		Id:        tokens.ID,
 		CompanyId: tokens.CompanyID,
 		BotToken:  tokens.BotToken,
 		Status:    int32(tokens.Status),
 	}
 
-	return &tgbotclient.GetBotTokensResponse{
+	return &tgBotClient.GetBotTokensResponse{
 		Token: botToken,
 	}, nil
 }
