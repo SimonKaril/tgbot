@@ -48,9 +48,9 @@ func handleStart(ctx context.Context, b *bot.Bot, update *models.Update,
 	// 组装url
 	companyUrl := fmt.Sprintf("https://%s/sso?token=%s", companyDomain, userToken)
 
-	logx.WithContext(ctx).Debugf("handleStart companyUrl: %s", companyUrl)
+	logx.WithContext(ctx).Infof("handleStart companyUrl: %s", companyUrl)
 
-	if err := botmenu.SendStartMenu(ctx, b, update, companyUrl); err != nil {
+	if err = botmenu.SendStartMenu(ctx, b, update, companyUrl); err != nil {
 		logx.WithContext(ctx).Errorf("handleStart error sending default message: %v", err)
 	}
 
