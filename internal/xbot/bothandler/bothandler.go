@@ -46,12 +46,15 @@ func handleStart(ctx context.Context, b *bot.Bot, update *models.Update,
 		logx.WithContext(ctx).Errorf("handleStart can not get bot token : %v, err : %v", b.Token(), err)
 		return
 	}
-	// 组装url
-	companyUrl := fmt.Sprintf("https://%s/sso?token=%s", companyDomain, userToken)
+	userLang := update.Message.From.LanguageCode
+	if userLang == "zh-hans" {
+		userLang = "zh"
+	}
+	companyUrl := fmt.Sprintf("https://%s/sso?lang=%s&token=%s", companyDomain, userLang, userToken)
 
 	logx.WithContext(ctx).Infof("handleStart companyUrl: %s", companyUrl)
 
-	if err = botmenu.SendStartMenu(ctx, b, update, companyUrl, i18nBundle); err != nil {
+	if err = botmenu.SendStartMenu(ctx, b, update, companyUrl, i18nBundle, userLang); err != nil {
 		logx.WithContext(ctx).Errorf("handleStart error sending default message: %v", err)
 	}
 
@@ -80,11 +83,17 @@ func handleDefault(ctx context.Context, b *bot.Bot, update *models.Update,
 		logx.WithContext(ctx).Errorf("HandleDefault can not get bot token : %v, err : %v", b.Token(), err)
 		return
 	}
-	companyUrl := fmt.Sprintf("https://%s/sso?token=%s", companyDomain, userToken)
+
+	userLang := update.Message.From.LanguageCode
+	if userLang == "zh-hans" {
+		userLang = "zh"
+	}
+
+	companyUrl := fmt.Sprintf("https://%s/sso?lang=%s&token=%s", companyDomain, userLang, userToken)
 
 	logx.WithContext(ctx).Infof("handleDefault companyUrl: %s", companyUrl)
 
-	if err = botmenu.DefaultMenu(ctx, b, update, companyUrl, i18nBundle); err != nil {
+	if err = botmenu.DefaultMenu(ctx, b, update, companyUrl, i18nBundle, userLang); err != nil {
 		logx.WithContext(ctx).Errorf("HandleDefault error sending default message: %v", err)
 	}
 	return

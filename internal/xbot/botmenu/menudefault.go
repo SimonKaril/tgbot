@@ -44,7 +44,7 @@ func GetI18nKeyFromTextDynamic(ctx context.Context, text string, i18nBundle *i18
 	return ""
 }
 
-func DefaultMenu(ctx context.Context, b *bot.Bot, update *models.Update, companyDomain string, i18nBundle *i18n.Bundle) error {
+func DefaultMenu(ctx context.Context, b *bot.Bot, update *models.Update, companyDomain string, i18nBundle *i18n.Bundle, userLang string) error {
 	logx.WithContext(ctx).Debugf("DefaultMenu token: %s, update: %v, companyDomain: %s", b.Token(), update, companyDomain)
 
 	// 获取消息文本对应的 i18n key
@@ -52,10 +52,6 @@ func DefaultMenu(ctx context.Context, b *bot.Bot, update *models.Update, company
 	if i18nKey == "" {
 		// 没找到不处理
 		return nil
-	}
-	userLang := update.Message.From.LanguageCode
-	if userLang == "zh-hans" {
-		userLang = "zh"
 	}
 
 	// 如果找到了对应的 key，则使用该 key 进行处理
