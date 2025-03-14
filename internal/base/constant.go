@@ -1,5 +1,7 @@
 package base
 
 const (
-	StartMenuButtonOpenGame = "open game"
+	StartMenuButtonOpenGame = "start_game_button"
+	WelcomeText             = "welcome_text"
+	ClickOpenGame           = "click_open_game"
 )

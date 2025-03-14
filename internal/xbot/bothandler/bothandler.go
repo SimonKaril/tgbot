@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 	"strconv"
 
 	"git.168tzi.com/cash/common/protocol/system"
@@ -16,12 +17,12 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
-func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter) bot.HandlerFunc {
+func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter, i18nBundle *i18n.Bundle) bot.HandlerFunc {
 	return func(ctx context.Context, bot *bot.Bot, update *models.Update) {
 		if update.Message.Text == "/start" {
-			handleStart(ctx, bot, update, rpc, botGetter)
+			handleStart(ctx, bot, update, rpc, botGetter, i18nBundle)
 		} else {
-			handleDefault(ctx, bot, update, rpc, botGetter)
+			handleDefault(ctx, bot, update, rpc, botGetter, i18nBundle)
 		}
 		return
 	}
@@ -29,7 +30,7 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter)
 
 // 处理/start命令
 func handleStart(ctx context.Context, b *bot.Bot, update *models.Update,
-	rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter) {
+	rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter, i18nBundle *i18n.Bundle) {
 
 	logx.WithContext(ctx).Debugf("handleStart token: %s, update: %v", b.Token(), update)
 
@@ -45,12 +46,15 @@ func handleStart(ctx context.Context, b *bot.Bot, update *models.Update,
 		logx.WithContext(ctx).Errorf("handleStart can not get bot token : %v, err : %v", b.Token(), err)
 		return
 	}
-	// 组装url
-	companyUrl := fmt.Sprintf("https://%s/sso?token=%s", companyDomain, userToken)
+	userLang := update.Message.From.LanguageCode
+	if userLang == "zh-hans" {
+		userLang = "zh"
+	}
+	companyUrl := fmt.Sprintf("https://%s/sso?lang=%s&token=%s", companyDomain, userLang, userToken)
 
 	logx.WithContext(ctx).Infof("handleStart companyUrl: %s", companyUrl)
 
-	if err = botmenu.SendStartMenu(ctx, b, update, companyUrl); err != nil {
+	if err = botmenu.SendStartMenu(ctx, b, update, companyUrl, i18nBundle, userLang); err != nil {
 		logx.WithContext(ctx).Errorf("handleStart error sending default message: %v", err)
 	}
 
@@ -59,7 +63,7 @@ func handleStart(ctx context.Context, b *bot.Bot, update *models.Update,
 
 // 处理默认消息
 func handleDefault(ctx context.Context, b *bot.Bot, update *models.Update,
-	rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter) {
+	rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter, i18nBundle *i18n.Bundle) {
 
 	logx.WithContext(ctx).Debugf("handleDefault token: %s, update: %v", b.Token(), update)
 
@@ -79,11 +83,17 @@ func handleDefault(ctx context.Context, b *bot.Bot, update *models.Update,
 		logx.WithContext(ctx).Errorf("HandleDefault can not get bot token : %v, err : %v", b.Token(), err)
 		return
 	}
-	companyUrl := fmt.Sprintf("https://%s/sso?token=%s", companyDomain, userToken)
+
+	userLang := update.Message.From.LanguageCode
+	if userLang == "zh-hans" {
+		userLang = "zh"
+	}
+
+	companyUrl := fmt.Sprintf("https://%s/sso?lang=%s&token=%s", companyDomain, userLang, userToken)
 
 	logx.WithContext(ctx).Infof("handleDefault companyUrl: %s", companyUrl)
 
-	if err = botmenu.DefaultMenu(ctx, b, update, companyUrl); err != nil {
+	if err = botmenu.DefaultMenu(ctx, b, update, companyUrl, i18nBundle, userLang); err != nil {
 		logx.WithContext(ctx).Errorf("HandleDefault error sending default message: %v", err)
 	}
 	return
