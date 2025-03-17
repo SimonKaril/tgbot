@@ -15,10 +15,6 @@ type Config struct {
 		Url string
 	}
 
-	HttpCallBack struct {
-		Port string
-	}
-
 	UsersRpc  zrpc.RpcClientConf
 	SystemRpc zrpc.RpcClientConf
 }
