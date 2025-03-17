@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"git.168tzi.com/cash/common/constant"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
+	"strconv"
+
 	"git.168tzi.com/cash/common/protocol/system"
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/tgbot/internal/rpcclient"
@@ -12,7 +14,6 @@ import (
 	"git.168tzi.com/cash/tgbot/internal/xbot/botmenu"
 	"github.com/go-telegram/bot"
 	"github.com/go-telegram/bot/models"
-	"github.com/nicksnyder/go-i18n/v2/i18n"
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
@@ -40,7 +41,7 @@ func handleStart(ctx context.Context, b *bot.Bot, update *models.Update,
 	}
 	logx.WithContext(ctx).Debugf("handleStart Received message: %s", messageJSON)
 
-	companyDomain, err := getCompanyDomain(ctx, b, update, rpc, botGetter)
+	userToken, companyDomain, err := userRegisterAndLogin(ctx, b, update, rpc, botGetter)
 	if companyDomain == "" || err != nil {
 		logx.WithContext(ctx).Errorf("handleStart can not get bot token : %v, err : %v", b.Token(), err)
 		return
@@ -49,17 +50,7 @@ func handleStart(ctx context.Context, b *bot.Bot, update *models.Update,
 	if userLang == "zh-hans" {
 		userLang = "zh"
 	}
-	exitBot, _ := botGetter.GetBot(context.Background(), b.Token())
-	hash := constant.HashWithSalt([]int64{update.Message.From.ID,
-		exitBot.GetCompanyID()},
-		[]string{update.Message.From.Username,
-			update.Message.From.FirstName,
-			update.Message.From.LastName,
-			update.Message.From.LanguageCode},
-		len(update.Message.From.Username))
-	//companyUrl := fmt.Sprintf("https://%s/sso?lang=%s&token=%s", companyDomain, userLang, userToken)
-	companyUrl := fmt.Sprintf("https://%s/tgbot/v1/checkAccount?id=%d&companyId=%d&user_name=%s&first_name=%s&last_name=%s&language_code=%s&hash=hash=%s",
-		companyDomain, update.Message.From.ID, exitBot.GetCompanyID(), update.Message.From.Username, update.Message.From.FirstName, update.Message.From.LastName, update.Message.From.LanguageCode, hash)
+	companyUrl := fmt.Sprintf("https://%s/sso?lang=%s&token=%s", companyDomain, userLang, userToken)
 
 	logx.WithContext(ctx).Infof("handleStart companyUrl: %s", companyUrl)
 
@@ -87,7 +78,7 @@ func handleDefault(ctx context.Context, b *bot.Bot, update *models.Update,
 	}
 	logx.WithContext(ctx).Infof("HandleDefault Received message: %s\n", messageJSON)
 
-	companyDomain, err := getCompanyDomain(ctx, b, update, rpc, botGetter)
+	userToken, companyDomain, err := userRegisterAndLogin(ctx, b, update, rpc, botGetter)
 	if companyDomain == "" || err != nil {
 		logx.WithContext(ctx).Errorf("HandleDefault can not get bot token : %v, err : %v", b.Token(), err)
 		return
@@ -97,17 +88,8 @@ func handleDefault(ctx context.Context, b *bot.Bot, update *models.Update,
 	if userLang == "zh-hans" {
 		userLang = "zh"
 	}
-	exitBot, _ := botGetter.GetBot(context.Background(), b.Token())
-	hash := constant.HashWithSalt([]int64{update.Message.From.ID,
-		exitBot.GetCompanyID()},
-		[]string{update.Message.From.Username,
-			update.Message.From.FirstName,
-			update.Message.From.LastName,
-			update.Message.From.LanguageCode},
-		len(update.Message.From.Username))
-	//companyUrl := fmt.Sprintf("https://%s/sso?lang=%s&token=%s", companyDomain, userLang, userToken)
-	companyUrl := fmt.Sprintf("https://%s/tgbot/v1/checkAccount?id=%d&companyId=%d&user_name=%s&first_name=%s&last_name=%s&language_code=%s&hash=hash=%s",
-		companyDomain, update.Message.From.ID, exitBot.GetCompanyID(), update.Message.From.Username, update.Message.From.FirstName, update.Message.From.LastName, update.Message.From.LanguageCode, hash)
+
+	companyUrl := fmt.Sprintf("https://%s/sso?lang=%s&token=%s", companyDomain, userLang, userToken)
 
 	logx.WithContext(ctx).Infof("handleDefault companyUrl: %s", companyUrl)
 
@@ -117,16 +99,27 @@ func handleDefault(ctx context.Context, b *bot.Bot, update *models.Update,
 	return
 }
 
-func getCompanyDomain(ctx context.Context, b *bot.Bot, update *models.Update,
-	rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter) (string, error) {
+func userRegisterAndLogin(ctx context.Context, b *bot.Bot, update *models.Update,
+	rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter) (string, string, error) {
 
 	botInfo, ok := botGetter.GetBot(ctx, b.Token())
 	if !ok {
 		logx.WithContext(ctx).Errorf("getBusinessID error xbot token: %s", b.Token())
-		return "", nil
+		return "", "", nil
 	}
 
 	companyId := botInfo.GetCompanyID()
+
+	apiResp, err := users.NewUsersClient(rpc.UsersCli.Conn()).OneClickLogin(ctx, &users.OneClickLoginRequest{
+		Account:   "tg-" + strconv.FormatInt(update.Message.Chat.ID, 10),
+		CompanyId: companyId,
+		Platform:  "tg",
+		IsClient:  true,
+	})
+	if err != nil {
+		logx.WithContext(ctx).Errorf("oneClickLogin error: %v", err)
+		return "", "", err
+	}
 
 	sysApiResp, err := system.NewSystemClient(rpc.SysCli.Conn()).ListSysLinkSettings(ctx, &system.ListSysLinkSettingsRequest{
 		CompanyId: companyId,
@@ -134,7 +127,13 @@ func getCompanyDomain(ctx context.Context, b *bot.Bot, update *models.Update,
 	})
 	if err != nil {
 		logx.WithContext(ctx).Errorf("ListSysLinkSettings error: %v", err)
-		return "", err
+		return "", "", err
+	}
+
+	userToken := apiResp.Token
+	if userToken == "" {
+		logx.WithContext(ctx).Errorf("token is nil")
+		return "", "", nil
 	}
 
 	companyUrl := ""
@@ -145,5 +144,5 @@ func getCompanyDomain(ctx context.Context, b *bot.Bot, update *models.Update,
 			break
 		}
 	}
-	return companyUrl, nil
+	return userToken, companyUrl, nil
 }
