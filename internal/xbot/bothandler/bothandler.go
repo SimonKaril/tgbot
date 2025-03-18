@@ -125,7 +125,7 @@ func userRegisterAndLogin(ctx context.Context, b *bot.Bot, update *models.Update
 	}
 
 	if userInfo.BaseResp.Code == svcErr.SvcErrorNoRecord {
-		// 没有注册
+		// 没有注册,需要初始化钱包、kafka
 		err = userRegister(ctx, rpc, apiResp, companyId)
 		if err != nil {
 			return "", "", err
