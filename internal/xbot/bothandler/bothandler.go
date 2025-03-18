@@ -179,8 +179,8 @@ func userRegister(ctx context.Context, rpc *rpcclient.RpcClient, apiResp *users.
 			return batchCreateUserWallet(ctx, rpc, companyId, apiResp.User.Id, 0)
 		},
 	)
-
 	if err != nil {
+		logx.WithContext(ctx).Errorf("userRegisterAndLogin batchCreateUserWallet err(%+v)", err)
 		return err
 	}
 
