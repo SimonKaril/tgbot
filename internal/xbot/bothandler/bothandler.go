@@ -102,13 +102,19 @@ func userRegisterAndLogin(ctx context.Context, b *bot.Bot, update *models.Update
 	botInfo, ok := botGetter.GetBot(ctx, b.Token())
 	if !ok {
 		logx.WithContext(ctx).Errorf("userRegisterAndLogin getBusinessID error xbot token: %s", b.Token())
-		return "", "", nil
+		return "", "", errors.Errorf("userRegisterAndLogin getBusinessID error xbot token: %s", b.Token())
 	}
 
 	companyId := botInfo.GetCompanyID()
+	account := "tg-" + strconv.FormatInt(update.Message.Chat.ID, 10)
+	userInfo, err := users.NewUsersClient(rpc.UsersCli.Conn()).GetUserInfoByAccount(ctx, &users.AccountRequest{Account: account, CompanyId: companyId})
+	if err != nil {
+		logx.WithContext(ctx).Errorf("userRegisterAndLogin get user info err: %+v", err)
+		return "", "", err
+	}
 
 	apiResp, err := users.NewUsersClient(rpc.UsersCli.Conn()).OneClickLogin(ctx, &users.OneClickLoginRequest{
-		Account:   "tg-" + strconv.FormatInt(update.Message.Chat.ID, 10),
+		Account:   account,
 		CompanyId: companyId,
 		Platform:  "tg",
 		IsClient:  true,
@@ -116,6 +122,17 @@ func userRegisterAndLogin(ctx context.Context, b *bot.Bot, update *models.Update
 	if err != nil {
 		logx.WithContext(ctx).Errorf("oneClickLogin error: %v", err)
 		return "", "", err
+	}
+
+	if userInfo.BaseResp.Code == svcErr.SvcErrorNoRecord {
+		// 没有注册
+		err = userRegister(ctx, rpc, apiResp, companyId)
+		if err != nil {
+			return "", "", err
+		}
+	} else if userInfo.BaseResp.Code != svcErr.Success {
+		logx.WithContext(ctx).Errorf("userRegisterAndLogin get user info err: %+v", account)
+		return "", "", errors.Errorf("userRegisterAndLogin get user info err: %+v", account)
 	}
 
 	sysApiResp, err := system.NewSystemClient(rpc.SysCli.Conn()).ListSysLinkSettings(ctx, &system.ListSysLinkSettingsRequest{
@@ -127,13 +144,24 @@ func userRegisterAndLogin(ctx context.Context, b *bot.Bot, update *models.Update
 		return "", "", err
 	}
 
-	// 获取token
 	userToken := apiResp.Token
 	if userToken == "" {
 		logx.WithContext(ctx).Errorf("userRegisterAndLogin token is nil")
-		return "", "", nil
+		return "", "", errors.Errorf("userRegisterAndLogin token is nil")
 	}
 
+	companyUrl := ""
+	for _, setting := range sysApiResp.SysLinkSettings {
+		// 会员 && h5启用
+		if setting.LoginType == int32(users.UserType_UserTypeMember) && setting.IsWebChange == int32(system.SwitchStatus_ON) {
+			companyUrl = setting.Url
+			break
+		}
+	}
+	return userToken, companyUrl, nil
+}
+
+func userRegister(ctx context.Context, rpc *rpcclient.RpcClient, apiResp *users.RegisterLoginResponse, companyId int64) error {
 	rollback := true
 	defer func() {
 		if !rollback {
@@ -146,7 +174,7 @@ func userRegisterAndLogin(ctx context.Context, b *bot.Bot, update *models.Update
 		return
 	}()
 	// 创建用户钱包
-	err = mr.Finish(
+	err := mr.Finish(
 		func() error {
 			return batchCreateUserWallet(ctx, rpc, companyId, apiResp.User.Id, 0)
 		},
@@ -177,7 +205,7 @@ func userRegisterAndLogin(ctx context.Context, b *bot.Bot, update *models.Update
 	)
 
 	if err != nil {
-		return "", "", err
+		return err
 	}
 
 	// 发送register msg to kafka
@@ -185,25 +213,16 @@ func userRegisterAndLogin(ctx context.Context, b *bot.Bot, update *models.Update
 	sendResp, err := users.NewUsersClient(rpc.UsersCli.Conn()).PublishRegisterMsg(ctx, sendReq)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("userRegisterAndLogin PublishRegisterMsg error! in(%+v) err(%+v) resp(%+v)", sendReq, err, sendResp)
-		return "", "", err
+		return err
 	}
 
 	if sendResp.BaseResp.Code != svcErr.Success {
 		logx.WithContext(ctx).Infof("userRegisterAndLogin PublishRegisterMsg error! in(%+v) resp(%+v)", sendReq, sendResp)
-		return "", "", err
+		return errors.Errorf("userRegisterAndLogin PublishRegisterMsg error! in(%+v) resp(%+v)", sendReq, sendResp)
 	}
 
 	rollback = false
-
-	companyUrl := ""
-	for _, setting := range sysApiResp.SysLinkSettings {
-		// 会员 && h5启用
-		if setting.LoginType == int32(users.UserType_UserTypeMember) && setting.IsWebChange == int32(system.SwitchStatus_ON) {
-			companyUrl = setting.Url
-			break
-		}
-	}
-	return userToken, companyUrl, nil
+	return nil
 }
 
 // batchCreateUserWallet 批量创建用户钱包
