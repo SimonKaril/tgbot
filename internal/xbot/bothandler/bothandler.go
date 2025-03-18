@@ -127,6 +127,7 @@ func userRegisterAndLogin(ctx context.Context, b *bot.Bot, update *models.Update
 		return "", "", err
 	}
 
+	// 获取token
 	userToken := apiResp.Token
 	if userToken == "" {
 		logx.WithContext(ctx).Errorf("userRegisterAndLogin token is nil")
@@ -144,7 +145,7 @@ func userRegisterAndLogin(ctx context.Context, b *bot.Bot, update *models.Update
 		}
 		return
 	}()
-
+	// 创建用户钱包
 	err = mr.Finish(
 		func() error {
 			return batchCreateUserWallet(ctx, rpc, companyId, apiResp.User.Id, 0)
