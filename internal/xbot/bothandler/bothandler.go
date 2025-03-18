@@ -4,7 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"git.168tzi.com/cash/common/protocol/ac"
+	"git.168tzi.com/cash/common/protocol/finance"
+	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/tgbot/internal/base"
 	"github.com/nicksnyder/go-i18n/v2/i18n"
+	"github.com/pkg/errors"
+	"github.com/zeromicro/go-zero/core/mr"
 	"strconv"
 
 	"git.168tzi.com/cash/common/protocol/system"
@@ -20,7 +26,7 @@ import (
 func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter, i18nBundle *i18n.Bundle) bot.HandlerFunc {
 	return func(ctx context.Context, bot *bot.Bot, update *models.Update) {
 		if update.Message.Text == "/start" {
-			handleStart(ctx, bot, update, rpc, botGetter, i18nBundle)
+			handleStart(ctx, bot, update, i18nBundle)
 		} else {
 			handleDefault(ctx, bot, update, rpc, botGetter, i18nBundle)
 		}
@@ -29,8 +35,7 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 }
 
 // 处理/start命令
-func handleStart(ctx context.Context, b *bot.Bot, update *models.Update,
-	rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter, i18nBundle *i18n.Bundle) {
+func handleStart(ctx context.Context, b *bot.Bot, update *models.Update, i18nBundle *i18n.Bundle) {
 
 	logx.WithContext(ctx).Debugf("handleStart token: %s, update: %v", b.Token(), update)
 
@@ -41,20 +46,12 @@ func handleStart(ctx context.Context, b *bot.Bot, update *models.Update,
 	}
 	logx.WithContext(ctx).Debugf("handleStart Received message: %s", messageJSON)
 
-	userToken, companyDomain, err := userRegisterAndLogin(ctx, b, update, rpc, botGetter)
-	if companyDomain == "" || err != nil {
-		logx.WithContext(ctx).Errorf("handleStart can not get bot token : %v, err : %v", b.Token(), err)
-		return
-	}
 	userLang := update.Message.From.LanguageCode
 	if userLang == "zh-hans" {
 		userLang = "zh"
 	}
-	companyUrl := fmt.Sprintf("https://%s/sso?lang=%s&token=%s", companyDomain, userLang, userToken)
 
-	logx.WithContext(ctx).Infof("handleStart companyUrl: %s", companyUrl)
-
-	if err = botmenu.SendStartMenu(ctx, b, update, companyUrl, i18nBundle, userLang); err != nil {
+	if err = botmenu.SendStartMenu(ctx, b, update, i18nBundle, userLang); err != nil {
 		logx.WithContext(ctx).Errorf("handleStart error sending default message: %v", err)
 	}
 
@@ -104,7 +101,7 @@ func userRegisterAndLogin(ctx context.Context, b *bot.Bot, update *models.Update
 
 	botInfo, ok := botGetter.GetBot(ctx, b.Token())
 	if !ok {
-		logx.WithContext(ctx).Errorf("getBusinessID error xbot token: %s", b.Token())
+		logx.WithContext(ctx).Errorf("userRegisterAndLogin getBusinessID error xbot token: %s", b.Token())
 		return "", "", nil
 	}
 
@@ -132,9 +129,70 @@ func userRegisterAndLogin(ctx context.Context, b *bot.Bot, update *models.Update
 
 	userToken := apiResp.Token
 	if userToken == "" {
-		logx.WithContext(ctx).Errorf("token is nil")
+		logx.WithContext(ctx).Errorf("userRegisterAndLogin token is nil")
 		return "", "", nil
 	}
+
+	rollback := true
+	defer func() {
+		if !rollback {
+			return
+		}
+		resp, err := users.NewUsersClient(rpc.UsersCli.Conn()).DeleteUser(ctx, &users.DeleteUserRequest{Ids: []int64{apiResp.User.Id, apiResp.UnActiveAgentId}})
+		if err != nil || resp.BaseResp.Code != svcErr.Success {
+			logx.WithContext(ctx).Errorf("userRegisterAndLogin DeleteUser users rpc err(%+v), resp(%+v)", err, resp)
+		}
+		return
+	}()
+
+	err = mr.Finish(
+		func() error {
+			return batchCreateUserWallet(ctx, rpc, companyId, apiResp.User.Id, 0)
+		},
+		func() error {
+			if apiResp.UnActiveAgentId > 0 {
+				// 先获取该隐藏代理信息
+				agentInfo, err := users.NewUsersClient(rpc.UsersCli.Conn()).GetUserInfoByUserId(ctx, &users.GetUserInfoByUserIdRequest{UserId: apiResp.UnActiveAgentId})
+				if err != nil || agentInfo.BaseResp.Code != svcErr.Success {
+					logx.WithContext(ctx).Errorf("userRegisterAndLogin error! in(%+v) err(%+v) resp(%+v)", apiResp.UnActiveAgentId, err, agentInfo)
+					return errors.Errorf("userRegisterAndLogin error! in(%+v) err(%+v) resp(%+v)", apiResp.UnActiveAgentId, err, agentInfo)
+				}
+				// 调用ac服务同步代理默认权限
+				acReq := ac.SyncMasterAccountDefaultRoleRequest{
+					SyncAgentMasterAccountRole: true,
+					UserType:                   int32(users.UserType_UserTypeAgent),
+					CreateBy:                   companyId,
+					AgentMasterAccountIds:      []*ac.SyncMasterAccountDefaultRoleRequestItem{{UserId: apiResp.UnActiveAgentId, CompanyId: companyId, AgentLevel: agentInfo.User.AgentLevel, AgentId: agentInfo.User.AgentId}},
+				}
+
+				acRest, err := ac.NewAcClient(rpc.AcCli.Conn()).SyncMasterAccountDefaultRole(ctx, &acReq)
+				if err != nil || acRest.BaseResp.Code != svcErr.Success {
+					logx.WithContext(ctx).Errorf("userRegisterAndLogin SyncMasterAccountDefaultRole error! in(%+v) err(%+v) resp(%+v)", &acReq, err, acRest)
+					return errors.Errorf("userRegisterAndLogin SyncMasterAccountDefaultRole error! in(%+v) err(%+v) resp(%+v)", &acReq, err, acRest)
+				}
+			}
+			return nil
+		},
+	)
+
+	if err != nil {
+		return "", "", err
+	}
+
+	// 发送register msg to kafka
+	sendReq := &users.PublishRegisterMsgRequest{UserId: apiResp.User.Id, CompanyId: apiResp.User.CompanyId}
+	sendResp, err := users.NewUsersClient(rpc.UsersCli.Conn()).PublishRegisterMsg(ctx, sendReq)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("userRegisterAndLogin PublishRegisterMsg error! in(%+v) err(%+v) resp(%+v)", sendReq, err, sendResp)
+		return "", "", err
+	}
+
+	if sendResp.BaseResp.Code != svcErr.Success {
+		logx.WithContext(ctx).Infof("userRegisterAndLogin PublishRegisterMsg error! in(%+v) resp(%+v)", sendReq, sendResp)
+		return "", "", err
+	}
+
+	rollback = false
 
 	companyUrl := ""
 	for _, setting := range sysApiResp.SysLinkSettings {
@@ -145,4 +203,39 @@ func userRegisterAndLogin(ctx context.Context, b *bot.Bot, update *models.Update
 		}
 	}
 	return userToken, companyUrl, nil
+}
+
+// batchCreateUserWallet 批量创建用户钱包
+func batchCreateUserWallet(ctx context.Context, rpc *rpcclient.RpcClient, companyId, userId int64, isGuest int) error {
+	companyResp, err := users.NewUsersClient(rpc.UsersCli.Conn()).GetCompanyDetails(ctx, &users.GetCompanyDetailsRequest{Id: companyId})
+	if err != nil || companyResp.BaseResp.Code != svcErr.Success {
+		logx.WithContext(ctx).Errorf("batchCreateUserWallet get company details err(%+v), resp(%+v)", err, companyResp)
+		return errors.Errorf("batchCreateUserWallet get company details err(%+v), resp(%+v)", err, companyResp)
+	}
+	openCurrency := companyResp.Element.Company.User.OpenCurrency
+	createWalletList := make([]*finance.CreateWallet, 0, len(openCurrency))
+	for _, currency := range openCurrency {
+		amount := ""
+		if isGuest != 0 {
+			if a, ok := base.Currency2TryAmount[currency]; ok {
+				amount = a
+			}
+		}
+		createWalletList = append(createWalletList, &finance.CreateWallet{
+			Currency: currency,
+			Type:     finance.WalletType_Cash,
+		}, &finance.CreateWallet{
+			Currency: currency,
+			Type:     finance.WalletType_Bonus,
+			Amount:   amount,
+		})
+	}
+
+	walletResp, err := finance.NewFinanceClient(rpc.FinanceCli.Conn()).BatchCreateWallet(ctx, &finance.BatchCreateWalletRequest{UserId: userId, CreateWallet: createWalletList})
+	if err != nil || walletResp.BaseResp.Code != svcErr.Success {
+		logx.WithContext(ctx).Errorf("batchCreateUserWallet BatchCreateWallet cashFlow rpc err(%+v), resp(%+v)", err, walletResp)
+		return errors.Errorf("batchCreateUserWallet BatchCreateWallet cashFlow rpc err(%+v), resp(%+v)", err, walletResp)
+	}
+
+	return nil
 }
