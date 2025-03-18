@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"git.168tzi.com/cash/common/protocol/ac"
 	"git.168tzi.com/cash/common/protocol/finance"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/tgbot/internal/base"
@@ -125,7 +124,7 @@ func userRegisterAndLogin(ctx context.Context, b *bot.Bot, update *models.Update
 	}
 
 	if userInfo.BaseResp.Code == svcErr.SvcErrorNoRecord {
-		// 没有注册,需要初始化钱包、kafka
+		// 没有注册,需要初始化钱包
 		err = userRegister(ctx, rpc, apiResp, companyId)
 		if err != nil {
 			return "", "", err
@@ -164,6 +163,7 @@ func userRegisterAndLogin(ctx context.Context, b *bot.Bot, update *models.Update
 func userRegister(ctx context.Context, rpc *rpcclient.RpcClient, apiResp *users.RegisterLoginResponse, companyId int64) error {
 	rollback := true
 	defer func() {
+		// 创建失败删除用户
 		if !rollback {
 			return
 		}
@@ -178,47 +178,10 @@ func userRegister(ctx context.Context, rpc *rpcclient.RpcClient, apiResp *users.
 		func() error {
 			return batchCreateUserWallet(ctx, rpc, companyId, apiResp.User.Id, 0)
 		},
-		func() error {
-			if apiResp.UnActiveAgentId > 0 {
-				// 先获取该隐藏代理信息
-				agentInfo, err := users.NewUsersClient(rpc.UsersCli.Conn()).GetUserInfoByUserId(ctx, &users.GetUserInfoByUserIdRequest{UserId: apiResp.UnActiveAgentId})
-				if err != nil || agentInfo.BaseResp.Code != svcErr.Success {
-					logx.WithContext(ctx).Errorf("userRegisterAndLogin error! in(%+v) err(%+v) resp(%+v)", apiResp.UnActiveAgentId, err, agentInfo)
-					return errors.Errorf("userRegisterAndLogin error! in(%+v) err(%+v) resp(%+v)", apiResp.UnActiveAgentId, err, agentInfo)
-				}
-				// 调用ac服务同步代理默认权限
-				acReq := ac.SyncMasterAccountDefaultRoleRequest{
-					SyncAgentMasterAccountRole: true,
-					UserType:                   int32(users.UserType_UserTypeAgent),
-					CreateBy:                   companyId,
-					AgentMasterAccountIds:      []*ac.SyncMasterAccountDefaultRoleRequestItem{{UserId: apiResp.UnActiveAgentId, CompanyId: companyId, AgentLevel: agentInfo.User.AgentLevel, AgentId: agentInfo.User.AgentId}},
-				}
-
-				acRest, err := ac.NewAcClient(rpc.AcCli.Conn()).SyncMasterAccountDefaultRole(ctx, &acReq)
-				if err != nil || acRest.BaseResp.Code != svcErr.Success {
-					logx.WithContext(ctx).Errorf("userRegisterAndLogin SyncMasterAccountDefaultRole error! in(%+v) err(%+v) resp(%+v)", &acReq, err, acRest)
-					return errors.Errorf("userRegisterAndLogin SyncMasterAccountDefaultRole error! in(%+v) err(%+v) resp(%+v)", &acReq, err, acRest)
-				}
-			}
-			return nil
-		},
 	)
 
 	if err != nil {
 		return err
-	}
-
-	// 发送register msg to kafka
-	sendReq := &users.PublishRegisterMsgRequest{UserId: apiResp.User.Id, CompanyId: apiResp.User.CompanyId}
-	sendResp, err := users.NewUsersClient(rpc.UsersCli.Conn()).PublishRegisterMsg(ctx, sendReq)
-	if err != nil {
-		logx.WithContext(ctx).Errorf("userRegisterAndLogin PublishRegisterMsg error! in(%+v) err(%+v) resp(%+v)", sendReq, err, sendResp)
-		return err
-	}
-
-	if sendResp.BaseResp.Code != svcErr.Success {
-		logx.WithContext(ctx).Infof("userRegisterAndLogin PublishRegisterMsg error! in(%+v) resp(%+v)", sendReq, sendResp)
-		return errors.Errorf("userRegisterAndLogin PublishRegisterMsg error! in(%+v) resp(%+v)", sendReq, sendResp)
 	}
 
 	rollback = false
