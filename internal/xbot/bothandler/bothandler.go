@@ -58,7 +58,7 @@ func handleStart(ctx context.Context, b *bot.Bot, update *models.Update,
 			update.Message.From.LanguageCode},
 		len(update.Message.From.Username))
 	//companyUrl := fmt.Sprintf("https://%s/sso?lang=%s&token=%s", companyDomain, userLang, userToken)
-	companyUrl := fmt.Sprintf("https://%s/tgbot/v1/checkAccount?id=%d&companyId=%d&user_name=%s&first_name=%s&last_name=%s&language_code=%s&hash=hash=%s",
+	companyUrl := fmt.Sprintf("https://%s/tgbot/v1/checkAccount?id=%d&companyId=%d&user_name=%s&first_name=%s&last_name=%s&language_code=%s&hash=%s",
 		companyDomain, update.Message.From.ID, exitBot.GetCompanyID(), update.Message.From.Username, update.Message.From.FirstName, update.Message.From.LastName, update.Message.From.LanguageCode, hash)
 
 	logx.WithContext(ctx).Infof("handleStart companyUrl: %s", companyUrl)
@@ -106,7 +106,7 @@ func handleDefault(ctx context.Context, b *bot.Bot, update *models.Update,
 			update.Message.From.LanguageCode},
 		len(update.Message.From.Username))
 	//companyUrl := fmt.Sprintf("https://%s/sso?lang=%s&token=%s", companyDomain, userLang, userToken)
-	companyUrl := fmt.Sprintf("https://%s/tgbot/v1/checkAccount?id=%d&companyId=%d&user_name=%s&first_name=%s&last_name=%s&language_code=%s&hash=hash=%s",
+	companyUrl := fmt.Sprintf("https://%s/tgbot/v1/checkAccount?id=%d&companyId=%d&user_name=%s&first_name=%s&last_name=%s&language_code=%s&hash=%s",
 		companyDomain, update.Message.From.ID, exitBot.GetCompanyID(), update.Message.From.Username, update.Message.From.FirstName, update.Message.From.LastName, update.Message.From.LanguageCode, hash)
 
 	logx.WithContext(ctx).Infof("handleDefault companyUrl: %s", companyUrl)
