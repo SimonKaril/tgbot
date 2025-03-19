@@ -2,14 +2,13 @@ package svc
 
 import (
 	"encoding/json"
-	"github.com/zeromicro/go-zero/zrpc"
-
 	"git.168tzi.com/cash/tgbot/internal/config"
 	"git.168tzi.com/cash/tgbot/internal/model"
 	"git.168tzi.com/cash/tgbot/internal/rpcclient"
 	"git.168tzi.com/cash/tgbot/internal/xbot/bothandler"
 	"git.168tzi.com/cash/tgbot/internal/xbot/botmanager"
 	"github.com/nicksnyder/go-i18n/v2/i18n"
+	"github.com/zeromicro/go-zero/zrpc"
 	"golang.org/x/text/language"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
@@ -45,9 +44,15 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		panic(err)
 	}
 
+	financeCli, err := zrpc.NewClient(c.FinanceRpc)
+	if err != nil {
+		panic(err)
+	}
+
 	rpcCli := &rpcclient.RpcClient{
-		UsersCli: usersCli,
-		SysCli:   sysCli,
+		UsersCli:   usersCli,
+		SysCli:     sysCli,
+		FinanceCli: financeCli,
 	}
 
 	// 初始化模型

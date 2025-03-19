@@ -15,6 +15,7 @@ type Config struct {
 		Url string
 	}
 
-	UsersRpc  zrpc.RpcClientConf
-	SystemRpc zrpc.RpcClientConf
+	UsersRpc   zrpc.RpcClientConf
+	SystemRpc  zrpc.RpcClientConf
+	FinanceRpc zrpc.RpcClientConf
 }
