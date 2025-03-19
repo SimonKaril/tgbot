@@ -20,6 +20,20 @@ SystemRpc:
     Key: cash.system.rpc
   Timeout: 5000
 
+FinanceRpc:
+  Etcd:
+    Hosts:
+      - etcd:2379
+    Key: cash.finance.rpc
+  Timeout: 5000 # 5秒
+
+AcRpc:
+  Etcd:
+    Hosts:
+      - etcd:2379
+    Key: cash.ac.rpc
+  Timeout: 5000 # 5秒
+
 DB:
   DataSource:
     - "root:tRyf6U58C1EI@tcp(localhost:3306)/tg_bot?charset=utf8mb4&parseTime=true"
@@ -42,6 +56,3 @@ Log:
 
 Webhook:
   Url: "https://stg-api.tzi789.com/tgbot/v1/bot_callback"
-
-HttpCallBack:
-  Port: ":8817"

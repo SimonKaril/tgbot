@@ -11,9 +11,7 @@ import (
 )
 
 // 处理菜单按钮消息
-func SendStartMenu(ctx context.Context, b *bot.Bot, update *models.Update, companyDomain string, i18nBundle *i18n.Bundle, userLang string) error {
-	logx.WithContext(ctx).Debugf("SendStartMenu token: %s, update: %v, companyDomain: %s", b.Token(), update, companyDomain)
-
+func SendStartMenu(ctx context.Context, b *bot.Bot, update *models.Update, i18nBundle *i18n.Bundle, userLang string) error {
 	buttonText := i18n.NewLocalizer(i18nBundle, userLang).MustLocalize(&i18n.LocalizeConfig{
 		MessageID: base.StartMenuButtonOpenGame,
 	})
