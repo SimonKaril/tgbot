@@ -17,6 +17,5 @@ type Config struct {
 
 	UsersRpc   zrpc.RpcClientConf
 	SystemRpc  zrpc.RpcClientConf
-	AcRpc      zrpc.RpcClientConf
 	FinanceRpc zrpc.RpcClientConf
 }
