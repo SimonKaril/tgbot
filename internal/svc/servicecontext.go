@@ -44,10 +44,6 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		panic(err)
 	}
 
-	acCli, err := zrpc.NewClient(c.AcRpc)
-	if err != nil {
-		panic(err)
-	}
 	financeCli, err := zrpc.NewClient(c.FinanceRpc)
 	if err != nil {
 		panic(err)
@@ -56,7 +52,6 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	rpcCli := &rpcclient.RpcClient{
 		UsersCli:   usersCli,
 		SysCli:     sysCli,
-		AcCli:      acCli,
 		FinanceCli: financeCli,
 	}
 
