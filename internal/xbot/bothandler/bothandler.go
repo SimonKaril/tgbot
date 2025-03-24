@@ -128,10 +128,10 @@ func getCompanyDomain(ctx context.Context, b *bot.Bot, update *models.Update,
 		IsClient:  true,
 	})
 	if err != nil {
-		logx.WithContext(ctx).Errorf("oneClickLogin error: %v", err)
+		logx.WithContext(ctx).Errorf("oneClickLogin error: %+v", err)
 		return "", err
 	}
-
+	logx.WithContext(ctx).Errorf("oneClickLogin apiResp: %+v", apiResp)
 	if userInfo.BaseResp.Code == svcErr.SvcErrorNoRecord {
 		// 没有注册,需要初始化钱包
 		err = userRegister(ctx, rpc, apiResp, companyId)
