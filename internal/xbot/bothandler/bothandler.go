@@ -9,7 +9,6 @@ import (
 	"git.168tzi.com/cash/common/protocol/system"
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
-	"git.168tzi.com/cash/tgbot/internal/base"
 	"git.168tzi.com/cash/tgbot/internal/rpcclient"
 	"git.168tzi.com/cash/tgbot/internal/xbot/botmanager"
 	"git.168tzi.com/cash/tgbot/internal/xbot/botmenu"
@@ -94,8 +93,8 @@ func handleDefault(ctx context.Context, b *bot.Bot, update *models.Update,
 		len(update.Message.From.Username))
 	//companyUrl := fmt.Sprintf("https://%s/tgbot/v1/checkAccount?id=%d&companyId=%d&user_name=%s&first_name=%s&last_name=%s&language_code=%s&hash=%s",
 	//	companyDomain, update.Message.From.ID, exitBot.GetCompanyID(), update.Message.From.Username, update.Message.From.FirstName, update.Message.From.LastName, update.Message.From.LanguageCode, hash)
-	companyUrl := fmt.Sprintf("https://%s/sso?id=%d&companyId=%d&user_name=%s&first_name=%s&last_name=%s&language_code=%s&hash=%s",
-		companyDomain, update.Message.From.ID, exitBot.GetCompanyID(), update.Message.From.Username, update.Message.From.FirstName, update.Message.From.LastName, update.Message.From.LanguageCode, hash)
+	companyUrl := fmt.Sprintf("https://%s/sso?id=%d&company_id=%d&user_name=%s&first_name=%s&last_name=%s&language_code=%s&hash=%s&language_code=%s",
+		companyDomain, update.Message.From.ID, exitBot.GetCompanyID(), update.Message.From.Username, update.Message.From.FirstName, update.Message.From.LastName, update.Message.From.LanguageCode, hash, userLang)
 
 	logx.WithContext(ctx).Infof("handleDefault companyUrl: %s", companyUrl)
 
@@ -186,7 +185,7 @@ func userRegister(ctx context.Context, rpc *rpcclient.RpcClient, apiResp *users.
 	// 创建用户钱包
 	err := mr.Finish(
 		func() error {
-			return batchCreateUserWallet(ctx, rpc, companyId, apiResp.User.Id, 0)
+			return batchCreateUserWallet(ctx, rpc, companyId, apiResp.User.Id)
 		},
 	)
 	if err != nil {
@@ -199,7 +198,7 @@ func userRegister(ctx context.Context, rpc *rpcclient.RpcClient, apiResp *users.
 }
 
 // batchCreateUserWallet 批量创建用户钱包
-func batchCreateUserWallet(ctx context.Context, rpc *rpcclient.RpcClient, companyId, userId int64, isGuest int) error {
+func batchCreateUserWallet(ctx context.Context, rpc *rpcclient.RpcClient, companyId, userId int64) error {
 	companyResp, err := users.NewUsersClient(rpc.UsersCli.Conn()).GetCompanyDetails(ctx, &users.GetCompanyDetailsRequest{Id: companyId})
 	if err != nil || companyResp.BaseResp.Code != svcErr.Success {
 		logx.WithContext(ctx).Errorf("batchCreateUserWallet get company details err(%+v), resp(%+v)", err, companyResp)
@@ -208,19 +207,13 @@ func batchCreateUserWallet(ctx context.Context, rpc *rpcclient.RpcClient, compan
 	openCurrency := companyResp.Element.Company.User.OpenCurrency
 	createWalletList := make([]*finance.CreateWallet, 0, len(openCurrency))
 	for _, currency := range openCurrency {
-		amount := ""
-		if isGuest != 0 {
-			if a, ok := base.Currency2TryAmount[currency]; ok {
-				amount = a
-			}
-		}
 		createWalletList = append(createWalletList, &finance.CreateWallet{
 			Currency: currency,
 			Type:     finance.WalletType_Cash,
 		}, &finance.CreateWallet{
 			Currency: currency,
 			Type:     finance.WalletType_Bonus,
-			Amount:   amount,
+			Amount:   "",
 		})
 	}
 
