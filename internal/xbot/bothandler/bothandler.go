@@ -93,8 +93,8 @@ func handleDefault(ctx context.Context, b *bot.Bot, update *models.Update,
 		len(update.Message.From.Username))
 	//companyUrl := fmt.Sprintf("https://%s/tgbot/v1/checkAccount?id=%d&companyId=%d&user_name=%s&first_name=%s&last_name=%s&language_code=%s&hash=%s",
 	//	companyDomain, update.Message.From.ID, exitBot.GetCompanyID(), update.Message.From.Username, update.Message.From.FirstName, update.Message.From.LastName, update.Message.From.LanguageCode, hash)
-	companyUrl := fmt.Sprintf("https://%s/sso?id=%d&companyId=%d&user_name=%s&first_name=%s&last_name=%s&language_code=%s&hash=%s",
-		companyDomain, update.Message.From.ID, exitBot.GetCompanyID(), update.Message.From.Username, update.Message.From.FirstName, update.Message.From.LastName, update.Message.From.LanguageCode, hash)
+	companyUrl := fmt.Sprintf("https://%s/sso?id=%d&company_id=%d&user_name=%s&first_name=%s&last_name=%s&language_code=%s&hash=%s&language_code=%s",
+		companyDomain, update.Message.From.ID, exitBot.GetCompanyID(), update.Message.From.Username, update.Message.From.FirstName, update.Message.From.LastName, update.Message.From.LanguageCode, hash, userLang)
 
 	logx.WithContext(ctx).Infof("handleDefault companyUrl: %s", companyUrl)
 
