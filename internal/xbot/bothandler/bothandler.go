@@ -114,7 +114,7 @@ func getCompanyDomain(ctx context.Context, b *bot.Bot, update *models.Update,
 	}
 
 	companyId := botInfo.GetCompanyID()
-	account := "tg-" + strconv.FormatInt(update.Message.Chat.ID, 10)
+	account := "tg" + strconv.FormatInt(update.Message.Chat.ID, 10)
 	userInfo, err := users.NewUsersClient(rpc.UsersCli.Conn()).GetUserInfoByAccount(ctx, &users.AccountRequest{Account: account, CompanyId: companyId})
 	if err != nil {
 		logx.WithContext(ctx).Errorf("userRegisterAndLogin get user info err: %+v", err)
