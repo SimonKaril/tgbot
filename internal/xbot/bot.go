@@ -21,11 +21,11 @@ type Bot struct {
 }
 
 // NewBot 创建一个新的Bot
-func NewBot(companyID int64, token, webhookUrl string, handlerFunc bot.HandlerFunc) (*Bot, error) {
+func NewBot(companyID int64, token, webhookUrl string, handlerFunc bot.HandlerFunc, ctx context.Context) (*Bot, error) {
 
 	client, err := bot.New(token)
 	if err != nil {
-		logx.WithContext(context.Background()).Errorf("NewBot failed to create telegram xbot: %v", err)
+		logx.WithContext(ctx).Errorf("NewBot failed to create telegram xbot: %v", err)
 		return nil, err
 	}
 

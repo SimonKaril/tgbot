@@ -17,7 +17,6 @@ import (
 	"github.com/nicksnyder/go-i18n/v2/i18n"
 	"github.com/pkg/errors"
 	"github.com/zeromicro/go-zero/core/logx"
-	"github.com/zeromicro/go-zero/core/mr"
 	"strconv"
 )
 
@@ -59,8 +58,7 @@ func handleStart(ctx context.Context, b *bot.Bot, update *models.Update, i18nBun
 // 处理默认消息
 func handleDefault(ctx context.Context, b *bot.Bot, update *models.Update,
 	rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter, i18nBundle *i18n.Bundle) {
-
-	logx.WithContext(ctx).Debugf("handleDefault token: %s, update: %v", b.Token(), update)
+	logx.WithContext(ctx).Infof("handleDefault token: %s, update: %+v", b.Token(), update)
 
 	if update == nil || update.Message == nil {
 		logx.WithContext(ctx).Errorf("HandleDefault: update or update.Message is nil")
@@ -69,7 +67,7 @@ func handleDefault(ctx context.Context, b *bot.Bot, update *models.Update,
 
 	messageJSON, err := json.Marshal(update.Message)
 	if err != nil {
-		logx.WithContext(ctx).Errorf("HandleDefault Error marshalling message to JSON: %v", err)
+		logx.WithContext(ctx).Errorf("HandleDefault Error marshalling message to JSON: %v, message(%+v)", err, update.Message)
 	}
 	logx.WithContext(ctx).Infof("HandleDefault Received message: %s\n", messageJSON)
 
@@ -83,7 +81,7 @@ func handleDefault(ctx context.Context, b *bot.Bot, update *models.Update,
 	if userLang == "zh-hans" {
 		userLang = "zh"
 	}
-	exitBot, _ := botGetter.GetBot(context.Background(), b.Token())
+	exitBot, _ := botGetter.GetBot(ctx, b.Token())
 	hash := constant.HashWithSalt([]int64{update.Message.From.ID,
 		exitBot.GetCompanyID()},
 		[]string{update.Message.From.Username,
@@ -91,12 +89,10 @@ func handleDefault(ctx context.Context, b *bot.Bot, update *models.Update,
 			update.Message.From.LastName,
 			update.Message.From.LanguageCode},
 		len(update.Message.From.Username))
-	//companyUrl := fmt.Sprintf("https://%s/tgbot/v1/checkAccount?id=%d&companyId=%d&user_name=%s&first_name=%s&last_name=%s&language_code=%s&hash=%s",
-	//	companyDomain, update.Message.From.ID, exitBot.GetCompanyID(), update.Message.From.Username, update.Message.From.FirstName, update.Message.From.LastName, update.Message.From.LanguageCode, hash)
 	companyUrl := fmt.Sprintf("https://%s/sso?id=%d&company_id=%d&user_name=%s&first_name=%s&last_name=%s&language_code=%s&hash=%s&lang=%s",
 		companyDomain, update.Message.From.ID, exitBot.GetCompanyID(), update.Message.From.Username, update.Message.From.FirstName, update.Message.From.LastName, update.Message.From.LanguageCode, hash, userLang)
 
-	logx.WithContext(ctx).Infof("handleDefault companyUrl: %s", companyUrl)
+	logx.WithContext(ctx).Infof("HandleDefault companyUrl: %s", companyUrl)
 
 	if err = botmenu.DefaultMenu(ctx, b, update, companyUrl, i18nBundle, userLang); err != nil {
 		logx.WithContext(ctx).Errorf("HandleDefault error sending default message: %v", err)
@@ -115,12 +111,14 @@ func getCompanyDomain(ctx context.Context, b *bot.Bot, update *models.Update,
 
 	companyId := botInfo.GetCompanyID()
 	account := "tg" + strconv.FormatInt(update.Message.Chat.ID, 10)
+	// 获取用户信息
 	userInfo, err := users.NewUsersClient(rpc.UsersCli.Conn()).GetUserInfoByAccount(ctx, &users.AccountRequest{Account: account, CompanyId: companyId})
 	if err != nil {
 		logx.WithContext(ctx).Errorf("userRegisterAndLogin get user info err: %+v", err)
 		return "", err
 	}
 
+	logx.WithContext(ctx).Errorf("oneClickLogin user rpc req Account(%s), CompanyId(%d)", account, companyId)
 	apiResp, err := users.NewUsersClient(rpc.UsersCli.Conn()).OneClickLogin(ctx, &users.OneClickLoginRequest{
 		Account:   account,
 		CompanyId: companyId,
@@ -128,34 +126,35 @@ func getCompanyDomain(ctx context.Context, b *bot.Bot, update *models.Update,
 		IsClient:  true,
 	})
 	if err != nil {
-		logx.WithContext(ctx).Errorf("oneClickLogin error: %+v", err)
+		logx.WithContext(ctx).Errorf("oneClickLogin error: %+v Account(%s), CompanyId(%d)", err, account, companyId)
 		return "", err
 	}
+
+	if apiResp.Token == "" {
+		logx.WithContext(ctx).Errorf("userRegisterAndLogin token is nil, Account(%s), CompanyId(%d)", account, companyId)
+		return "", errors.Errorf("userRegisterAndLogin token is nil, Account(%s), CompanyId(%d)", account, companyId)
+	}
+
 	logx.WithContext(ctx).Errorf("oneClickLogin apiResp: %+v", apiResp)
 	if userInfo.BaseResp.Code == svcErr.SvcErrorNoRecord {
 		// 没有注册,需要初始化钱包
-		err = userRegister(ctx, rpc, apiResp, companyId)
+		err = initWallet(ctx, rpc, apiResp, companyId)
 		if err != nil {
 			return "", err
 		}
 	} else if userInfo.BaseResp.Code != svcErr.Success {
-		logx.WithContext(ctx).Errorf("userRegisterAndLogin get user info err: %+v", account)
-		return "", errors.Errorf("userRegisterAndLogin get user info err: %+v", account)
+		logx.WithContext(ctx).Errorf("userRegisterAndLogin get user info err: %s", account)
+		return "", errors.Errorf("userRegisterAndLogin get user info err: %s", account)
 	}
 
+	// 获取公司域名
 	sysApiResp, err := system.NewSystemClient(rpc.SysCli.Conn()).ListSysLinkSettings(ctx, &system.ListSysLinkSettingsRequest{
 		CompanyId: companyId,
 		LoginType: int32(users.UserType_UserTypeMember),
 	})
 	if err != nil {
-		logx.WithContext(ctx).Errorf("ListSysLinkSettings error: %v", err)
+		logx.WithContext(ctx).Errorf("ListSysLinkSettings error: %v, CompanyId(%d)", err, companyId)
 		return "", err
-	}
-
-	userToken := apiResp.Token
-	if userToken == "" {
-		logx.WithContext(ctx).Errorf("userRegisterAndLogin token is nil")
-		return "", errors.Errorf("userRegisterAndLogin token is nil")
 	}
 
 	companyUrl := ""
@@ -169,7 +168,7 @@ func getCompanyDomain(ctx context.Context, b *bot.Bot, update *models.Update,
 	return companyUrl, nil
 }
 
-func userRegister(ctx context.Context, rpc *rpcclient.RpcClient, apiResp *users.RegisterLoginResponse, companyId int64) error {
+func initWallet(ctx context.Context, rpc *rpcclient.RpcClient, apiResp *users.RegisterLoginResponse, companyId int64) error {
 	rollback := true
 	defer func() {
 		// 创建失败删除用户
@@ -183,13 +182,9 @@ func userRegister(ctx context.Context, rpc *rpcclient.RpcClient, apiResp *users.
 		return
 	}()
 	// 创建用户钱包
-	err := mr.Finish(
-		func() error {
-			return batchCreateUserWallet(ctx, rpc, companyId, apiResp.User.Id)
-		},
-	)
+	err := batchCreateUserWallet(ctx, rpc, companyId, apiResp.User.Id)
 	if err != nil {
-		logx.WithContext(ctx).Errorf("userRegisterAndLogin batchCreateUserWallet err(%+v)", err)
+		logx.WithContext(ctx).Errorf("userRegisterAndLogin batchCreateUserWallet err(%+v), companyId(%d), userId(%d)", err, companyId, apiResp.User.Id)
 		return err
 	}
 

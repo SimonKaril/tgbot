@@ -44,15 +44,14 @@ func (l *BotCallbackLogic) BotCallback(in *tgbot.BotCallbackRequest) (*tgbot.Bas
 		logx.WithContext(l.ctx).Infof("BotCallback received webhook update: %s", messageJSON)
 	}
 
-	if bot, ok := l.svcCtx.BotManager.GetBot(context.Background(), in.Token); ok {
-		go bot.GetClient().ProcessUpdate(context.Background(), &update)
+	if bot, ok := l.svcCtx.BotManager.GetBot(l.ctx, in.Token); ok {
+		go bot.GetClient().ProcessUpdate(l.ctx, &update)
 		return &tgbot.BaseResponse{
 			Code:    svcErr.Success,
 			Message: svcErr.SuccessTxt,
 		}, err
 	}
-
-	logx.WithContext(l.ctx).Errorf("BotCallback bot not found: %s", in.Token)
+	logx.WithContext(l.ctx).Infof("BotCallback bot not found: %s", in.Token)
 
 	return &tgbot.BaseResponse{
 		Code:    svcErr.SvcErrorParam,
