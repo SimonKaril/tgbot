@@ -69,7 +69,7 @@ func (m *BotManager) LoadBot(ctx context.Context) error {
 
 		for _, botToken := range botTokens {
 
-			b, err := xbot.NewBot(botToken.CompanyID, botToken.BotToken, m.webhookUrl, m.botHandlerFunc)
+			b, err := xbot.NewBot(botToken.CompanyID, botToken.BotToken, m.webhookUrl, m.botHandlerFunc, ctx)
 			if err != nil {
 				logx.WithContext(ctx).Errorf("LoadBot failed to create bot %s: %v", botToken.BotToken, err)
 				continue
@@ -126,7 +126,7 @@ func (m *BotManager) CreateOrUpdateToken(ctx context.Context, companyID int64, t
 	}
 
 	// todo 验证bot是否合法
-	newBot, err := xbot.NewBot(companyID, token, m.webhookUrl, m.botHandlerFunc)
+	newBot, err := xbot.NewBot(companyID, token, m.webhookUrl, m.botHandlerFunc, ctx)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("LoadBot failed to create bot %s: %v", token, err)
 		return err
