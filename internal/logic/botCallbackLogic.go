@@ -3,6 +3,7 @@ package logic
 import (
 	"context"
 	"encoding/json"
+
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/tgbot/internal/svc"
 	"git.168tzi.com/cash/tgbot/types/tgbot"
@@ -45,7 +46,8 @@ func (l *BotCallbackLogic) BotCallback(in *tgbot.BotCallbackRequest) (*tgbot.Bas
 	}
 
 	if bot, ok := l.svcCtx.BotManager.GetBot(l.ctx, in.Token); ok {
-		go bot.GetClient().ProcessUpdate(l.ctx, &update)
+		// 必须使用新的上下文，旧的上下文会被取消
+		go bot.GetClient().ProcessUpdate(context.Background(), &update)
 		return &tgbot.BaseResponse{
 			Code:    svcErr.Success,
 			Message: svcErr.SuccessTxt,
