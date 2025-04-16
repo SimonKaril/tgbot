@@ -3,7 +3,7 @@ package svc
 import (
 	"encoding/json"
 	"git.168tzi.com/cash/tgbot/internal/config"
-	"git.168tzi.com/cash/tgbot/internal/model"
+	"git.168tzi.com/cash/tgbot/internal/dao/db"
 	"git.168tzi.com/cash/tgbot/internal/rpcclient"
 	"git.168tzi.com/cash/tgbot/internal/xbot/bothandler"
 	"git.168tzi.com/cash/tgbot/internal/xbot/botmanager"
@@ -18,18 +18,18 @@ var langFile = "etc/lang/"
 
 // ServiceContext 包含服务所需的上下文
 type ServiceContext struct {
-	Config        config.Config
-	BotManager    *botmanager.BotManager
-	BotTokenModel model.BotTokenModel
-	RpcCli        *rpcclient.RpcClient
-	I18nBundle    *i18n.Bundle
+	Config     config.Config
+	BotManager *botmanager.BotManager
+	DBOperator *db.DBOperator
+	RpcCli     *rpcclient.RpcClient
+	I18nBundle *i18n.Bundle
 }
 
 // NewServiceContext 创建一个新的ServiceContext
 func NewServiceContext(c config.Config) *ServiceContext {
 
 	// 初始化数据库连接
-	db, err := gorm.Open(mysql.Open(c.DB.DataSource[0]), &gorm.Config{})
+	_conn, err := gorm.Open(mysql.Open(c.DB.DataSource[0]), &gorm.Config{})
 	if err != nil {
 		panic(err)
 	}
@@ -55,11 +55,18 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		FinanceCli: financeCli,
 	}
 
+	conn := *_conn
+
 	// 初始化模型
-	botTokenModel := model.NewBotTokenModel(db)
+	dBOperator := &db.DBOperator{
+		TgBotMenusDao:        db.NewTgBotMenusOpr(conn),
+		TgBotTokensDao:       db.NewTgBotTokensOpr(conn),
+		TgBotMenuContentsDao: db.NewTgBotMenuContentsOpr(conn),
+		TgBotFunctionTypeDao: db.NewTgBotFunctionTypeOpr(conn),
+	}
 
 	// 初始化Bot管理器
-	botManager := botmanager.NewBotManager(botTokenModel, c.Webhook.Url)
+	botManager := botmanager.NewBotManager(dBOperator, c.Webhook.Url)
 
 	// 初始化i18n
 	i18nBundle := i18n.NewBundle(language.English)
@@ -72,9 +79,9 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	botManager.SetBotHandlerFunc(bothandler.NewBotHandlerFunc(rpcCli, botManager, i18nBundle))
 
 	return &ServiceContext{
-		Config:        c,
-		BotManager:    botManager,
-		BotTokenModel: botTokenModel,
-		RpcCli:        rpcCli,
+		Config:     c,
+		BotManager: botManager,
+		DBOperator: dBOperator,
+		RpcCli:     rpcCli,
 	}
 }

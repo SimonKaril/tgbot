@@ -23,25 +23,19 @@ func NewTgBotServer(svcCtx *svc.ServiceContext) *TgBotServer {
 }
 
 // 创建或更新Bot Token
-func (s *TgBotServer) CreateOrUpdateToken(ctx context.Context, in *tgbot.CreateOrUpdateTokenRequest) (*tgbot.CreateOrUpdateTokenResponse, error) {
-	l := logic.NewCreateOrUpdateTokenLogic(ctx, s.svcCtx)
-	return l.CreateOrUpdateToken(in)
-}
-
-// 获取Bot Token
-func (s *TgBotServer) GetBotTokens(ctx context.Context, in *tgbot.GetBotTokensRequest) (*tgbot.GetBotTokensResponse, error) {
-	l := logic.NewGetBotTokensLogic(ctx, s.svcCtx)
-	return l.GetBotTokens(in)
+func (s *TgBotServer) UpdateToken(ctx context.Context, in *tgbot.UpdateTokenRequest) (*tgbot.BaseResponse, error) {
+	l := logic.NewUpdateTokenLogic(ctx, s.svcCtx)
+	return l.UpdateToken(in)
 }
 
 // 启用/禁用Bot
-func (s *TgBotServer) UpdateBotStatus(ctx context.Context, in *tgbot.UpdateBotStatusRequest) (*tgbot.UpdateBotStatusResponse, error) {
+func (s *TgBotServer) UpdateBotStatus(ctx context.Context, in *tgbot.UpdateBotStatusRequest) (*tgbot.BaseResponse, error) {
 	l := logic.NewUpdateBotStatusLogic(ctx, s.svcCtx)
 	return l.UpdateBotStatus(in)
 }
 
 // 添加Bot
-func (s *TgBotServer) AddBot(ctx context.Context, in *tgbot.AddBotRequest) (*tgbot.UpdateBotStatusResponse, error) {
+func (s *TgBotServer) AddBot(ctx context.Context, in *tgbot.AddBotRequest) (*tgbot.BaseResponse, error) {
 	l := logic.NewAddBotLogic(ctx, s.svcCtx)
 	return l.AddBot(in)
 }
@@ -50,4 +44,34 @@ func (s *TgBotServer) AddBot(ctx context.Context, in *tgbot.AddBotRequest) (*tgb
 func (s *TgBotServer) BotCallback(ctx context.Context, in *tgbot.BotCallbackRequest) (*tgbot.BaseResponse, error) {
 	l := logic.NewBotCallbackLogic(ctx, s.svcCtx)
 	return l.BotCallback(in)
+}
+
+// 添加、修改菜单
+func (s *TgBotServer) AddOrUpdateMenu(ctx context.Context, in *tgbot.AddOrUpdateMenuRequest) (*tgbot.BaseResponse, error) {
+	l := logic.NewAddOrUpdateMenuLogic(ctx, s.svcCtx)
+	return l.AddOrUpdateMenu(in)
+}
+
+// 删除菜单
+func (s *TgBotServer) DeleteMenu(ctx context.Context, in *tgbot.DeleteMenuRequest) (*tgbot.BaseResponse, error) {
+	l := logic.NewDeleteMenuLogic(ctx, s.svcCtx)
+	return l.DeleteMenu(in)
+}
+
+// 获取bot name
+func (s *TgBotServer) GetBotName(ctx context.Context, in *tgbot.GetBotNameRequest) (*tgbot.GetBotNameResponse, error) {
+	l := logic.NewGetBotNameLogic(ctx, s.svcCtx)
+	return l.GetBotName(in)
+}
+
+// 获取bot详情
+func (s *TgBotServer) GetBotDetail(ctx context.Context, in *tgbot.GetBotDetailRequest) (*tgbot.GetBotDetailResponse, error) {
+	l := logic.NewGetBotDetailLogic(ctx, s.svcCtx)
+	return l.GetBotDetail(in)
+}
+
+// 获取指定菜单
+func (s *TgBotServer) GetBotSonMenu(ctx context.Context, in *tgbot.GetSonMenuRequest) (*tgbot.GetSonMenuResponse, error) {
+	l := logic.NewGetBotSonMenuLogic(ctx, s.svcCtx)
+	return l.GetBotSonMenu(in)
 }

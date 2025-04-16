@@ -1,0 +1,57 @@
+package logic
+
+import (
+	"context"
+	"git.168tzi.com/cash/common/svcErr"
+
+	"git.168tzi.com/cash/tgbot/internal/svc"
+	"git.168tzi.com/cash/tgbot/types/tgbot"
+
+	"github.com/zeromicro/go-zero/core/logx"
+)
+
+type UpdateTokenLogic struct {
+	ctx    context.Context
+	svcCtx *svc.ServiceContext
+	logx.Logger
+}
+
+func NewUpdateTokenLogic(ctx context.Context, svcCtx *svc.ServiceContext) *UpdateTokenLogic {
+	return &UpdateTokenLogic{
+		ctx:    ctx,
+		svcCtx: svcCtx,
+		Logger: logx.WithContext(ctx),
+	}
+}
+
+// 创建或更新Bot Token
+func (l *UpdateTokenLogic) UpdateToken(in *tgbot.UpdateTokenRequest) (*tgbot.BaseResponse, error) {
+	if in.BotToken == "" || in.CompanyId == 0 {
+		l.Logger.Errorf("AddBot param err in(%+v)", in)
+		return &tgbot.BaseResponse{
+			Code:    svcErr.SvcErrorParam,
+			Message: svcErr.ErrorParamTxt,
+		}, nil
+	}
+	// 先判断是否存在
+	botInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyID(l.ctx, in.CompanyId)
+	if err != nil {
+		l.Logger.Errorf("AddBot FindByCompanyID err in(%+v), err(%+v)", in, err)
+		return &tgbot.BaseResponse{
+			Code:    svcErr.SvcErrorMysql,
+			Message: svcErr.ErrorMysqlTxt,
+		}, nil
+	}
+
+	err = l.svcCtx.BotManager.UpdateToken(l.ctx, in.CompanyId, botInfo.BotToken, in.BotToken)
+	if err != nil {
+
+		logx.WithContext(l.ctx).Errorf("CreateOrUpdateToken err=%+v", err)
+		return nil, err
+	}
+
+	return &tgbot.BaseResponse{
+		Code:    svcErr.Success,
+		Message: svcErr.SuccessTxt,
+	}, nil
+}

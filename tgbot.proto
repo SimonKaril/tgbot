@@ -3,19 +3,27 @@
 syntax = "proto3";
 
 package tgbot;
-option go_package="./tgbot";
+option go_package = "./tgbot";
 
 service TgBot {
   // 创建或更新Bot Token
-  rpc CreateOrUpdateToken(CreateOrUpdateTokenRequest) returns (CreateOrUpdateTokenResponse);
-  // 获取Bot Token
-  rpc GetBotTokens(GetBotTokensRequest) returns (GetBotTokensResponse);
+  rpc UpdateToken(UpdateTokenRequest) returns (BaseResponse);
   // 启用/禁用Bot
-  rpc UpdateBotStatus(UpdateBotStatusRequest) returns (UpdateBotStatusResponse);
+  rpc UpdateBotStatus(UpdateBotStatusRequest) returns (BaseResponse);
   // 添加Bot
-  rpc AddBot(AddBotRequest) returns (UpdateBotStatusResponse);
+  rpc AddBot(AddBotRequest) returns (BaseResponse);
   // Bot回调
   rpc BotCallback(BotCallbackRequest) returns (BaseResponse);
+  // 添加、修改菜单
+  rpc AddOrUpdateMenu(AddOrUpdateMenuRequest) returns (BaseResponse);
+  // 删除菜单
+  rpc DeleteMenu(DeleteMenuRequest) returns (BaseResponse);
+  // 获取bot name
+  rpc GetBotName(GetBotNameRequest) returns (GetBotNameResponse);
+  // 获取bot详情
+  rpc GetBotDetail(GetBotDetailRequest) returns (GetBotDetailResponse);
+  // 获取指定菜单
+  rpc GetBotSonMenu(GetSonMenuRequest) returns (GetSonMenuResponse);
 }
 
 message BaseResponse {
@@ -23,49 +31,112 @@ message BaseResponse {
   string message = 2;
 }
 
-message CreateOrUpdateTokenRequest {
-  int64 company_id = 1;
-  string bot_token = 2;
+message MenuLocation{
+  int64 menuId = 1;
+  int32 sorting = 2;
+  int32 enabled = 3;
 }
 
-message CreateOrUpdateTokenResponse {
-  int32 code = 1;
-  string message = 2;
-  bool is_update = 3;
+message UpdateTokenRequest {
+  int64 companyId = 1;
+  string botToken = 2;
 }
 
 message GetBotTokensRequest {
-  int64 company_id = 1;
-}
-
-message GetBotTokensResponse {
-  BotToken token = 1;
+  int64 companyId = 1;
 }
 
 message BotToken {
   int64 id = 1;
-  int64 company_id = 2;
-  string bot_token = 3;
+  int64 companyId = 2;
+  string botToken = 3;
   int32 status = 4;
 }
 
 message UpdateBotStatusRequest {
-  int64 company_id = 1;
-  string bot_token = 2;
-  int32 status = 3;
-}
-
-message UpdateBotStatusResponse {
-  int32 code = 1;
-  string message = 2;
+  int64 companyId = 1;
+  int32 status = 2;
 }
 
 message AddBotRequest {
-  int64 company_id = 1;
-  string bot_token = 2;
+  int64 companyId = 1;                      // 公司id
+  string botToken = 2;                      // bot token
+  string des = 3;                           // 描述
+  string defLang = 4;                       // 默认语言
+  int32 welSwitch = 5;                      // 欢迎信息开关
+  int32 menuSwitch = 6;                     // 主菜单开关
+  repeated ContentDetail welcCont = 7;      // 欢迎语
+  repeated MenuLocation menuLocations = 8;  // 菜单位置、开关
 }
 
 message BotCallbackRequest {
   string body = 1;
   string token = 2;
+}
+
+message AddOrUpdateMenuRequest {
+  int64 menuId = 1;                     // 菜单ID(修改时必填，新增时可为空)
+  string menuName = 2;                  // 菜单名称
+  int32 type = 3;                       // 菜单类型 1=信息，2=子菜单，3=网页链接
+  repeated ContentDetail content = 4;   // 传过来的信息是个json
+  int64 companyId = 5;                  // 公司id
+  int64 parentId = 6;                   // 上级菜单id(子菜单需要有)
+}
+
+message DeleteMenuRequest {
+  int64 menuId = 1;      // 菜单ID
+  int64 companyId = 2;   // 公司id
+}
+
+message GetBotNameRequest {
+  string bot_token = 1;
+}
+
+message GetBotNameResponse {
+  BaseResponse baseResponse = 1;
+  string name = 2;
+}
+
+message ContentDetail {
+  string LangType = 1;  // 语言类型
+  string Text = 2;      // 文本内容
+  string Url = 3;       // 网址
+}
+
+message GetSonMenuRequest {
+  int64 menuId = 1;      // 菜单ID
+  int64 companyId = 2;   // 公司id
+}
+
+message GetSonMenuResponse {
+  BaseResponse baseResponse = 1;
+  string menuName = 2;
+  int32 type = 3;
+  ContentDetail content = 4;
+  repeated SonMenuData sonMenus = 5;
+}
+
+message GetBotDetailRequest {
+  int64 companyId = 1;
+}
+
+message GetBotDetailResponse {
+  BaseResponse baseResponse = 1;
+  string botName = 2;
+  string botToken = 3;
+  string des = 4;
+  string langType = 5;
+  int32 welSwitch = 6;
+  int32 menuSwitch = 7;
+  repeated ContentDetail welcConts = 8;
+  repeated SonMenuData Menus = 9;
+}
+
+message SonMenuData{
+  int64 id = 1;
+  string menuName = 2;
+  int32 type = 3;
+  int32 sorting = 4;
+  int32 enabled = 5;
+  repeated ContentDetail welcCont = 6;
 }

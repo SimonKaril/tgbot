@@ -1,0 +1,117 @@
+package logic
+
+import (
+	"context"
+	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/tgbot/internal/dao/model"
+
+	"git.168tzi.com/cash/tgbot/internal/svc"
+	"git.168tzi.com/cash/tgbot/types/tgbot"
+
+	"github.com/zeromicro/go-zero/core/logx"
+)
+
+type GetBotSonMenuLogic struct {
+	ctx    context.Context
+	svcCtx *svc.ServiceContext
+	logx.Logger
+}
+
+func NewGetBotSonMenuLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetBotSonMenuLogic {
+	return &GetBotSonMenuLogic{
+		ctx:    ctx,
+		svcCtx: svcCtx,
+		Logger: logx.WithContext(ctx),
+	}
+}
+
+// 获取指定菜单
+func (l *GetBotSonMenuLogic) GetBotSonMenu(in *tgbot.GetSonMenuRequest) (*tgbot.GetSonMenuResponse, error) {
+	if in.MenuId == 0 || in.CompanyId == 0 {
+		l.Logger.Errorf("GetBotSonMenu param err in(%+v)", in)
+		return &tgbot.GetSonMenuResponse{
+			BaseResponse: packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt),
+		}, nil
+	}
+	// 获取菜单，子菜单也需要获取
+	menus, err := l.svcCtx.DBOperator.TgBotMenusDao.FindByIDAndParentId(l.ctx, in.MenuId)
+	if err != nil {
+		l.Logger.Errorf("GetBotSonMenu TgBotMenusDao.FindByIDAndParentId err in(%+v), err(%+v)", in, err)
+		return &tgbot.GetSonMenuResponse{
+			BaseResponse: packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt),
+		}, nil
+	}
+	// 当前传入菜单
+	var menu model.TgBotMenu
+	// 所有子菜单
+	sonMenus := make([]*tgbot.SonMenuData, 0)
+	// 获取所有菜单id
+	menuIds := make([]int64, 0)
+	for _, v := range *menus {
+		if v.CompanyID != in.CompanyId {
+			l.Logger.Errorf("GetBotSonMenu company id err in(%+v),menu(%+v)", in, v)
+			continue
+		}
+		// 获取当前菜单
+		if v.ID == in.MenuId {
+			menu = v
+		} else {
+			sonMenus = append(sonMenus, &tgbot.SonMenuData{
+				Id:       v.ID,
+				MenuName: v.Name,
+				Type:     v.Type,
+				Sorting:  v.SortOrder,
+				Enabled:  v.Enabled,
+			})
+		}
+		menuIds = append(menuIds, v.ID)
+	}
+	// 当前菜单不能没有
+	if menu.ID == 0 {
+		l.Logger.Errorf("GetBotSonMenu menu id err in(%+v)", in)
+		return &tgbot.GetSonMenuResponse{
+			BaseResponse: packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt),
+		}, nil
+	}
+
+	// 获取菜单内容
+	content, err := l.svcCtx.DBOperator.TgBotMenuContentsDao.FindByMenuIDs(l.ctx, menuIds)
+	if err != nil {
+		l.Logger.Errorf("GetBotSonMenu TgBotMenuContentsDao.FindByMenuID err in(%+v), err(%+v)", in, err)
+		return &tgbot.GetSonMenuResponse{
+			BaseResponse: packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt),
+		}, nil
+	}
+
+	// 组装数据
+	welcContMap := make(map[int64][]*tgbot.ContentDetail)
+	for _, v := range *content {
+		for _, vv := range v.Content {
+			welcContMap[v.MenuID] = append(welcContMap[v.MenuID], &tgbot.ContentDetail{
+				LangType: vv.LangType,
+				Text:     vv.Text,
+				Url:      vv.Url,
+			})
+		}
+	}
+
+	// 组装子菜单内容数据
+	for _, v := range sonMenus {
+		if welcContMap[v.Id] != nil {
+			v.WelcCont = welcContMap[v.Id]
+		}
+	}
+	// 获取当前菜单内容
+	var menuContent *tgbot.ContentDetail
+	if welcContMap[menu.ID] != nil && len(welcContMap[menu.ID]) > 0 {
+		menuContent = welcContMap[menu.ID][0]
+	}
+
+	return &tgbot.GetSonMenuResponse{
+		BaseResponse: packageBaseResponse(svcErr.Success, svcErr.SuccessTxt),
+		MenuName:     menu.Name,
+		Type:         menu.Type,
+		Content:      menuContent,
+		SonMenus:     sonMenus,
+	}, nil
+}

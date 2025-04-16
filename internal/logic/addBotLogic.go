@@ -3,6 +3,10 @@ package logic
 import (
 	"context"
 	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/tgbot/internal/base"
+	"git.168tzi.com/cash/tgbot/internal/dao/model"
+	"github.com/pkg/errors"
+	"gorm.io/gorm"
 
 	"git.168tzi.com/cash/tgbot/internal/svc"
 	"git.168tzi.com/cash/tgbot/types/tgbot"
@@ -25,23 +29,137 @@ func NewAddBotLogic(ctx context.Context, svcCtx *svc.ServiceContext) *AddBotLogi
 }
 
 // 添加Bot
-func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.UpdateBotStatusResponse, error) {
-	if in.BotToken == "" || in.CompanyId == 0 {
-		return &tgbot.UpdateBotStatusResponse{
+func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, error) {
+	if in.BotToken == "" || in.CompanyId == 0 || in.DefLang == "" || in.WelSwitch == 0 || in.MenuSwitch == 0 {
+		l.Logger.Errorf("AddBot param err in(%+v)", in)
+		return &tgbot.BaseResponse{
 			Code:    svcErr.SvcErrorParam,
 			Message: svcErr.ErrorParamTxt,
 		}, nil
 	}
-
-	if err := l.svcCtx.BotManager.CreateOrUpdateToken(l.ctx, in.CompanyId, in.BotToken); err != nil {
-		return &tgbot.UpdateBotStatusResponse{
-			Code:    svcErr.SvcErrorSystem,
-			Message: svcErr.ErrorSystemTxt,
+	// 先判断是否存在
+	botInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyID(l.ctx, in.CompanyId)
+	if err != nil && errors.Is(err, gorm.ErrRecordNotFound) {
+		l.Logger.Errorf("AddBot FindByCompanyID err in(%+v), err(%+v)", in, err)
+		return &tgbot.BaseResponse{
+			Code:    svcErr.SvcErrorMysql,
+			Message: svcErr.ErrorMysqlTxt,
 		}, nil
 	}
+	isCreate := false
+	// 已存在则修改
+	if botInfo != nil {
+		l.Logger.Errorf("AddBot FindByCompanyID bot exited in(%+v)", in)
+		isCreate = true
+	}
+	botName := ""
+	if isCreate || botInfo.BotToken != in.BotToken {
+		botName, err = l.svcCtx.BotManager.GetName(l.ctx, in.BotToken)
+		if err != nil {
+			l.Logger.Errorf("AddBot GetName err in(%+v), err(%+v)", in, err)
+			return &tgbot.BaseResponse{
+				Code:    svcErr.SvcErrorSystem,
+				Message: svcErr.ErrorSystemTxt,
+			}, nil
+		}
+	}
 
-	return &tgbot.UpdateBotStatusResponse{
+	if isCreate {
+		// 创建
+		err = l.svcCtx.DBOperator.TgBotTokensDao.Create(l.ctx, model.TgBotToken{
+			CompanyID:      in.CompanyId,
+			BotName:        botName,
+			BotToken:       in.BotToken,
+			Description:    in.Des,
+			DefLang:        in.DefLang,
+			WelcomeSwitch:  in.WelSwitch,
+			MainMenuSwitch: in.MenuSwitch,
+			WelcomeContent: l.toSlice(in.WelcCont),
+			Status:         base.Switch_On,
+		})
+		if err != nil {
+			l.Logger.Errorf("AddBot Create err in(%+v), err(%+v)", in, err)
+			return &tgbot.BaseResponse{
+				Code:    svcErr.SvcErrorMysql,
+				Message: svcErr.ErrorMysqlTxt,
+			}, nil
+		}
+
+		// 启动bot
+		if err = l.svcCtx.BotManager.CreateToken(l.ctx, in.CompanyId, in.BotToken); err != nil {
+			l.Logger.Errorf("AddBot CreateToken err in(%+v), err(%+v)", in, err)
+			return &tgbot.BaseResponse{
+				Code:    svcErr.SvcErrorSystem,
+				Message: svcErr.ErrorSystemTxt,
+			}, nil
+		}
+	} else {
+		err = l.svcCtx.DBOperator.TgBotTokensDao.Update(l.ctx, model.TgBotToken{
+			ID:             botInfo.ID,
+			CompanyID:      in.CompanyId,
+			BotName:        botName,
+			BotToken:       in.BotToken,
+			Description:    in.Des,
+			DefLang:        in.DefLang,
+			WelcomeSwitch:  in.WelSwitch,
+			MainMenuSwitch: in.MenuSwitch,
+			WelcomeContent: l.toSlice(in.WelcCont),
+			Status:         base.Switch_On,
+		})
+		if err != nil {
+			l.Logger.Errorf("AddBot Update err in(%+v), err(%+v)", in, err)
+			return &tgbot.BaseResponse{
+				Code:    svcErr.SvcErrorMysql,
+				Message: svcErr.ErrorMysqlTxt,
+			}, nil
+		}
+		if botInfo.BotToken != in.BotToken {
+			// token有修改需重启
+			if err = l.svcCtx.BotManager.UpdateToken(l.ctx, in.CompanyId, botInfo.BotToken, in.BotToken); err != nil {
+				l.Logger.Errorf("AddBot UpdateToken err in(%+v), err(%+v)", in, err)
+				return &tgbot.BaseResponse{
+					Code:    svcErr.SvcErrorSystem,
+					Message: svcErr.ErrorSystemTxt,
+				}, nil
+			}
+		}
+	}
+
+	if in.MenuLocations != nil && len(in.MenuLocations) > 0 {
+		// 传了菜单需要修改
+		menus := make([]model.TgBotMenu, len(in.MenuLocations))
+		for _, v := range in.MenuLocations {
+			menus = append(menus, model.TgBotMenu{
+				ID:        v.MenuId,
+				Enabled:   v.Enabled,
+				SortOrder: v.Sorting,
+			})
+		}
+		// 更新排序、开关
+		err = l.svcCtx.DBOperator.TgBotMenusDao.UpdateSortOrderAndEnabledByID(l.ctx, menus)
+		if err != nil {
+			l.Logger.Errorf("AddBot UpdateSortOrderAndEnabledByID err in(%+v), err(%+v)", in, err)
+			return &tgbot.BaseResponse{
+				Code:    svcErr.SvcErrorMysql,
+				Message: svcErr.ErrorMysqlTxt,
+			}, nil
+		}
+	}
+
+	return &tgbot.BaseResponse{
 		Code:    svcErr.Success,
 		Message: svcErr.SuccessTxt,
 	}, nil
+}
+
+func (l *AddBotLogic) toSlice(ptrSlice []*tgbot.ContentDetail) []model.ContentDetail {
+	res := make([]model.ContentDetail, len(ptrSlice))
+	for i, v := range ptrSlice {
+		res[i] = model.ContentDetail{
+			LangType: v.LangType,
+			Text:     v.Text,
+			Url:      v.Url,
+		}
+	}
+	return res
 }

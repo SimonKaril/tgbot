@@ -21,11 +21,15 @@ import (
 const _ = grpc.SupportPackageIsVersion7
 
 const (
-	TgBot_CreateOrUpdateToken_FullMethodName = "/tgbot.TgBot/CreateOrUpdateToken"
-	TgBot_GetBotTokens_FullMethodName        = "/tgbot.TgBot/GetBotTokens"
-	TgBot_UpdateBotStatus_FullMethodName     = "/tgbot.TgBot/UpdateBotStatus"
-	TgBot_AddBot_FullMethodName              = "/tgbot.TgBot/AddBot"
-	TgBot_BotCallback_FullMethodName         = "/tgbot.TgBot/BotCallback"
+	TgBot_UpdateToken_FullMethodName     = "/tgbot.TgBot/UpdateToken"
+	TgBot_UpdateBotStatus_FullMethodName = "/tgbot.TgBot/UpdateBotStatus"
+	TgBot_AddBot_FullMethodName          = "/tgbot.TgBot/AddBot"
+	TgBot_BotCallback_FullMethodName     = "/tgbot.TgBot/BotCallback"
+	TgBot_AddOrUpdateMenu_FullMethodName = "/tgbot.TgBot/AddOrUpdateMenu"
+	TgBot_DeleteMenu_FullMethodName      = "/tgbot.TgBot/DeleteMenu"
+	TgBot_GetBotName_FullMethodName      = "/tgbot.TgBot/GetBotName"
+	TgBot_GetBotDetail_FullMethodName    = "/tgbot.TgBot/GetBotDetail"
+	TgBot_GetBotSonMenu_FullMethodName   = "/tgbot.TgBot/GetBotSonMenu"
 )
 
 // TgBotClient is the client API for TgBot service.
@@ -33,15 +37,23 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type TgBotClient interface {
 	// 创建或更新Bot Token
-	CreateOrUpdateToken(ctx context.Context, in *CreateOrUpdateTokenRequest, opts ...grpc.CallOption) (*CreateOrUpdateTokenResponse, error)
-	// 获取Bot Token
-	GetBotTokens(ctx context.Context, in *GetBotTokensRequest, opts ...grpc.CallOption) (*GetBotTokensResponse, error)
+	UpdateToken(ctx context.Context, in *UpdateTokenRequest, opts ...grpc.CallOption) (*BaseResponse, error)
 	// 启用/禁用Bot
-	UpdateBotStatus(ctx context.Context, in *UpdateBotStatusRequest, opts ...grpc.CallOption) (*UpdateBotStatusResponse, error)
+	UpdateBotStatus(ctx context.Context, in *UpdateBotStatusRequest, opts ...grpc.CallOption) (*BaseResponse, error)
 	// 添加Bot
-	AddBot(ctx context.Context, in *AddBotRequest, opts ...grpc.CallOption) (*UpdateBotStatusResponse, error)
+	AddBot(ctx context.Context, in *AddBotRequest, opts ...grpc.CallOption) (*BaseResponse, error)
 	// Bot回调
 	BotCallback(ctx context.Context, in *BotCallbackRequest, opts ...grpc.CallOption) (*BaseResponse, error)
+	// 添加、修改菜单
+	AddOrUpdateMenu(ctx context.Context, in *AddOrUpdateMenuRequest, opts ...grpc.CallOption) (*BaseResponse, error)
+	// 删除菜单
+	DeleteMenu(ctx context.Context, in *DeleteMenuRequest, opts ...grpc.CallOption) (*BaseResponse, error)
+	// 获取bot name
+	GetBotName(ctx context.Context, in *GetBotNameRequest, opts ...grpc.CallOption) (*GetBotNameResponse, error)
+	// 获取bot详情
+	GetBotDetail(ctx context.Context, in *GetBotDetailRequest, opts ...grpc.CallOption) (*GetBotDetailResponse, error)
+	// 获取指定菜单
+	GetBotSonMenu(ctx context.Context, in *GetSonMenuRequest, opts ...grpc.CallOption) (*GetSonMenuResponse, error)
 }
 
 type tgBotClient struct {
@@ -52,26 +64,17 @@ func NewTgBotClient(cc grpc.ClientConnInterface) TgBotClient {
 	return &tgBotClient{cc}
 }
 
-func (c *tgBotClient) CreateOrUpdateToken(ctx context.Context, in *CreateOrUpdateTokenRequest, opts ...grpc.CallOption) (*CreateOrUpdateTokenResponse, error) {
-	out := new(CreateOrUpdateTokenResponse)
-	err := c.cc.Invoke(ctx, TgBot_CreateOrUpdateToken_FullMethodName, in, out, opts...)
+func (c *tgBotClient) UpdateToken(ctx context.Context, in *UpdateTokenRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
+	out := new(BaseResponse)
+	err := c.cc.Invoke(ctx, TgBot_UpdateToken_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *tgBotClient) GetBotTokens(ctx context.Context, in *GetBotTokensRequest, opts ...grpc.CallOption) (*GetBotTokensResponse, error) {
-	out := new(GetBotTokensResponse)
-	err := c.cc.Invoke(ctx, TgBot_GetBotTokens_FullMethodName, in, out, opts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *tgBotClient) UpdateBotStatus(ctx context.Context, in *UpdateBotStatusRequest, opts ...grpc.CallOption) (*UpdateBotStatusResponse, error) {
-	out := new(UpdateBotStatusResponse)
+func (c *tgBotClient) UpdateBotStatus(ctx context.Context, in *UpdateBotStatusRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
+	out := new(BaseResponse)
 	err := c.cc.Invoke(ctx, TgBot_UpdateBotStatus_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
@@ -79,8 +82,8 @@ func (c *tgBotClient) UpdateBotStatus(ctx context.Context, in *UpdateBotStatusRe
 	return out, nil
 }
 
-func (c *tgBotClient) AddBot(ctx context.Context, in *AddBotRequest, opts ...grpc.CallOption) (*UpdateBotStatusResponse, error) {
-	out := new(UpdateBotStatusResponse)
+func (c *tgBotClient) AddBot(ctx context.Context, in *AddBotRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
+	out := new(BaseResponse)
 	err := c.cc.Invoke(ctx, TgBot_AddBot_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
@@ -97,20 +100,73 @@ func (c *tgBotClient) BotCallback(ctx context.Context, in *BotCallbackRequest, o
 	return out, nil
 }
 
+func (c *tgBotClient) AddOrUpdateMenu(ctx context.Context, in *AddOrUpdateMenuRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
+	out := new(BaseResponse)
+	err := c.cc.Invoke(ctx, TgBot_AddOrUpdateMenu_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *tgBotClient) DeleteMenu(ctx context.Context, in *DeleteMenuRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
+	out := new(BaseResponse)
+	err := c.cc.Invoke(ctx, TgBot_DeleteMenu_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *tgBotClient) GetBotName(ctx context.Context, in *GetBotNameRequest, opts ...grpc.CallOption) (*GetBotNameResponse, error) {
+	out := new(GetBotNameResponse)
+	err := c.cc.Invoke(ctx, TgBot_GetBotName_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *tgBotClient) GetBotDetail(ctx context.Context, in *GetBotDetailRequest, opts ...grpc.CallOption) (*GetBotDetailResponse, error) {
+	out := new(GetBotDetailResponse)
+	err := c.cc.Invoke(ctx, TgBot_GetBotDetail_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *tgBotClient) GetBotSonMenu(ctx context.Context, in *GetSonMenuRequest, opts ...grpc.CallOption) (*GetSonMenuResponse, error) {
+	out := new(GetSonMenuResponse)
+	err := c.cc.Invoke(ctx, TgBot_GetBotSonMenu_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // TgBotServer is the server API for TgBot service.
 // All implementations must embed UnimplementedTgBotServer
 // for forward compatibility
 type TgBotServer interface {
 	// 创建或更新Bot Token
-	CreateOrUpdateToken(context.Context, *CreateOrUpdateTokenRequest) (*CreateOrUpdateTokenResponse, error)
-	// 获取Bot Token
-	GetBotTokens(context.Context, *GetBotTokensRequest) (*GetBotTokensResponse, error)
+	UpdateToken(context.Context, *UpdateTokenRequest) (*BaseResponse, error)
 	// 启用/禁用Bot
-	UpdateBotStatus(context.Context, *UpdateBotStatusRequest) (*UpdateBotStatusResponse, error)
+	UpdateBotStatus(context.Context, *UpdateBotStatusRequest) (*BaseResponse, error)
 	// 添加Bot
-	AddBot(context.Context, *AddBotRequest) (*UpdateBotStatusResponse, error)
+	AddBot(context.Context, *AddBotRequest) (*BaseResponse, error)
 	// Bot回调
 	BotCallback(context.Context, *BotCallbackRequest) (*BaseResponse, error)
+	// 添加、修改菜单
+	AddOrUpdateMenu(context.Context, *AddOrUpdateMenuRequest) (*BaseResponse, error)
+	// 删除菜单
+	DeleteMenu(context.Context, *DeleteMenuRequest) (*BaseResponse, error)
+	// 获取bot name
+	GetBotName(context.Context, *GetBotNameRequest) (*GetBotNameResponse, error)
+	// 获取bot详情
+	GetBotDetail(context.Context, *GetBotDetailRequest) (*GetBotDetailResponse, error)
+	// 获取指定菜单
+	GetBotSonMenu(context.Context, *GetSonMenuRequest) (*GetSonMenuResponse, error)
 	mustEmbedUnimplementedTgBotServer()
 }
 
@@ -118,20 +174,32 @@ type TgBotServer interface {
 type UnimplementedTgBotServer struct {
 }
 
-func (UnimplementedTgBotServer) CreateOrUpdateToken(context.Context, *CreateOrUpdateTokenRequest) (*CreateOrUpdateTokenResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method CreateOrUpdateToken not implemented")
+func (UnimplementedTgBotServer) UpdateToken(context.Context, *UpdateTokenRequest) (*BaseResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateToken not implemented")
 }
-func (UnimplementedTgBotServer) GetBotTokens(context.Context, *GetBotTokensRequest) (*GetBotTokensResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method GetBotTokens not implemented")
-}
-func (UnimplementedTgBotServer) UpdateBotStatus(context.Context, *UpdateBotStatusRequest) (*UpdateBotStatusResponse, error) {
+func (UnimplementedTgBotServer) UpdateBotStatus(context.Context, *UpdateBotStatusRequest) (*BaseResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method UpdateBotStatus not implemented")
 }
-func (UnimplementedTgBotServer) AddBot(context.Context, *AddBotRequest) (*UpdateBotStatusResponse, error) {
+func (UnimplementedTgBotServer) AddBot(context.Context, *AddBotRequest) (*BaseResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method AddBot not implemented")
 }
 func (UnimplementedTgBotServer) BotCallback(context.Context, *BotCallbackRequest) (*BaseResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method BotCallback not implemented")
+}
+func (UnimplementedTgBotServer) AddOrUpdateMenu(context.Context, *AddOrUpdateMenuRequest) (*BaseResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AddOrUpdateMenu not implemented")
+}
+func (UnimplementedTgBotServer) DeleteMenu(context.Context, *DeleteMenuRequest) (*BaseResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method DeleteMenu not implemented")
+}
+func (UnimplementedTgBotServer) GetBotName(context.Context, *GetBotNameRequest) (*GetBotNameResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetBotName not implemented")
+}
+func (UnimplementedTgBotServer) GetBotDetail(context.Context, *GetBotDetailRequest) (*GetBotDetailResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetBotDetail not implemented")
+}
+func (UnimplementedTgBotServer) GetBotSonMenu(context.Context, *GetSonMenuRequest) (*GetSonMenuResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetBotSonMenu not implemented")
 }
 func (UnimplementedTgBotServer) mustEmbedUnimplementedTgBotServer() {}
 
@@ -146,38 +214,20 @@ func RegisterTgBotServer(s grpc.ServiceRegistrar, srv TgBotServer) {
 	s.RegisterService(&TgBot_ServiceDesc, srv)
 }
 
-func _TgBot_CreateOrUpdateToken_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(CreateOrUpdateTokenRequest)
+func _TgBot_UpdateToken_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateTokenRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(TgBotServer).CreateOrUpdateToken(ctx, in)
+		return srv.(TgBotServer).UpdateToken(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: TgBot_CreateOrUpdateToken_FullMethodName,
+		FullMethod: TgBot_UpdateToken_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(TgBotServer).CreateOrUpdateToken(ctx, req.(*CreateOrUpdateTokenRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _TgBot_GetBotTokens_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetBotTokensRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(TgBotServer).GetBotTokens(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: TgBot_GetBotTokens_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(TgBotServer).GetBotTokens(ctx, req.(*GetBotTokensRequest))
+		return srv.(TgBotServer).UpdateToken(ctx, req.(*UpdateTokenRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -236,6 +286,96 @@ func _TgBot_BotCallback_Handler(srv interface{}, ctx context.Context, dec func(i
 	return interceptor(ctx, in, info, handler)
 }
 
+func _TgBot_AddOrUpdateMenu_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AddOrUpdateMenuRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TgBotServer).AddOrUpdateMenu(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TgBot_AddOrUpdateMenu_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TgBotServer).AddOrUpdateMenu(ctx, req.(*AddOrUpdateMenuRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TgBot_DeleteMenu_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteMenuRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TgBotServer).DeleteMenu(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TgBot_DeleteMenu_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TgBotServer).DeleteMenu(ctx, req.(*DeleteMenuRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TgBot_GetBotName_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetBotNameRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TgBotServer).GetBotName(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TgBot_GetBotName_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TgBotServer).GetBotName(ctx, req.(*GetBotNameRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TgBot_GetBotDetail_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetBotDetailRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TgBotServer).GetBotDetail(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TgBot_GetBotDetail_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TgBotServer).GetBotDetail(ctx, req.(*GetBotDetailRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TgBot_GetBotSonMenu_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetSonMenuRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TgBotServer).GetBotSonMenu(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TgBot_GetBotSonMenu_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TgBotServer).GetBotSonMenu(ctx, req.(*GetSonMenuRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // TgBot_ServiceDesc is the grpc.ServiceDesc for TgBot service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -244,12 +384,8 @@ var TgBot_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*TgBotServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "CreateOrUpdateToken",
-			Handler:    _TgBot_CreateOrUpdateToken_Handler,
-		},
-		{
-			MethodName: "GetBotTokens",
-			Handler:    _TgBot_GetBotTokens_Handler,
+			MethodName: "UpdateToken",
+			Handler:    _TgBot_UpdateToken_Handler,
 		},
 		{
 			MethodName: "UpdateBotStatus",
@@ -262,6 +398,26 @@ var TgBot_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "BotCallback",
 			Handler:    _TgBot_BotCallback_Handler,
+		},
+		{
+			MethodName: "AddOrUpdateMenu",
+			Handler:    _TgBot_AddOrUpdateMenu_Handler,
+		},
+		{
+			MethodName: "DeleteMenu",
+			Handler:    _TgBot_DeleteMenu_Handler,
+		},
+		{
+			MethodName: "GetBotName",
+			Handler:    _TgBot_GetBotName_Handler,
+		},
+		{
+			MethodName: "GetBotDetail",
+			Handler:    _TgBot_GetBotDetail_Handler,
+		},
+		{
+			MethodName: "GetBotSonMenu",
+			Handler:    _TgBot_GetBotSonMenu_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
