@@ -1,0 +1,86 @@
+package logic
+
+import (
+	"context"
+	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/tgbot/internal/base"
+	"git.168tzi.com/cash/tgbot/internal/dao/model"
+	"git.168tzi.com/cash/tgbot/internal/svc"
+	"git.168tzi.com/cash/tgbot/types/tgbot"
+	"gorm.io/datatypes"
+
+	"github.com/zeromicro/go-zero/core/logx"
+)
+
+type AddOrUpdateMenuLogic struct {
+	ctx    context.Context
+	svcCtx *svc.ServiceContext
+	logx.Logger
+}
+
+func NewAddOrUpdateMenuLogic(ctx context.Context, svcCtx *svc.ServiceContext) *AddOrUpdateMenuLogic {
+	return &AddOrUpdateMenuLogic{
+		ctx:    ctx,
+		svcCtx: svcCtx,
+		Logger: logx.WithContext(ctx),
+	}
+}
+
+// 添加、修改菜单
+func (l *AddOrUpdateMenuLogic) AddOrUpdateMenu(in *tgbot.AddOrUpdateMenuRequest) (*tgbot.BaseResponse, error) {
+	if in.CompanyId == 0 || in.MenuName == "" || in.Type == 0 {
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
+	}
+
+	if in.Type == base.MenuTypeSubMenu && in.ParentId == 0 {
+		logx.WithContext(l.ctx).Errorf("AddOrUpdateMenu param err parentId nil in(%+v)", in)
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
+	}
+
+	botInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyID(l.ctx, in.CompanyId)
+	// 判断是否不存在该bot
+	if err != nil || botInfo == nil {
+		logx.WithContext(l.ctx).Errorf("AddOrUpdateMenu failed to find xbot companyId(%d) err(%+v)", in.CompanyId, err)
+		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
+	}
+	// 获取最后一个的排序
+	menus, err := l.svcCtx.DBOperator.TgBotMenusDao.FindByCompanyID(l.ctx, in.CompanyId)
+	if err != nil {
+		logx.WithContext(l.ctx).Errorf("AddOrUpdateMenu TgBotMenusDao.FindByCompanyID err companyId(%d) err(%+v)", in.CompanyId, err)
+		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
+	}
+
+	// 组装menu
+	menu := model.TgBotMenu{
+		Name:      in.MenuName,
+		ParentID:  in.ParentId,
+		Type:      in.Type,
+		SortOrder: (*menus)[len(*menus)-1].SortOrder + 1,
+		// 默认开启
+		Enabled:   base.Switch_On,
+		BotToken:  botInfo.BotToken,
+		CompanyID: in.CompanyId,
+	}
+
+	err = l.svcCtx.DBOperator.TgBotMenusDao.Create(l.ctx, menu)
+	if err != nil {
+		logx.WithContext(l.ctx).Errorf("AddOrUpdateMenu TgBotMenusDao.Create err in(%+v), err(%+v)", in, err)
+		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
+	}
+	content := datatypes.JSONSlice[model.ContentDetail]{}
+	for _, contentDetail := range in.Content {
+		content = append(content, model.ContentDetail{
+			LangType: contentDetail.LangType,
+			Text:     contentDetail.Text,
+			Url:      contentDetail.Url,
+		})
+	}
+
+	err = l.svcCtx.DBOperator.TgBotMenuContentsDao.Create(l.ctx, model.TgBotMenuContent{
+		MenuID:      menu.ID,
+		Content:     content,
+		ContentType: in.Type,
+	})
+
+	return &tgbot.BaseResponse{}, nil
+}

@@ -13,28 +13,44 @@ import (
 )
 
 type (
-	AddBotRequest               = tgbot.AddBotRequest
-	BaseResponse                = tgbot.BaseResponse
-	BotCallbackRequest          = tgbot.BotCallbackRequest
-	BotToken                    = tgbot.BotToken
-	CreateOrUpdateTokenRequest  = tgbot.CreateOrUpdateTokenRequest
-	CreateOrUpdateTokenResponse = tgbot.CreateOrUpdateTokenResponse
-	GetBotTokensRequest         = tgbot.GetBotTokensRequest
-	GetBotTokensResponse        = tgbot.GetBotTokensResponse
-	UpdateBotStatusRequest      = tgbot.UpdateBotStatusRequest
-	UpdateBotStatusResponse     = tgbot.UpdateBotStatusResponse
+	AddBotRequest          = tgbot.AddBotRequest
+	AddOrUpdateMenuRequest = tgbot.AddOrUpdateMenuRequest
+	BaseResponse           = tgbot.BaseResponse
+	BotCallbackRequest     = tgbot.BotCallbackRequest
+	BotToken               = tgbot.BotToken
+	ContentDetail          = tgbot.ContentDetail
+	DeleteMenuRequest      = tgbot.DeleteMenuRequest
+	GetBotDetailRequest    = tgbot.GetBotDetailRequest
+	GetBotDetailResponse   = tgbot.GetBotDetailResponse
+	GetBotNameRequest      = tgbot.GetBotNameRequest
+	GetBotNameResponse     = tgbot.GetBotNameResponse
+	GetBotTokensRequest    = tgbot.GetBotTokensRequest
+	GetSonMenuRequest      = tgbot.GetSonMenuRequest
+	GetSonMenuResponse     = tgbot.GetSonMenuResponse
+	MenuLocation           = tgbot.MenuLocation
+	SonMenuData            = tgbot.SonMenuData
+	UpdateBotStatusRequest = tgbot.UpdateBotStatusRequest
+	UpdateTokenRequest     = tgbot.UpdateTokenRequest
 
 	TgBot interface {
 		// 创建或更新Bot Token
-		CreateOrUpdateToken(ctx context.Context, in *CreateOrUpdateTokenRequest, opts ...grpc.CallOption) (*CreateOrUpdateTokenResponse, error)
-		// 获取Bot Token
-		GetBotTokens(ctx context.Context, in *GetBotTokensRequest, opts ...grpc.CallOption) (*GetBotTokensResponse, error)
+		UpdateToken(ctx context.Context, in *UpdateTokenRequest, opts ...grpc.CallOption) (*BaseResponse, error)
 		// 启用/禁用Bot
-		UpdateBotStatus(ctx context.Context, in *UpdateBotStatusRequest, opts ...grpc.CallOption) (*UpdateBotStatusResponse, error)
+		UpdateBotStatus(ctx context.Context, in *UpdateBotStatusRequest, opts ...grpc.CallOption) (*BaseResponse, error)
 		// 添加Bot
-		AddBot(ctx context.Context, in *AddBotRequest, opts ...grpc.CallOption) (*UpdateBotStatusResponse, error)
+		AddBot(ctx context.Context, in *AddBotRequest, opts ...grpc.CallOption) (*BaseResponse, error)
 		// Bot回调
 		BotCallback(ctx context.Context, in *BotCallbackRequest, opts ...grpc.CallOption) (*BaseResponse, error)
+		// 添加、修改菜单
+		AddOrUpdateMenu(ctx context.Context, in *AddOrUpdateMenuRequest, opts ...grpc.CallOption) (*BaseResponse, error)
+		// 删除菜单
+		DeleteMenu(ctx context.Context, in *DeleteMenuRequest, opts ...grpc.CallOption) (*BaseResponse, error)
+		// 获取bot name
+		GetBotName(ctx context.Context, in *GetBotNameRequest, opts ...grpc.CallOption) (*GetBotNameResponse, error)
+		// 获取bot详情
+		GetBotDetail(ctx context.Context, in *GetBotDetailRequest, opts ...grpc.CallOption) (*GetBotDetailResponse, error)
+		// 获取指定菜单
+		GetBotSonMenu(ctx context.Context, in *GetSonMenuRequest, opts ...grpc.CallOption) (*GetSonMenuResponse, error)
 	}
 
 	defaultTgBot struct {
@@ -49,25 +65,19 @@ func NewTgBot(cli zrpc.Client) TgBot {
 }
 
 // 创建或更新Bot Token
-func (m *defaultTgBot) CreateOrUpdateToken(ctx context.Context, in *CreateOrUpdateTokenRequest, opts ...grpc.CallOption) (*CreateOrUpdateTokenResponse, error) {
+func (m *defaultTgBot) UpdateToken(ctx context.Context, in *UpdateTokenRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
 	client := tgbot.NewTgBotClient(m.cli.Conn())
-	return client.CreateOrUpdateToken(ctx, in, opts...)
-}
-
-// 获取Bot Token
-func (m *defaultTgBot) GetBotTokens(ctx context.Context, in *GetBotTokensRequest, opts ...grpc.CallOption) (*GetBotTokensResponse, error) {
-	client := tgbot.NewTgBotClient(m.cli.Conn())
-	return client.GetBotTokens(ctx, in, opts...)
+	return client.UpdateToken(ctx, in, opts...)
 }
 
 // 启用/禁用Bot
-func (m *defaultTgBot) UpdateBotStatus(ctx context.Context, in *UpdateBotStatusRequest, opts ...grpc.CallOption) (*UpdateBotStatusResponse, error) {
+func (m *defaultTgBot) UpdateBotStatus(ctx context.Context, in *UpdateBotStatusRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
 	client := tgbot.NewTgBotClient(m.cli.Conn())
 	return client.UpdateBotStatus(ctx, in, opts...)
 }
 
 // 添加Bot
-func (m *defaultTgBot) AddBot(ctx context.Context, in *AddBotRequest, opts ...grpc.CallOption) (*UpdateBotStatusResponse, error) {
+func (m *defaultTgBot) AddBot(ctx context.Context, in *AddBotRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
 	client := tgbot.NewTgBotClient(m.cli.Conn())
 	return client.AddBot(ctx, in, opts...)
 }
@@ -76,4 +86,34 @@ func (m *defaultTgBot) AddBot(ctx context.Context, in *AddBotRequest, opts ...gr
 func (m *defaultTgBot) BotCallback(ctx context.Context, in *BotCallbackRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
 	client := tgbot.NewTgBotClient(m.cli.Conn())
 	return client.BotCallback(ctx, in, opts...)
+}
+
+// 添加、修改菜单
+func (m *defaultTgBot) AddOrUpdateMenu(ctx context.Context, in *AddOrUpdateMenuRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
+	client := tgbot.NewTgBotClient(m.cli.Conn())
+	return client.AddOrUpdateMenu(ctx, in, opts...)
+}
+
+// 删除菜单
+func (m *defaultTgBot) DeleteMenu(ctx context.Context, in *DeleteMenuRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
+	client := tgbot.NewTgBotClient(m.cli.Conn())
+	return client.DeleteMenu(ctx, in, opts...)
+}
+
+// 获取bot name
+func (m *defaultTgBot) GetBotName(ctx context.Context, in *GetBotNameRequest, opts ...grpc.CallOption) (*GetBotNameResponse, error) {
+	client := tgbot.NewTgBotClient(m.cli.Conn())
+	return client.GetBotName(ctx, in, opts...)
+}
+
+// 获取bot详情
+func (m *defaultTgBot) GetBotDetail(ctx context.Context, in *GetBotDetailRequest, opts ...grpc.CallOption) (*GetBotDetailResponse, error) {
+	client := tgbot.NewTgBotClient(m.cli.Conn())
+	return client.GetBotDetail(ctx, in, opts...)
+}
+
+// 获取指定菜单
+func (m *defaultTgBot) GetBotSonMenu(ctx context.Context, in *GetSonMenuRequest, opts ...grpc.CallOption) (*GetSonMenuResponse, error) {
+	client := tgbot.NewTgBotClient(m.cli.Conn())
+	return client.GetBotSonMenu(ctx, in, opts...)
 }

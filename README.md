@@ -52,3 +52,8 @@ tgbot-rpc/
 - bot返回消息会返回到Webhook URL
 - gateway接收到信息转发到tgbot服务
 - 根据业务进行处理
+
+#### model 生成
+```
+  gentool -dsn "root:tRyf6U58C1EI@tcp(192.168.50.251:3306)/tg_bot?charset=utf8mb4&parseTime=true" -tables "tg_bot_tokens, tg_bot_menus, tg_bot_menu_contents, tg_bot_function_types"  -onlyModel
+```

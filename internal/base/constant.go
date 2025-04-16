@@ -5,3 +5,15 @@ const (
 	WelcomeText             = "welcome_text"
 	ClickOpenGame           = "click_open_game"
 )
+
+const (
+	Switch_On  = 1 // 开启
+	Switch_Off = 2 // 关闭
+)
+
+// 菜单类型 1=信息，2=子菜单，3=网页链接
+const (
+	MenuTypeInformation = 1
+	MenuTypeSubMenu     = 2
+	MenuTypeWebLink     = 3
+)
