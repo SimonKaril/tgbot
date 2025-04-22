@@ -24,6 +24,8 @@ service TgBot {
   rpc GetBotDetail(GetBotDetailRequest) returns (GetBotDetailResponse);
   // 获取指定菜单
   rpc GetBotSonMenu(GetSonMenuRequest) returns (GetSonMenuResponse);
+  // 获取bot所有主菜单
+  rpc GetBotMainMenu(GetMainMenuRequest) returns (GetMainMenuResponse);
 }
 
 message BaseResponse {
@@ -139,4 +141,14 @@ message SonMenuData{
   int32 sorting = 4;
   int32 enabled = 5;
   repeated ContentDetail welcCont = 6;
+}
+
+message GetMainMenuRequest {
+  string token = 1;      // bot token
+  int64 companyId = 2;   // 公司id
+}
+
+message GetMainMenuResponse {
+  BaseResponse baseResponse = 1;
+  repeated SonMenuData mainMenus = 2;
 }

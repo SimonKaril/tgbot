@@ -25,6 +25,8 @@ type (
 	GetBotNameRequest      = tgbot.GetBotNameRequest
 	GetBotNameResponse     = tgbot.GetBotNameResponse
 	GetBotTokensRequest    = tgbot.GetBotTokensRequest
+	GetMainMenuRequest     = tgbot.GetMainMenuRequest
+	GetMainMenuResponse    = tgbot.GetMainMenuResponse
 	GetSonMenuRequest      = tgbot.GetSonMenuRequest
 	GetSonMenuResponse     = tgbot.GetSonMenuResponse
 	MenuLocation           = tgbot.MenuLocation
@@ -51,6 +53,8 @@ type (
 		GetBotDetail(ctx context.Context, in *GetBotDetailRequest, opts ...grpc.CallOption) (*GetBotDetailResponse, error)
 		// 获取指定菜单
 		GetBotSonMenu(ctx context.Context, in *GetSonMenuRequest, opts ...grpc.CallOption) (*GetSonMenuResponse, error)
+		// 获取bot所有主菜单
+		GetBotMainMenu(ctx context.Context, in *GetMainMenuRequest, opts ...grpc.CallOption) (*GetMainMenuResponse, error)
 	}
 
 	defaultTgBot struct {
@@ -116,4 +120,10 @@ func (m *defaultTgBot) GetBotDetail(ctx context.Context, in *GetBotDetailRequest
 func (m *defaultTgBot) GetBotSonMenu(ctx context.Context, in *GetSonMenuRequest, opts ...grpc.CallOption) (*GetSonMenuResponse, error) {
 	client := tgbot.NewTgBotClient(m.cli.Conn())
 	return client.GetBotSonMenu(ctx, in, opts...)
+}
+
+// 获取bot所有主菜单
+func (m *defaultTgBot) GetBotMainMenu(ctx context.Context, in *GetMainMenuRequest, opts ...grpc.CallOption) (*GetMainMenuResponse, error) {
+	client := tgbot.NewTgBotClient(m.cli.Conn())
+	return client.GetBotMainMenu(ctx, in, opts...)
 }

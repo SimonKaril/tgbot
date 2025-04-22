@@ -9,6 +9,7 @@ import (
 	"git.168tzi.com/cash/common/protocol/system"
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/tgbot/internal/dao/db"
 	"git.168tzi.com/cash/tgbot/internal/rpcclient"
 	"git.168tzi.com/cash/tgbot/internal/xbot/botmanager"
 	"git.168tzi.com/cash/tgbot/internal/xbot/botmenu"
@@ -20,20 +21,19 @@ import (
 	"strconv"
 )
 
-func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter, i18nBundle *i18n.Bundle) bot.HandlerFunc {
+func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter, i18nBundle *i18n.Bundle, dBOperator *db.DBOperator) bot.HandlerFunc {
 	return func(ctx context.Context, bot *bot.Bot, update *models.Update) {
 		if update.Message.Text == "/start" {
-			handleStart(ctx, bot, update, i18nBundle)
+			handleStart(ctx, bot, update, botGetter, i18nBundle, dBOperator)
 		} else {
-			handleDefault(ctx, bot, update, rpc, botGetter, i18nBundle)
+			handleDefault(ctx, bot, update, rpc, botGetter, i18nBundle, dBOperator)
 		}
 		return
 	}
 }
 
 // 处理/start命令
-func handleStart(ctx context.Context, b *bot.Bot, update *models.Update, i18nBundle *i18n.Bundle) {
-
+func handleStart(ctx context.Context, b *bot.Bot, update *models.Update, botGetter botmanager.BotGetter, i18nBundle *i18n.Bundle, dBOperator *db.DBOperator) {
 	logx.WithContext(ctx).Debugf("handleStart token: %s, update: %v", b.Token(), update)
 
 	messageJSON, err := json.Marshal(update.Message)
@@ -48,7 +48,9 @@ func handleStart(ctx context.Context, b *bot.Bot, update *models.Update, i18nBun
 		userLang = "zh"
 	}
 
-	if err = botmenu.SendStartMenu(ctx, b, update, i18nBundle, userLang); err != nil {
+	exitBot, _ := botGetter.GetBot(ctx, b.Token())
+
+	if err = botmenu.SendStartMenu(ctx, b, update, i18nBundle, userLang, dBOperator, exitBot.GetCompanyID()); err != nil {
 		logx.WithContext(ctx).Errorf("handleStart error sending default message: %v", err)
 	}
 
@@ -57,7 +59,7 @@ func handleStart(ctx context.Context, b *bot.Bot, update *models.Update, i18nBun
 
 // 处理默认消息
 func handleDefault(ctx context.Context, b *bot.Bot, update *models.Update,
-	rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter, i18nBundle *i18n.Bundle) {
+	rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter, i18nBundle *i18n.Bundle, dBOperator *db.DBOperator) {
 	logx.WithContext(ctx).Infof("handleDefault token: %s, update: %+v", b.Token(), update)
 
 	if update == nil || update.Message == nil {
@@ -94,7 +96,7 @@ func handleDefault(ctx context.Context, b *bot.Bot, update *models.Update,
 
 	logx.WithContext(ctx).Infof("HandleDefault companyUrl: %s", companyUrl)
 
-	if err = botmenu.DefaultMenu(ctx, b, update, companyUrl, i18nBundle, userLang); err != nil {
+	if err = botmenu.DefaultMenu(ctx, b, update, companyUrl, i18nBundle, userLang, exitBot.GetCompanyID(), dBOperator); err != nil {
 		logx.WithContext(ctx).Errorf("HandleDefault error sending default message: %v", err)
 	}
 	return

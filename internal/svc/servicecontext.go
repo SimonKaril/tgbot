@@ -76,7 +76,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	i18nBundle.MustLoadMessageFile(langFile + "zh.json")
 	i18nBundle.MustLoadMessageFile(langFile + "vi.json")
 
-	botManager.SetBotHandlerFunc(bothandler.NewBotHandlerFunc(rpcCli, botManager, i18nBundle))
+	botManager.SetBotHandlerFunc(bothandler.NewBotHandlerFunc(rpcCli, botManager, i18nBundle, dBOperator))
 
 	return &ServiceContext{
 		Config:     c,
