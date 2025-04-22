@@ -53,6 +53,7 @@ type TgBotMenuContentsDao interface {
 	FindByMenuIDs(ctx context.Context, menuIds []int64) (*[]model.TgBotMenuContent, error)
 	FindOne(ctx context.Context, id int64) (*model.TgBotMenuContent, error)
 	FindByMenuID(ctx context.Context, menuId int64) (*model.TgBotMenuContent, error)
+	UpdateByMenuID(ctx context.Context, menu model.TgBotMenuContent) error
 }
 
 // 功能信息表

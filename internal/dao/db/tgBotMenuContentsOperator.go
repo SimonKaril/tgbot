@@ -45,3 +45,7 @@ func (p *tgBotMenuContentsDaoOpr) Create(ctx context.Context, menu ...model.TgBo
 func (p *tgBotMenuContentsDaoOpr) Update(ctx context.Context, menu model.TgBotMenuContent) error {
 	return p.GetSessionContext(ctx).Where("id = ?", menu.ID).Updates(&menu).Error
 }
+
+func (p *tgBotMenuContentsDaoOpr) UpdateByMenuID(ctx context.Context, menu model.TgBotMenuContent) error {
+	return p.GetSessionContext(ctx).Where("menu_id = ?", menu.MenuID).Updates(&menu).Error
+}
