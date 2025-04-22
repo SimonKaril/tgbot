@@ -17,3 +17,10 @@ const (
 	MenuTypeSubMenu     = 2
 	MenuTypeWebLink     = 3
 )
+
+const (
+	FunctionKeyGetUserID          = "getUserID"
+	FunctionKeyGetUserAccount     = "getUserAccount"
+	FunctionKeyGetDefaultCurrency = "getDefaultCurrency"
+	FunctionKeyGetVipLevel        = "getVipLevel"
+)

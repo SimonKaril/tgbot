@@ -43,6 +43,7 @@ type TgBotMenusDao interface {
 	FindByIDAndParentId(ctx context.Context, id int64) (*[]model.TgBotMenu, error)
 	FindByParentId(ctx context.Context, id int64) (*[]model.TgBotMenu, error)
 	UpdateSortOrderAndEnabledByID(ctx context.Context, menus []model.TgBotMenu) error
+	FindByCompanyIDAndParentId(ctx context.Context, companyId int64, parentId int64) (*[]model.TgBotMenu, error)
 }
 
 // tgBot菜单内容

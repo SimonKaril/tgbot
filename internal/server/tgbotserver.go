@@ -75,3 +75,9 @@ func (s *TgBotServer) GetBotSonMenu(ctx context.Context, in *tgbot.GetSonMenuReq
 	l := logic.NewGetBotSonMenuLogic(ctx, s.svcCtx)
 	return l.GetBotSonMenu(in)
 }
+
+// 获取bot所有主菜单
+func (s *TgBotServer) GetBotMainMenu(ctx context.Context, in *tgbot.GetMainMenuRequest) (*tgbot.GetMainMenuResponse, error) {
+	l := logic.NewGetBotMainMenuLogic(ctx, s.svcCtx)
+	return l.GetBotMainMenu(in)
+}

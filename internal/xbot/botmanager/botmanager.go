@@ -4,9 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"git.168tzi.com/cash/tgbot/internal/dao/db"
 	"sync"
 	"time"
+
+	"git.168tzi.com/cash/tgbot/internal/dao/db"
 
 	"git.168tzi.com/cash/tgbot/internal/xbot"
 	"github.com/go-telegram/bot"
@@ -100,11 +101,24 @@ func (m *BotManager) GetBot(ctx context.Context, token string) (*xbot.Bot, bool)
 }
 
 func (m *BotManager) GetName(ctx context.Context, token string) (string, error) {
-	tgBot, ok := m.GetBot(ctx, token)
+	var (
+		tgBot *xbot.Bot
+		ok    bool
+		err   error
+	)
+
+	// 先尝试从缓存中获取
+	tgBot, ok = m.GetBot(ctx, token)
 	if !ok {
-		logx.WithContext(ctx).Errorf("GetName failed to get bot token(%s)", token)
-		return "", fmt.Errorf("GetName failed to get bot")
+		logx.WithContext(ctx).Infof("Bot with token %s not found in cache, creating temporary instance", token)
+		// 如果缓存中没有，临时创建一个bot实例
+		tgBot, err = xbot.NewBot(0, token, "", nil, ctx) // 使用零值作为companyID，不需要webhook和handler
+		if err != nil {
+			logx.WithContext(ctx).Errorf("GetName failed to create temporary bot instance: %v", err)
+			return "", fmt.Errorf("GetName failed to create temporary bot: %w", err)
+		}
 	}
+
 	botUser, err := tgBot.GetClient().GetMe(ctx)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("GetName failed to get bot user: %v", err)

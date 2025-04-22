@@ -78,3 +78,12 @@ func (p *tgBotMenusOprDao) UpdateSortOrderAndEnabledByID(ctx context.Context, me
 		return nil
 	})
 }
+
+func (p *tgBotMenusOprDao) FindByCompanyIDAndParentId(ctx context.Context, companyId int64, parentId int64) (*[]model.TgBotMenu, error) {
+	var result []model.TgBotMenu
+	err := p.GetSessionContext(ctx).Where("company_id = ? and parent_id = ?", companyId, parentId).Order("sort_order asc").Find(&result).Error
+	if err != nil {
+		return nil, err
+	}
+	return &result, nil
+}

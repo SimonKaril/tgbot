@@ -30,6 +30,7 @@ const (
 	TgBot_GetBotName_FullMethodName      = "/tgbot.TgBot/GetBotName"
 	TgBot_GetBotDetail_FullMethodName    = "/tgbot.TgBot/GetBotDetail"
 	TgBot_GetBotSonMenu_FullMethodName   = "/tgbot.TgBot/GetBotSonMenu"
+	TgBot_GetBotMainMenu_FullMethodName  = "/tgbot.TgBot/GetBotMainMenu"
 )
 
 // TgBotClient is the client API for TgBot service.
@@ -54,6 +55,8 @@ type TgBotClient interface {
 	GetBotDetail(ctx context.Context, in *GetBotDetailRequest, opts ...grpc.CallOption) (*GetBotDetailResponse, error)
 	// 获取指定菜单
 	GetBotSonMenu(ctx context.Context, in *GetSonMenuRequest, opts ...grpc.CallOption) (*GetSonMenuResponse, error)
+	// 获取bot所有主菜单
+	GetBotMainMenu(ctx context.Context, in *GetMainMenuRequest, opts ...grpc.CallOption) (*GetMainMenuResponse, error)
 }
 
 type tgBotClient struct {
@@ -145,6 +148,15 @@ func (c *tgBotClient) GetBotSonMenu(ctx context.Context, in *GetSonMenuRequest, 
 	return out, nil
 }
 
+func (c *tgBotClient) GetBotMainMenu(ctx context.Context, in *GetMainMenuRequest, opts ...grpc.CallOption) (*GetMainMenuResponse, error) {
+	out := new(GetMainMenuResponse)
+	err := c.cc.Invoke(ctx, TgBot_GetBotMainMenu_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // TgBotServer is the server API for TgBot service.
 // All implementations must embed UnimplementedTgBotServer
 // for forward compatibility
@@ -167,6 +179,8 @@ type TgBotServer interface {
 	GetBotDetail(context.Context, *GetBotDetailRequest) (*GetBotDetailResponse, error)
 	// 获取指定菜单
 	GetBotSonMenu(context.Context, *GetSonMenuRequest) (*GetSonMenuResponse, error)
+	// 获取bot所有主菜单
+	GetBotMainMenu(context.Context, *GetMainMenuRequest) (*GetMainMenuResponse, error)
 	mustEmbedUnimplementedTgBotServer()
 }
 
@@ -200,6 +214,9 @@ func (UnimplementedTgBotServer) GetBotDetail(context.Context, *GetBotDetailReque
 }
 func (UnimplementedTgBotServer) GetBotSonMenu(context.Context, *GetSonMenuRequest) (*GetSonMenuResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetBotSonMenu not implemented")
+}
+func (UnimplementedTgBotServer) GetBotMainMenu(context.Context, *GetMainMenuRequest) (*GetMainMenuResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetBotMainMenu not implemented")
 }
 func (UnimplementedTgBotServer) mustEmbedUnimplementedTgBotServer() {}
 
@@ -376,6 +393,24 @@ func _TgBot_GetBotSonMenu_Handler(srv interface{}, ctx context.Context, dec func
 	return interceptor(ctx, in, info, handler)
 }
 
+func _TgBot_GetBotMainMenu_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetMainMenuRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TgBotServer).GetBotMainMenu(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TgBot_GetBotMainMenu_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TgBotServer).GetBotMainMenu(ctx, req.(*GetMainMenuRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // TgBot_ServiceDesc is the grpc.ServiceDesc for TgBot service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -418,6 +453,10 @@ var TgBot_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetBotSonMenu",
 			Handler:    _TgBot_GetBotSonMenu_Handler,
+		},
+		{
+			MethodName: "GetBotMainMenu",
+			Handler:    _TgBot_GetBotMainMenu_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
