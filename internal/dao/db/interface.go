@@ -35,7 +35,7 @@ type TgBotTokensDao interface {
 
 // tgBot菜单信息
 type TgBotMenusDao interface {
-	Create(ctx context.Context, menu ...model.TgBotMenu) error
+	Create(ctx context.Context, menu *model.TgBotMenu) (int64, error)
 	Update(ctx context.Context, menu model.TgBotMenu) error
 	FindOne(ctx context.Context, id int64) (*model.TgBotMenu, error)
 	Delete(ctx context.Context, id int64) error
@@ -44,16 +44,19 @@ type TgBotMenusDao interface {
 	FindByParentId(ctx context.Context, id int64) (*[]model.TgBotMenu, error)
 	UpdateSortOrderAndEnabledByID(ctx context.Context, menus []model.TgBotMenu) error
 	FindByCompanyIDAndParentId(ctx context.Context, companyId int64, parentId int64) (*[]model.TgBotMenu, error)
+	// 开事务删除所有子订单
+	DeleteSubMenusRecursively(ctx context.Context, menuId int64) error
 }
 
 // tgBot菜单内容
 type TgBotMenuContentsDao interface {
-	Create(ctx context.Context, menu ...model.TgBotMenuContent) error
+	Create(ctx context.Context, menu model.TgBotMenuContent) error
 	Update(ctx context.Context, menu model.TgBotMenuContent) error
 	FindByMenuIDs(ctx context.Context, menuIds []int64) (*[]model.TgBotMenuContent, error)
 	FindOne(ctx context.Context, id int64) (*model.TgBotMenuContent, error)
 	FindByMenuID(ctx context.Context, menuId int64) (*model.TgBotMenuContent, error)
 	UpdateByMenuID(ctx context.Context, menu model.TgBotMenuContent) error
+	DeleteByMenuID(ctx context.Context, menuId int64) error
 }
 
 // 功能信息表

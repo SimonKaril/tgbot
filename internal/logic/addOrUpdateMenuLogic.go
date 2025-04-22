@@ -65,7 +65,7 @@ func (l *AddOrUpdateMenuLogic) addMenu(in *tgbot.AddOrUpdateMenuRequest, menus *
 		sortOrder = (*menus)[len(*menus)-1].SortOrder + 1
 	}
 	// 组装menu
-	menu := model.TgBotMenu{
+	menu := &model.TgBotMenu{
 		Name:      in.MenuName,
 		ParentID:  in.ParentId,
 		Type:      in.Type,
@@ -76,7 +76,8 @@ func (l *AddOrUpdateMenuLogic) addMenu(in *tgbot.AddOrUpdateMenuRequest, menus *
 		CompanyID: in.CompanyId,
 	}
 
-	err := l.svcCtx.DBOperator.TgBotMenusDao.Create(l.ctx, menu)
+	// 创建菜单记录并直接获取ID
+	menuID, err := l.svcCtx.DBOperator.TgBotMenusDao.Create(l.ctx, menu)
 	if err != nil {
 		logx.WithContext(l.ctx).Errorf("AddOrUpdateMenu TgBotMenusDao.Create err in(%+v), err(%+v)", in, err)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
@@ -92,7 +93,7 @@ func (l *AddOrUpdateMenuLogic) addMenu(in *tgbot.AddOrUpdateMenuRequest, menus *
 	}
 	// 创建
 	err = l.svcCtx.DBOperator.TgBotMenuContentsDao.Create(l.ctx, model.TgBotMenuContent{
-		MenuID:      menu.ID,
+		MenuID:      menuID,
 		Content:     content,
 		ContentType: in.Type,
 	})
