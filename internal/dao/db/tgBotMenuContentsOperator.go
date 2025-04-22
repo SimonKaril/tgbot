@@ -2,6 +2,7 @@ package db
 
 import (
 	"context"
+
 	"git.168tzi.com/cash/common/database/mixin"
 	"git.168tzi.com/cash/tgbot/internal/dao/model"
 	"gorm.io/gorm"
@@ -38,7 +39,7 @@ func (p *tgBotMenuContentsDaoOpr) FindByMenuID(ctx context.Context, menuId int64
 	return &result, err
 }
 
-func (p *tgBotMenuContentsDaoOpr) Create(ctx context.Context, menu ...model.TgBotMenuContent) error {
+func (p *tgBotMenuContentsDaoOpr) Create(ctx context.Context, menu model.TgBotMenuContent) error {
 	return p.GetSessionContext(ctx).Create(&menu).Error
 }
 
@@ -48,4 +49,8 @@ func (p *tgBotMenuContentsDaoOpr) Update(ctx context.Context, menu model.TgBotMe
 
 func (p *tgBotMenuContentsDaoOpr) UpdateByMenuID(ctx context.Context, menu model.TgBotMenuContent) error {
 	return p.GetSessionContext(ctx).Where("menu_id = ?", menu.MenuID).Updates(&menu).Error
+}
+
+func (p *tgBotMenuContentsDaoOpr) DeleteByMenuID(ctx context.Context, menuId int64) error {
+	return p.GetSessionContext(ctx).Where("menu_id = ?", menuId).Delete(&model.TgBotMenuContent{}).Error
 }

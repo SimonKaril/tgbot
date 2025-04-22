@@ -2,8 +2,11 @@ package db
 
 import (
 	"context"
+
 	"git.168tzi.com/cash/common/database/mixin"
+	"git.168tzi.com/cash/tgbot/internal/base"
 	"git.168tzi.com/cash/tgbot/internal/dao/model"
+	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/gorm"
 )
 
@@ -38,7 +41,14 @@ func (p *tgBotMenusOprDao) Delete(ctx context.Context, id int64) error {
 // FindByCompanyID 根据公司ID查找记录
 func (p *tgBotMenusOprDao) FindByCompanyID(ctx context.Context, companyId int64) (*[]model.TgBotMenu, error) {
 	var result []model.TgBotMenu
-	err := p.GetSessionContext(ctx).Where("company_id = ?", companyId).Order("sort_order asc").Find(&result).Error
+	query := p.GetSessionContext(ctx)
+
+	// 如果companyId为0，查询所有菜单
+	if companyId > 0 {
+		query = query.Where("company_id = ?", companyId)
+	}
+
+	err := query.Order("sort_order asc").Find(&result).Error
 	if err != nil {
 		return nil, err
 	}
@@ -55,9 +65,11 @@ func (p *tgBotMenusOprDao) FindByParentId(ctx context.Context, id int64) (*[]mod
 	return &result, p.GetSessionContext(ctx).Where("parent_id = ?", id).Find(&result).Error
 }
 
-func (p *tgBotMenusOprDao) Create(ctx context.Context, menu ...model.TgBotMenu) error {
-	return p.GetSessionContext(ctx).Create(&menu).Error
+func (p *tgBotMenusOprDao) Create(ctx context.Context, menu *model.TgBotMenu) (int64, error) {
+	err := p.GetSessionContext(ctx).Create(menu).Error
+	return menu.ID, err
 }
+
 func (p *tgBotMenusOprDao) Update(ctx context.Context, menu model.TgBotMenu) error {
 	return p.GetSessionContext(ctx).Where("id = ?", menu.ID).Updates(&menu).Error
 }
@@ -86,4 +98,87 @@ func (p *tgBotMenusOprDao) FindByCompanyIDAndParentId(ctx context.Context, compa
 		return nil, err
 	}
 	return &result, nil
+}
+
+// DeleteSubMenusRecursively 递归删除所有子菜单及其内容
+func (p *tgBotMenusOprDao) DeleteSubMenusRecursively(ctx context.Context, menuId int64) error {
+	// 开始事务
+	return p.GetSessionContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// 获取所有菜单
+		var allMenus []model.TgBotMenu
+		if err := tx.Find(&allMenus).Error; err != nil {
+			logx.WithContext(ctx).Errorf("DeleteSubMenusRecursively get all menus err: %v", err)
+			return err
+		}
+
+		// 构建菜单ID到菜单对象的映射
+		menuMap := make(map[int64]model.TgBotMenu)
+		for _, menu := range allMenus {
+			menuMap[menu.ID] = menu
+		}
+
+		queue := []int64{}
+		visited := make(map[int64]bool)
+		var subMenuIds []int64
+		// 存储信息和链接类型菜单ID
+		var infoMenuIds []int64
+
+		// 获取第一层子菜单作为起点
+		for _, menu := range allMenus {
+			if menu.ParentID == menuId {
+				queue = append(queue, menu.ID)
+			}
+		}
+
+		for len(queue) > 0 {
+			currentId := queue[0]
+			queue = queue[1:]
+
+			// 避免重复处理
+			if visited[currentId] {
+				continue
+			}
+
+			visited[currentId] = true
+			menu, exists := menuMap[currentId]
+			if !exists {
+				continue
+			}
+
+			// 记录需要删除的菜单ID
+			subMenuIds = append(subMenuIds, currentId)
+
+			// 根据类型决定是否需要删除菜单内容
+			if menu.Type != base.MenuTypeSubMenu {
+				infoMenuIds = append(infoMenuIds, currentId)
+			}
+
+			// 查找当前菜单的子菜单
+			for _, sonMenu := range allMenus {
+				if sonMenu.ParentID == currentId && !visited[sonMenu.ID] {
+					queue = append(queue, sonMenu.ID)
+				}
+			}
+		}
+
+		// 如果没有子菜单需要删除，直接返回
+		if len(subMenuIds) == 0 {
+			return nil
+		}
+
+		if len(infoMenuIds) > 0 {
+			// 删除菜单内容
+			if err := tx.Where("menu_id IN ?", infoMenuIds).Delete(&model.TgBotMenuContent{}).Error; err != nil {
+				logx.WithContext(ctx).Errorf("DeleteSubMenusRecursively delete menu err: %v", err)
+				return err
+			}
+		}
+
+		if err := tx.Where("id IN ?", subMenuIds).Delete(&model.TgBotMenu{}).Error; err != nil {
+			logx.WithContext(ctx).Errorf("DeleteSubMenusRecursively delete son menu err: %v", err)
+			return err
+		}
+
+		return nil
+	})
 }
