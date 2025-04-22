@@ -50,12 +50,16 @@ func (l *AddOrUpdateMenuLogic) AddOrUpdateMenu(in *tgbot.AddOrUpdateMenuRequest)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
 
+	sortOrder := int32(1)
+	if len(*menus) > 0 {
+		sortOrder = (*menus)[len(*menus)-1].SortOrder + 1
+	}
 	// 组装menu
 	menu := model.TgBotMenu{
 		Name:      in.MenuName,
 		ParentID:  in.ParentId,
 		Type:      in.Type,
-		SortOrder: (*menus)[len(*menus)-1].SortOrder + 1,
+		SortOrder: sortOrder,
 		// 默认开启
 		Enabled:   base.Switch_On,
 		BotToken:  botInfo.BotToken,
@@ -82,5 +86,8 @@ func (l *AddOrUpdateMenuLogic) AddOrUpdateMenu(in *tgbot.AddOrUpdateMenuRequest)
 		ContentType: in.Type,
 	})
 
-	return &tgbot.BaseResponse{}, nil
+	return &tgbot.BaseResponse{
+		Code:    svcErr.Success,
+		Message: svcErr.SuccessTxt,
+	}, nil
 }
