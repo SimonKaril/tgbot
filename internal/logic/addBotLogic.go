@@ -48,7 +48,7 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 	}
 	isCreate := false
 	// 已存在则修改
-	if botInfo == nil {
+	if botInfo.BotToken == "" {
 		l.Logger.Errorf("AddBot FindByCompanyID bot exited in(%+v)", in)
 		isCreate = true
 	}
