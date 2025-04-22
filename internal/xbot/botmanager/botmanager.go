@@ -133,15 +133,15 @@ func (m *BotManager) CreateToken(ctx context.Context, companyID int64, token str
 	if token != "" {
 		// 兜底防止有已存在的情况，已存在需停止
 		oldBot, ok := m.GetBot(ctx, token)
-		if !ok {
-			return fmt.Errorf("CreateOrUpdateToken failed to get bot token(%s)", token)
+		// 找到的话就需要停止
+		if ok {
+			err := oldBot.Stop(ctx)
+			if err != nil {
+				logx.WithContext(ctx).Errorf("CreateOrUpdateToken failed to stop bot: %v", err)
+				return err
+			}
 		}
 
-		err := oldBot.Stop(ctx)
-		if err != nil {
-			logx.WithContext(ctx).Errorf("CreateOrUpdateToken failed to stop bot: %v", err)
-			return err
-		}
 	} else {
 		return errors.New("token is empty")
 	}
@@ -170,7 +170,7 @@ func (m *BotManager) CreateToken(ctx context.Context, companyID int64, token str
 	}
 
 	if err = newBot.Start(ctx); err != nil {
-		logx.WithContext(ctx).Errorf("LoadBot failed to start bot %s: %v", token, err)
+		logx.WithContext(ctx).Errorf("CreateOrUpdateToken failed to start bot %s: %v", token, err)
 		return err
 	}
 
