@@ -12,7 +12,8 @@ type TgBotMenu struct {
 	Name      string `gorm:"column:name;not null;comment:菜单名称" json:"name"`                                  // 菜单名称
 	ParentID  int64  `gorm:"column:parent_id;not null;comment:父菜单ID，0表示主菜单" json:"parent_id"`                // 父菜单ID，0表示主菜单
 	Type      int32  `gorm:"column:type;not null;default:1;comment:菜单类型：1=信息，2=子菜单，3=网页链接" json:"type"`      // 菜单类型：1=信息，2=子菜单，3=网页链接
-	SortOrder int32  `gorm:"column:sort_order;not null;default:1;comment:排序顺序（所在行）" json:"sort_order"`       // 排序顺序（所在行）
+	SortOrder int32  `gorm:"column:sort_order;not null;default:1;comment:菜单顺序（所在行）" json:"sort_order"`       // 排序顺序（所在行）
+	SortBy    int32  `gorm:"column:sort_by;not null;default:0;comment:排序" json:"sort_by"`                    // 排序
 	Enabled   int32  `gorm:"column:enabled;not null;default:1;comment:是否启用：1=启用，2=禁用" json:"enabled"`        // 是否启用：1=启用，2=禁用
 	BotToken  string `gorm:"column:bot_token;not null;comment:关联的机器人token ID" json:"bot_token"`              // 关联的机器人token
 	CompanyID int64  `gorm:"column:company_id;not null;comment:公司 id" json:"company_id"`                     // 公司 id

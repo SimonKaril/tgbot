@@ -133,6 +133,7 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 				ID:        v.MenuId,
 				Enabled:   v.Enabled,
 				SortOrder: v.Sorting,
+				SortBy:    v.SortBy,
 			})
 		}
 		// 更新排序、开关

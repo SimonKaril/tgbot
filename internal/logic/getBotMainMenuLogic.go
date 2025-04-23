@@ -49,6 +49,7 @@ func (l *GetBotMainMenuLogic) GetBotMainMenu(in *tgbot.GetMainMenuRequest) (*tgb
 				Type:     menu.Type,
 				Sorting:  menu.SortOrder,
 				Enabled:  menu.Enabled,
+				SortBy:   menu.SortBy,
 			})
 		}
 

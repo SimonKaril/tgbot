@@ -62,6 +62,7 @@ func (l *GetBotSonMenuLogic) GetBotSonMenu(in *tgbot.GetSonMenuRequest) (*tgbot.
 				Type:     v.Type,
 				Sorting:  v.SortOrder,
 				Enabled:  v.Enabled,
+				SortBy:   v.SortOrder,
 			})
 		}
 		menuIds = append(menuIds, v.ID)
@@ -102,9 +103,9 @@ func (l *GetBotSonMenuLogic) GetBotSonMenu(in *tgbot.GetSonMenuRequest) (*tgbot.
 		}
 	}
 	// 获取当前菜单内容
-	var menuContent *tgbot.ContentDetail
+	menuContent := make([]*tgbot.ContentDetail, 0)
 	if welcContMap[menu.ID] != nil && len(welcContMap[menu.ID]) > 0 {
-		menuContent = welcContMap[menu.ID][0]
+		menuContent = append(menuContent, welcContMap[menu.ID]...)
 	}
 
 	return &tgbot.GetSonMenuResponse{

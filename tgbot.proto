@@ -36,7 +36,8 @@ message BaseResponse {
 message MenuLocation{
   int64 menuId = 1;
   int32 sorting = 2;
-  int32 enabled = 3;
+  int32 sortBy = 3;
+  int32 enabled = 4;
 }
 
 message UpdateTokenRequest {
@@ -114,7 +115,7 @@ message GetSonMenuResponse {
   BaseResponse baseResponse = 1;
   string menuName = 2;
   int32 type = 3;
-  ContentDetail content = 4;
+  repeated ContentDetail content = 4;
   repeated SonMenuData sonMenus = 5;
 }
 
@@ -139,8 +140,9 @@ message SonMenuData{
   string menuName = 2;
   int32 type = 3;
   int32 sorting = 4;
-  int32 enabled = 5;
-  repeated ContentDetail welcCont = 6;
+  int32 sortBy = 5;
+  int32 enabled = 6;
+  repeated ContentDetail welcCont = 7;
 }
 
 message GetMainMenuRequest {
