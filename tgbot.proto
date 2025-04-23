@@ -142,7 +142,8 @@ message SonMenuData{
   int32 sorting = 4;
   int32 sortBy = 5;
   int32 enabled = 6;
-  repeated ContentDetail welcCont = 7;
+  int64 parentId = 7;
+  repeated ContentDetail welcCont = 8;
 }
 
 message GetMainMenuRequest {

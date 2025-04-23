@@ -100,6 +100,7 @@ func (l *GetBotDetailLogic) GetBotDetail(in *tgbot.GetBotDetailRequest) (*tgbot.
 			Enabled:  menu.Enabled,
 			WelcCont: welcConts,
 			SortBy:   menu.SortBy,
+			ParentId: menu.ParentID,
 		})
 	}
 
