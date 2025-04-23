@@ -4,6 +4,9 @@ const (
 	StartMenuButtonOpenGame = "start_game_button"
 	WelcomeText             = "welcome_text"
 	ClickOpenGame           = "click_open_game"
+	SelectAnOption          = "select_an_option"
+	ClickButtonBelow        = "click_button_below"
+	NoFunctionsFound        = "no_functions_found"
 )
 
 const (
