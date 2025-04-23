@@ -57,16 +57,11 @@ func GetI18nKeyFromTextDynamic(ctx context.Context, text string, i18nBundle *i18
 }
 
 // DefaultMenu 处理用户发送的消息，实现菜单功能
-func DefaultMenu(ctx context.Context, b *bot.Bot, update *models.Update, companyDomain string, userLang string, companyId int64, dBOperator *db.DBOperator, rpc *rpcclient.RpcClient) error {
-	logx.WithContext(ctx).Debugf("DefaultMenu token: %s, update: %v, companyDomain: %s", b.Token(), update, companyDomain)
-
-	// 检查消息是否为空
-	if update.Message == nil || update.Message.Text == "" {
-		return nil
-	}
+func DefaultMenu(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct, userLang string,
+	companyId int64, dBOperator *db.DBOperator, rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle) error {
 
 	// 获取用户输入的文本
-	userText := update.Message.Text
+	userText := tgUpdate.Text
 
 	// 根据公司ID获取该公司配置的所有菜单
 	menus, err := dBOperator.TgBotMenusDao.FindByCompanyID(ctx, companyId)
@@ -105,20 +100,20 @@ func DefaultMenu(ctx context.Context, b *bot.Bot, update *models.Update, company
 	switch matchedMenu.Type {
 	case base.MenuTypeInformation:
 		// 信息类型菜单，获取并发送菜单内容
-		return handleInformationMenu(ctx, b, update, userLang, dBOperator, matchedMenu, rpc)
+		return handleInformationMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, rpc, i18nBundle)
 	case base.MenuTypeSubMenu:
 		// 子菜单类型，获取并发送子菜单
-		return handleSubMenu(ctx, b, update, dBOperator, matchedMenu)
+		return handleSubMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, i18nBundle)
 	case base.MenuTypeWebLink:
 		// 网页链接类型，发送带有网页链接的按钮
-		return handleWebLinkMenu(ctx, b, update, userLang, dBOperator, matchedMenu)
+		return handleWebLinkMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, i18nBundle)
 	default:
 		return nil
 	}
 }
 
 // 处理信息类型菜单
-func handleInformationMenu(ctx context.Context, b *bot.Bot, update *models.Update, userLang string, dBOperator *db.DBOperator, menu *model.TgBotMenu, rpc *rpcclient.RpcClient) error {
+func handleInformationMenu(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct, userLang string, dBOperator *db.DBOperator, menu *model.TgBotMenu, rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle) error {
 	// 获取菜单内容
 	menuContent, err := dBOperator.TgBotMenuContentsDao.FindByMenuID(ctx, menu.ID)
 	if err != nil {
@@ -128,10 +123,13 @@ func handleInformationMenu(ctx context.Context, b *bot.Bot, update *models.Updat
 
 	// 内容为空则返回提示信息
 	if menuContent == nil || len(menuContent.Content) == 0 {
+		noFunctionsFound := i18n.NewLocalizer(i18nBundle, userLang).MustLocalize(&i18n.LocalizeConfig{
+			MessageID: base.NoFunctionsFound,
+		})
 		// 没有内容，返回空信息
 		_, err = b.SendMessage(ctx, &bot.SendMessageParams{
-			ChatID: update.Message.Chat.ID,
-			Text:   "没有找到相关内容",
+			ChatID: tgUpdate.UserChatId,
+			Text:   noFunctionsFound,
 		})
 		return err
 	}
@@ -162,11 +160,11 @@ func handleInformationMenu(ctx context.Context, b *bot.Bot, update *models.Updat
 
 	logx.WithContext(ctx).Infof("handleInformationMenu: Content type is 2 (function template), processing templates in text")
 	// 处理模板中的功能标记 {{function_key}}
-	text = processFunctionTemplate(ctx, text, update, dBOperator, menu.CompanyID, rpc)
+	text = processFunctionTemplate(ctx, text, tgUpdate, dBOperator, menu.CompanyID, rpc)
 
 	// 发送菜单内容给用户
 	_, err = b.SendMessage(ctx, &bot.SendMessageParams{
-		ChatID: update.Message.Chat.ID,
+		ChatID: tgUpdate.UserChatId,
 		Text:   text,
 	})
 	if err != nil {
@@ -179,7 +177,7 @@ func handleInformationMenu(ctx context.Context, b *bot.Bot, update *models.Updat
 
 // processFunctionTemplate 处理文本中的功能模板标记
 // 将{{function_key}}替换为对应的功能返回值
-func processFunctionTemplate(ctx context.Context, text string, update *models.Update, dBOperator *db.DBOperator, companyID int64, rpc *rpcclient.RpcClient) string {
+func processFunctionTemplate(ctx context.Context, text string, tgUpdate base.TgUpdateStruct, dBOperator *db.DBOperator, companyID int64, rpc *rpcclient.RpcClient) string {
 	// 先尝试获取所有的功能类型，用于验证模板中的function_key是否存在
 	functionTypes, err := dBOperator.TgBotFunctionTypeDao.FindAll(ctx)
 	if err != nil {
@@ -224,7 +222,7 @@ func processFunctionTemplate(ctx context.Context, text string, update *models.Up
 		return text
 	}
 
-	account := "tg" + update.Message.From.Username
+	account := "tg" + tgUpdate.UserName
 	// 创建数据模型，包含所有可能的功能键的处理函数
 	functionData := createFunctionData(ctx, companyID, account, functionMap, rpc)
 
@@ -330,7 +328,7 @@ func createFunctionData(ctx context.Context, companyID int64, account string, fu
 
 // 处理子菜单类型
 // 这类菜单会展示下一级菜单的所有选项供用户选择
-func handleSubMenu(ctx context.Context, b *bot.Bot, update *models.Update, dBOperator *db.DBOperator, menu *model.TgBotMenu) error {
+func handleSubMenu(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct, userLang string, dBOperator *db.DBOperator, menu *model.TgBotMenu, i18nBundle *i18n.Bundle) error {
 	// 获取子菜单
 	// 根据公司ID和当前菜单ID获取所有子菜单
 	subMenus, err := dBOperator.TgBotMenusDao.FindByCompanyIDAndParentId(ctx, menu.CompanyID, menu.ID)
@@ -341,10 +339,13 @@ func handleSubMenu(ctx context.Context, b *bot.Bot, update *models.Update, dBOpe
 
 	// 子菜单为空则返回提示信息
 	if subMenus == nil || len(*subMenus) == 0 {
+		noFunctionsFound := i18n.NewLocalizer(i18nBundle, userLang).MustLocalize(&i18n.LocalizeConfig{
+			MessageID: base.NoFunctionsFound,
+		})
 		// 没有子菜单，返回空信息
 		_, err = b.SendMessage(ctx, &bot.SendMessageParams{
-			ChatID: update.Message.Chat.ID,
-			Text:   "没有找到子菜单",
+			ChatID: tgUpdate.UserChatId,
+			Text:   noFunctionsFound,
 		})
 		return err
 	}
@@ -377,10 +378,13 @@ func handleSubMenu(ctx context.Context, b *bot.Bot, update *models.Update, dBOpe
 		}
 	}
 
+	selectText := i18n.NewLocalizer(i18nBundle, userLang).MustLocalize(&i18n.LocalizeConfig{
+		MessageID: base.SelectAnOption,
+	})
 	// 发送子菜单给用户
 	_, err = b.SendMessage(ctx, &bot.SendMessageParams{
-		ChatID: update.Message.Chat.ID,
-		Text:   "请选择一个选项：",
+		ChatID: tgUpdate.UserChatId,
+		Text:   selectText,
 		ReplyMarkup: &models.ReplyKeyboardMarkup{
 			Keyboard:        buttons,
 			ResizeKeyboard:  true,
@@ -396,7 +400,7 @@ func handleSubMenu(ctx context.Context, b *bot.Bot, update *models.Update, dBOpe
 }
 
 // 处理网页链接类型菜单
-func handleWebLinkMenu(ctx context.Context, b *bot.Bot, update *models.Update, userLang string, dBOperator *db.DBOperator, menu *model.TgBotMenu) error {
+func handleWebLinkMenu(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct, userLang string, dBOperator *db.DBOperator, menu *model.TgBotMenu, i18nBundle *i18n.Bundle) error {
 	// 从数据库获取该菜单ID对应的内容记录
 	menuContent, err := dBOperator.TgBotMenuContentsDao.FindByMenuID(ctx, menu.ID)
 	if err != nil {
@@ -406,15 +410,17 @@ func handleWebLinkMenu(ctx context.Context, b *bot.Bot, update *models.Update, u
 
 	// 内容为空则返回提示信息
 	if menuContent == nil || len(menuContent.Content) == 0 {
+		noFunctionsFound := i18n.NewLocalizer(i18nBundle, userLang).MustLocalize(&i18n.LocalizeConfig{
+			MessageID: base.NoFunctionsFound,
+		})
 		// 没有内容，返回空信息
 		_, err = b.SendMessage(ctx, &bot.SendMessageParams{
-			ChatID: update.Message.Chat.ID,
-			Text:   "没有找到相关链接",
+			ChatID: tgUpdate.UserChatId,
+			Text:   noFunctionsFound,
 		})
 		return err
 	}
 
-	// 优先使用用户语言的内容，如果没有则使用第一个
 	// 遍历所有内容寻找用户语言对应的URL
 	var url string
 	for _, content := range menuContent.Content {
@@ -429,10 +435,13 @@ func handleWebLinkMenu(ctx context.Context, b *bot.Bot, update *models.Update, u
 		url = menuContent.Content[0].Url
 	}
 
+	clickButtonBelow := i18n.NewLocalizer(i18nBundle, userLang).MustLocalize(&i18n.LocalizeConfig{
+		MessageID: base.ClickButtonBelow,
+	})
 	// 发送带有网页链接的按钮给用户
 	_, err = b.SendMessage(ctx, &bot.SendMessageParams{
-		ChatID: update.Message.Chat.ID,
-		Text:   "请点击下方按钮：",
+		ChatID: tgUpdate.UserChatId,
+		Text:   clickButtonBelow,
 		ReplyMarkup: &models.InlineKeyboardMarkup{
 			InlineKeyboard: [][]models.InlineKeyboardButton{
 				{{Text: menu.Name, WebApp: &models.WebAppInfo{URL: url}}},

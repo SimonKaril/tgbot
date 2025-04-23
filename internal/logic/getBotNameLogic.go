@@ -27,7 +27,7 @@ func NewGetBotNameLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetBot
 // 获取bot name
 func (l *GetBotNameLogic) GetBotName(in *tgbot.GetBotNameRequest) (*tgbot.GetBotNameResponse, error) {
 	if in.BotToken == "" {
-		l.Logger.Errorf("AddBot param err in(%+v)", in)
+		l.Logger.Errorf("GetBotName param err in(%+v)", in)
 		return &tgbot.GetBotNameResponse{
 			BaseResponse: packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt),
 		}, nil

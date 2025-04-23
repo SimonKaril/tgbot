@@ -2,9 +2,9 @@ package bothandler
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
-	"git.168tzi.com/cash/common/constant"
+	"git.168tzi.com/cash/tgbot/internal/base"
+	"strconv"
+
 	"git.168tzi.com/cash/common/protocol/finance"
 	"git.168tzi.com/cash/common/protocol/system"
 	"git.168tzi.com/cash/common/protocol/users"
@@ -18,39 +18,57 @@ import (
 	"github.com/nicksnyder/go-i18n/v2/i18n"
 	"github.com/pkg/errors"
 	"github.com/zeromicro/go-zero/core/logx"
-	"strconv"
 )
 
 func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter, i18nBundle *i18n.Bundle, dBOperator *db.DBOperator) bot.HandlerFunc {
 	return func(ctx context.Context, bot *bot.Bot, update *models.Update) {
-		if update.Message.Text == "/start" {
-			handleStart(ctx, bot, update, botGetter, i18nBundle, dBOperator)
+		if update == nil {
+			logx.WithContext(ctx).Errorf("BotHandlerFunc: update or update.Message is nil")
+			return
+		}
+		tgUpdate := base.TgUpdateStruct{}
+		if update.Message != nil {
+			// 消息发送
+			tgUpdate.LangCode = update.Message.From.LanguageCode
+			tgUpdate.UserChatId = update.Message.Chat.ID
+			tgUpdate.UserName = update.Message.From.Username
+			tgUpdate.Text = update.Message.Text
 		} else {
-			handleDefault(ctx, bot, update, rpc, botGetter, i18nBundle, dBOperator)
+			// 点击内联按钮
+			tgUpdate.LangCode = update.CallbackQuery.From.LanguageCode
+			tgUpdate.UserChatId = update.CallbackQuery.Message.Message.Chat.ID
+			tgUpdate.UserName = update.CallbackQuery.From.Username
+			tgUpdate.Text = update.CallbackQuery.Data
+		}
+		if tgUpdate.Text == "/start" {
+			handleStart(ctx, bot, tgUpdate, botGetter, i18nBundle, dBOperator)
+		} else {
+			handleDefault(ctx, bot, tgUpdate, rpc, botGetter, i18nBundle, dBOperator)
 		}
 		return
 	}
 }
 
 // 处理/start命令
-func handleStart(ctx context.Context, b *bot.Bot, update *models.Update, botGetter botmanager.BotGetter, i18nBundle *i18n.Bundle, dBOperator *db.DBOperator) {
-	logx.WithContext(ctx).Debugf("handleStart token: %s, update: %v", b.Token(), update)
+func handleStart(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct, botGetter botmanager.BotGetter, i18nBundle *i18n.Bundle, dBOperator *db.DBOperator) {
+	logx.WithContext(ctx).Debugf("handleStart token: %s, update: %v", b.Token(), tgUpdate)
 
-	messageJSON, err := json.Marshal(update.Message)
-	if err != nil {
-		logx.WithContext(ctx).Errorf("handleStart error marshalling message to JSON: %v", err)
-		return
-	}
-	logx.WithContext(ctx).Debugf("handleStart Received message: %s", messageJSON)
+	logx.WithContext(ctx).Debugf("handleStart Received message: %s", tgUpdate)
 
-	userLang := update.Message.From.LanguageCode
+	userLang := tgUpdate.LangCode
 	if userLang == "zh-hans" {
 		userLang = "zh"
 	}
 
 	exitBot, _ := botGetter.GetBot(ctx, b.Token())
 
-	if err = botmenu.SendStartMenu(ctx, b, update, i18nBundle, userLang, dBOperator, exitBot.GetCompanyID()); err != nil {
+	botInfo, err := dBOperator.TgBotTokensDao.FindByToken(ctx, b.Token())
+	if err != nil {
+		logx.WithContext(ctx).Errorf("handleStart error FindByToken : %v", err)
+		return
+	}
+
+	if err = botmenu.SendStartMenu(ctx, b, tgUpdate, i18nBundle, userLang, dBOperator, exitBot.GetCompanyID(), botInfo); err != nil {
 		logx.WithContext(ctx).Errorf("handleStart error sending default message: %v", err)
 	}
 
@@ -58,45 +76,27 @@ func handleStart(ctx context.Context, b *bot.Bot, update *models.Update, botGett
 }
 
 // 处理默认消息
-func handleDefault(ctx context.Context, b *bot.Bot, update *models.Update,
+func handleDefault(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct,
 	rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter, i18nBundle *i18n.Bundle, dBOperator *db.DBOperator) {
-	logx.WithContext(ctx).Infof("handleDefault token: %s, update: %+v", b.Token(), update)
+	logx.WithContext(ctx).Infof("handleDefault token: %s, update: %+v", b.Token(), tgUpdate)
 
-	if update == nil || update.Message == nil {
-		logx.WithContext(ctx).Errorf("HandleDefault: update or update.Message is nil")
-		return
-	}
-
-	messageJSON, err := json.Marshal(update.Message)
+	botInfo, err := dBOperator.TgBotTokensDao.FindByToken(ctx, b.Token())
 	if err != nil {
-		logx.WithContext(ctx).Errorf("HandleDefault Error marshalling message to JSON: %v, message(%+v)", err, update.Message)
-	}
-	logx.WithContext(ctx).Infof("HandleDefault Received message: %s\n", messageJSON)
-
-	companyDomain, err := getCompanyDomain(ctx, b, update, rpc, botGetter)
-	if companyDomain == "" || err != nil {
-		logx.WithContext(ctx).Errorf("HandleDefault can not get bot token : %v, err : %v", b.Token(), err)
+		logx.WithContext(ctx).Errorf("handleStart error FindByToken : %v", err)
 		return
 	}
 
-	userLang := update.Message.From.LanguageCode
+	userLang := tgUpdate.LangCode
 	if userLang == "zh-hans" {
 		userLang = "zh"
 	}
+	// 不是三个默认的其中一个给予默认值
+	if userLang != "zh" && userLang != "en" && userLang != "vi" {
+		userLang = botInfo.DefLang
+	}
 	exitBot, _ := botGetter.GetBot(ctx, b.Token())
-	hash := constant.HashWithSalt([]int64{update.Message.From.ID,
-		exitBot.GetCompanyID()},
-		[]string{update.Message.From.Username,
-			update.Message.From.FirstName,
-			update.Message.From.LastName,
-			update.Message.From.LanguageCode},
-		len(update.Message.From.Username))
-	companyUrl := fmt.Sprintf("https://%s/sso?id=%d&company_id=%d&user_name=%s&first_name=%s&last_name=%s&language_code=%s&hash=%s&lang=%s",
-		companyDomain, update.Message.From.ID, exitBot.GetCompanyID(), update.Message.From.Username, update.Message.From.FirstName, update.Message.From.LastName, update.Message.From.LanguageCode, hash, userLang)
 
-	logx.WithContext(ctx).Infof("HandleDefault companyUrl: %s", companyUrl)
-
-	if err = botmenu.DefaultMenu(ctx, b, update, companyUrl, userLang, exitBot.GetCompanyID(), dBOperator, rpc); err != nil {
+	if err = botmenu.DefaultMenu(ctx, b, tgUpdate, userLang, exitBot.GetCompanyID(), dBOperator, rpc, i18nBundle); err != nil {
 		logx.WithContext(ctx).Errorf("HandleDefault error sending default message: %v", err)
 	}
 	return

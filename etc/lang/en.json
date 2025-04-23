@@ -1,5 +1,8 @@
 {
   "start_game_button": "Start game",
   "welcome_text": "Welcome bot",
-  "click_open_game": "\uD83D\uDC47Open Game"
+  "click_open_game": "\uD83D\uDC47Open Game",
+  "select_an_option": "Please select an option",
+  "Please click the button below": "Please click the button below",
+  "no_functions_found" : "No related functions found"
 }

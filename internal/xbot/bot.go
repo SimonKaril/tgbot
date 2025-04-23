@@ -55,6 +55,8 @@ func (b *Bot) Start(ctx context.Context) error {
 	// 注册消息处理器
 	b.client.RegisterHandler(bot.HandlerTypeMessageText, "/start", bot.MatchTypeExact, b.handlerFunc)
 	b.client.RegisterHandler(bot.HandlerTypeMessageText, "", bot.MatchTypePrefix, b.handlerFunc)
+	// 注册回调查询处理器
+	b.client.RegisterHandler(bot.HandlerTypeCallbackQueryData, "", bot.MatchTypePrefix, b.handlerFunc)
 
 	// 启动Webhook
 	if err := b.startWebhook(ctx); err != nil {
