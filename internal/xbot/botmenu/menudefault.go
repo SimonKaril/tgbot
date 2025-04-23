@@ -3,11 +3,12 @@ package botmenu
 import (
 	"bytes"
 	"context"
-	"git.168tzi.com/cash/common/protocol/finance"
-	"git.168tzi.com/cash/common/protocol/userGroup"
 	"regexp"
 	"strings"
 	"text/template"
+
+	"git.168tzi.com/cash/common/protocol/finance"
+	"git.168tzi.com/cash/common/protocol/userGroup"
 
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/tgbot/internal/rpcclient"
@@ -350,50 +351,108 @@ func handleSubMenu(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct
 		return err
 	}
 
-	// 创建键盘按钮，根据SortOrder组织按钮行
-	rows := make(map[int32][]models.KeyboardButton)
-	maxRow := int32(0)
+	// 收集所有菜单的ID，用于批量获取菜单内容
+	menuIds := make([]int64, 0)
+	backMenus := make([]model.TgBotMenu, 0)
 
 	// 只处理启用状态的子菜单
 	for _, subMenu := range *subMenus {
 		if subMenu.Enabled != base.Switch_On {
 			continue
 		}
+		backMenus = append(backMenus, subMenu)
+		menuIds = append(menuIds, subMenu.ID)
+	}
 
-		// 将菜单添加到对应的行
-		rows[subMenu.SortOrder] = append(rows[subMenu.SortOrder], models.KeyboardButton{
-			Text: subMenu.Name,
-		})
-		// 记录最大行号，用于后续遍历
-		if subMenu.SortOrder > maxRow {
-			maxRow = subMenu.SortOrder
+	// 批量获取菜单内容
+	var menuContents *[]model.TgBotMenuContent
+	if len(menuIds) > 0 {
+		menuContents, err = dBOperator.TgBotMenuContentsDao.FindByMenuIDs(ctx, menuIds)
+		if err != nil {
+			logx.WithContext(ctx).Errorf("handleSubMenu failed to get menu contents: %v", err)
+			return err
+		}
+	}
+
+	// 构建菜单内容映射
+	menuContentMap := make(map[int64]model.TgBotMenuContent)
+	if menuContents != nil {
+		for _, content := range *menuContents {
+			menuContentMap[content.MenuID] = content
+		}
+	}
+
+	// 创建内联键盘按钮，根据菜单类型处理
+	inlineButtons := make([][]models.InlineKeyboardButton, 0)
+
+	// 按照SortOrder组织行
+	inlineRows := make(map[int32][]models.InlineKeyboardButton)
+	maxRow := int32(0)
+
+	for _, backMenu := range backMenus {
+		var inlineButton models.InlineKeyboardButton
+
+		switch backMenu.Type {
+		case base.MenuTypeInformation:
+			// 信息类型菜单使用回调数据
+			inlineButton = models.InlineKeyboardButton{
+				Text:         backMenu.Name,
+				CallbackData: backMenu.Name,
+			}
+		case base.MenuTypeSubMenu:
+			// 子菜单类型也使用回调数据
+			inlineButton = models.InlineKeyboardButton{
+				Text:         backMenu.Name,
+				CallbackData: backMenu.Name,
+			}
+		case base.MenuTypeWebLink:
+			// 网页链接类型，设置WebApp URL
+			if content, exists := menuContentMap[backMenu.ID]; exists && len(content.Content) > 0 {
+				// 查找对应语言的URL
+				var url string
+				for _, c := range content.Content {
+					if c.LangType == userLang {
+						url = c.Url
+						break
+					}
+				}
+
+				inlineButton = models.InlineKeyboardButton{
+					Text:   backMenu.Name,
+					WebApp: &models.WebAppInfo{URL: url},
+				}
+			}
+		}
+
+		inlineRows[backMenu.SortOrder] = append(inlineRows[backMenu.SortOrder], inlineButton)
+		if backMenu.SortOrder > maxRow {
+			maxRow = backMenu.SortOrder
 		}
 	}
 
 	// 转换为Telegram需要的格式
-	buttons := make([][]models.KeyboardButton, 0)
 	for i := int32(1); i <= maxRow; i++ {
-		if rowButtons, exists := rows[i]; exists && len(rowButtons) > 0 {
-			buttons = append(buttons, rowButtons)
+		if rowButtons, exists := inlineRows[i]; exists && len(rowButtons) > 0 {
+			inlineButtons = append(inlineButtons, rowButtons)
 		}
 	}
 
-	selectText := i18n.NewLocalizer(i18nBundle, userLang).MustLocalize(&i18n.LocalizeConfig{
-		MessageID: base.SelectAnOption,
-	})
-	// 发送子菜单给用户
-	_, err = b.SendMessage(ctx, &bot.SendMessageParams{
-		ChatID: tgUpdate.UserChatId,
-		Text:   selectText,
-		ReplyMarkup: &models.ReplyKeyboardMarkup{
-			Keyboard:        buttons,
-			ResizeKeyboard:  true,
-			OneTimeKeyboard: false,
-		},
-	})
-	if err != nil {
-		logx.WithContext(ctx).Errorf("handleSubMenu failed to send message: %v", err)
-		return err
+	// 发送内联键盘按钮
+	if len(inlineButtons) > 0 {
+		selectText := i18n.NewLocalizer(i18nBundle, userLang).MustLocalize(&i18n.LocalizeConfig{
+			MessageID: base.SelectAnOption,
+		})
+		_, err = b.SendMessage(ctx, &bot.SendMessageParams{
+			ChatID: tgUpdate.UserChatId,
+			Text:   selectText,
+			ReplyMarkup: &models.InlineKeyboardMarkup{
+				InlineKeyboard: inlineButtons,
+			},
+		})
+		if err != nil {
+			logx.WithContext(ctx).Errorf("handleSubMenu failed to send inline message: %v", err)
+			return err
+		}
 	}
 
 	return nil
