@@ -55,20 +55,22 @@ func (l *AddOrUpdateMenuLogic) AddOrUpdateMenu(in *tgbot.AddOrUpdateMenuRequest)
 }
 
 func (l *AddOrUpdateMenuLogic) addMenu(in *tgbot.AddOrUpdateMenuRequest, menus *[]model.TgBotMenu, botInfo *model.TgBotToken) (*tgbot.BaseResponse, error) {
-	parentMenu, err := l.svcCtx.DBOperator.TgBotMenusDao.FindOne(l.ctx, in.ParentId)
-	if err != nil {
-		logx.WithContext(l.ctx).Errorf("AddOrUpdateMenu TgBotMenusDao.FindOne err in(%+v), err(%+v)", in, err)
-		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
-	}
-	// 父级菜单跟当前菜单不能都是子菜单类型
-	if parentMenu.Type == base.MenuTypeSubMenu && in.Type == base.MenuTypeSubMenu {
-		logx.WithContext(l.ctx).Errorf("AddOrUpdateMenu parentMenu.Type is base.MenuTypeSubMenu in(%+v)", in)
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
-	}
-	// 父级菜单跟当前菜单不能是非子菜单类型
-	if parentMenu.Type != base.MenuTypeSubMenu {
-		logx.WithContext(l.ctx).Errorf("AddOrUpdateMenu parentMenu.Type is base.MenuTypeInformation in(%+v)", in)
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
+	if in.ParentId > 0 {
+		parentMenu, err := l.svcCtx.DBOperator.TgBotMenusDao.FindOne(l.ctx, in.ParentId)
+		if err != nil {
+			logx.WithContext(l.ctx).Errorf("AddOrUpdateMenu TgBotMenusDao.FindOne err in(%+v), err(%+v)", in, err)
+			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
+		}
+		// 父级菜单跟当前菜单不能都是子菜单类型
+		if parentMenu.Type == base.MenuTypeSubMenu && in.Type == base.MenuTypeSubMenu {
+			logx.WithContext(l.ctx).Errorf("AddOrUpdateMenu parentMenu.Type is base.MenuTypeSubMenu in(%+v)", in)
+			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
+		}
+		// 父级菜单跟当前菜单不能是非子菜单类型
+		if parentMenu.Type != base.MenuTypeSubMenu {
+			logx.WithContext(l.ctx).Errorf("AddOrUpdateMenu parentMenu.Type is base.MenuTypeInformation in(%+v)", in)
+			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
+		}
 	}
 	sortOrder := int32(1)
 	if len(*menus) > 0 {
