@@ -33,11 +33,6 @@ func (l *AddOrUpdateMenuLogic) AddOrUpdateMenu(in *tgbot.AddOrUpdateMenuRequest)
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
 	}
 
-	if in.Type == base.MenuTypeSubMenu && in.ParentId == 0 {
-		logx.WithContext(l.ctx).Errorf("AddOrUpdateMenu param err parentId nil in(%+v)", in)
-		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
-	}
-
 	botInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyID(l.ctx, in.CompanyId)
 	// 判断是否不存在该bot
 	if err != nil || botInfo == nil {
