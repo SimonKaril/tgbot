@@ -63,6 +63,7 @@ func (l *GetBotSonMenuLogic) GetBotSonMenu(in *tgbot.GetSonMenuRequest) (*tgbot.
 				Sorting:  v.SortOrder,
 				Enabled:  v.Enabled,
 				SortBy:   v.SortOrder,
+				ParentId: v.ParentID,
 			})
 		}
 		menuIds = append(menuIds, v.ID)

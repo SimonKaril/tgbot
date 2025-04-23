@@ -50,6 +50,7 @@ func (l *GetBotMainMenuLogic) GetBotMainMenu(in *tgbot.GetMainMenuRequest) (*tgb
 				Sorting:  menu.SortOrder,
 				Enabled:  menu.Enabled,
 				SortBy:   menu.SortBy,
+				ParentId: menu.ParentID,
 			})
 		}
 
