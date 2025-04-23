@@ -3,9 +3,14 @@ package botmenu
 import (
 	"bytes"
 	"context"
+	"git.168tzi.com/cash/common/protocol/finance"
+	"git.168tzi.com/cash/common/protocol/userGroup"
 	"regexp"
 	"strings"
 	"text/template"
+
+	"git.168tzi.com/cash/common/protocol/users"
+	"git.168tzi.com/cash/tgbot/internal/rpcclient"
 
 	"git.168tzi.com/cash/tgbot/internal/dao/db"
 
@@ -52,7 +57,7 @@ func GetI18nKeyFromTextDynamic(ctx context.Context, text string, i18nBundle *i18
 }
 
 // DefaultMenu 处理用户发送的消息，实现菜单功能
-func DefaultMenu(ctx context.Context, b *bot.Bot, update *models.Update, companyDomain string, i18nBundle *i18n.Bundle, userLang string, companyId int64, dBOperator *db.DBOperator) error {
+func DefaultMenu(ctx context.Context, b *bot.Bot, update *models.Update, companyDomain string, userLang string, companyId int64, dBOperator *db.DBOperator, rpc *rpcclient.RpcClient) error {
 	logx.WithContext(ctx).Debugf("DefaultMenu token: %s, update: %v, companyDomain: %s", b.Token(), update, companyDomain)
 
 	// 检查消息是否为空
@@ -100,7 +105,7 @@ func DefaultMenu(ctx context.Context, b *bot.Bot, update *models.Update, company
 	switch matchedMenu.Type {
 	case base.MenuTypeInformation:
 		// 信息类型菜单，获取并发送菜单内容
-		return handleInformationMenu(ctx, b, update, userLang, dBOperator, matchedMenu)
+		return handleInformationMenu(ctx, b, update, userLang, dBOperator, matchedMenu, rpc)
 	case base.MenuTypeSubMenu:
 		// 子菜单类型，获取并发送子菜单
 		return handleSubMenu(ctx, b, update, dBOperator, matchedMenu)
@@ -113,7 +118,7 @@ func DefaultMenu(ctx context.Context, b *bot.Bot, update *models.Update, company
 }
 
 // 处理信息类型菜单
-func handleInformationMenu(ctx context.Context, b *bot.Bot, update *models.Update, userLang string, dBOperator *db.DBOperator, menu *model.TgBotMenu) error {
+func handleInformationMenu(ctx context.Context, b *bot.Bot, update *models.Update, userLang string, dBOperator *db.DBOperator, menu *model.TgBotMenu, rpc *rpcclient.RpcClient) error {
 	// 获取菜单内容
 	menuContent, err := dBOperator.TgBotMenuContentsDao.FindByMenuID(ctx, menu.ID)
 	if err != nil {
@@ -136,7 +141,7 @@ func handleInformationMenu(ctx context.Context, b *bot.Bot, update *models.Updat
 
 	// 遍历所有内容寻找用户语言对应的文本
 	var text string
-	var languageFound bool = false
+	languageFound := false
 
 	for _, content := range menuContent.Content {
 		if content.LangType == userLang {
@@ -157,7 +162,7 @@ func handleInformationMenu(ctx context.Context, b *bot.Bot, update *models.Updat
 
 	logx.WithContext(ctx).Infof("handleInformationMenu: Content type is 2 (function template), processing templates in text")
 	// 处理模板中的功能标记 {{function_key}}
-	text = processFunctionTemplate(ctx, text, update, dBOperator, menu.CompanyID)
+	text = processFunctionTemplate(ctx, text, update, dBOperator, menu.CompanyID, rpc)
 
 	// 发送菜单内容给用户
 	_, err = b.SendMessage(ctx, &bot.SendMessageParams{
@@ -174,7 +179,7 @@ func handleInformationMenu(ctx context.Context, b *bot.Bot, update *models.Updat
 
 // processFunctionTemplate 处理文本中的功能模板标记
 // 将{{function_key}}替换为对应的功能返回值
-func processFunctionTemplate(ctx context.Context, text string, update *models.Update, dBOperator *db.DBOperator, companyID int64) string {
+func processFunctionTemplate(ctx context.Context, text string, update *models.Update, dBOperator *db.DBOperator, companyID int64, rpc *rpcclient.RpcClient) string {
 	// 先尝试获取所有的功能类型，用于验证模板中的function_key是否存在
 	functionTypes, err := dBOperator.TgBotFunctionTypeDao.FindAll(ctx)
 	if err != nil {
@@ -219,16 +224,11 @@ func processFunctionTemplate(ctx context.Context, text string, update *models.Up
 		return text
 	}
 
-	// 记录找到的功能键
-	//logx.WithContext(ctx).Infof("processFunctionTemplate: Found %d valid function keys in text", len(validFunctionKeys))
-	//for key := range validFunctionKeys {
-	//	logx.WithContext(ctx).Infof("processFunctionTemplate: Valid function key: %s", key)
-	//}
-
+	account := "tg" + update.Message.From.Username
 	// 创建数据模型，包含所有可能的功能键的处理函数
-	functionData := createFunctionData(ctx, update, dBOperator, companyID, functionMap)
+	functionData := createFunctionData(ctx, companyID, account, functionMap, rpc)
 
-	// 使用Go标准库的text/template处理模板
+	// 使用template处理模板
 	tmpl, err := template.New("functionTemplate").Delims("{{", "}}").Parse(text)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("processFunctionTemplate failed to parse template: %v", err)
@@ -239,7 +239,8 @@ func processFunctionTemplate(ctx context.Context, text string, update *models.Up
 	var buf bytes.Buffer
 	if err = tmpl.Execute(&buf, functionData); err != nil {
 		logx.WithContext(ctx).Errorf("processFunctionTemplate failed to execute template: %v", err)
-		return text // 执行失败则返回原文本
+		// 执行失败则返回原文本
+		return text
 	}
 
 	processedText := buf.String()
@@ -249,7 +250,7 @@ func processFunctionTemplate(ctx context.Context, text string, update *models.Up
 }
 
 // createFunctionData 创建模板数据，包含所有支持的功能函数
-func createFunctionData(ctx context.Context, update *models.Update, dBOperator *db.DBOperator, companyID int64, functionMap map[string]*model.TgBotFunctionType) map[string]interface{} {
+func createFunctionData(ctx context.Context, companyID int64, account string, functionMap map[string]*model.TgBotFunctionType, rpc *rpcclient.RpcClient) map[string]interface{} {
 	// 创建数据模型
 	data := make(map[string]interface{})
 
@@ -257,37 +258,72 @@ func createFunctionData(ctx context.Context, update *models.Update, dBOperator *
 	logx.WithContext(ctx).Infof("createFunctionData: Processing for companyID: %d, total function types: %d", companyID, len(functionMap))
 
 	// 添加所有功能类型的处理函数
-	for key, funcType := range functionMap {
+	for key, _ := range functionMap {
 		// 根据功能键的不同，实现不同的功能处理
 		localKey := key
-		localDesc := funcType.FunctionDescription
 
 		logx.WithContext(ctx).Infof("createFunctionData: Registering function handler for key: %s", localKey)
 
 		switch localKey {
-		//case "getCompanyID":
-		//	// 获取公司ID
-		//	data[localKey] = func() string {
-		//		result := fmt.Sprintf("%d", companyID)
-		//		logx.WithContext(ctx).Infof("Function getCompanyID executed, returning: %s", result)
-		//		return result
-		//	}
 		case base.FunctionKeyGetUserID:
 			// 获取用户id
+			data[localKey] = func() int64 {
+				userResp, err := users.NewUsersClient(rpc.UsersCli.Conn()).GetUserInfoByAccount(ctx, &users.AccountRequest{Account: account, CompanyId: companyID})
+				if err != nil {
+					logx.WithContext(ctx).Errorf("createFunctionData FunctionKeyGetUserID getUserInfoByAccount error: %+v", err)
+					return 0
+				}
+				return userResp.User.Id
+			}
 		case base.FunctionKeyGetUserAccount:
-		case base.FunctionKeyGetDefaultCurrency:
-		case base.FunctionKeyGetVipLevel:
-		default:
-			// 对于未知的功能键，返回功能描述作为默认值
 			data[localKey] = func() string {
-				logx.WithContext(ctx).Infof("Function %s executed, returning description: %s", localKey, localDesc)
-				return localDesc
+				return account
+			}
+		case base.FunctionKeyGetDefaultCurrency:
+			data[localKey] = func() string {
+				// 获取默认币种
+				userResp, err := users.NewUsersClient(rpc.UsersCli.Conn()).GetUserInfoByAccount(ctx, &users.AccountRequest{Account: account, CompanyId: companyID})
+				if err != nil {
+					logx.WithContext(ctx).Errorf("createFunctionData FunctionKeyGetDefaultCurrency GetUserInfoByUserId user rpc error: %v", err)
+					return ""
+				}
+				walletResp, err := finance.NewFinanceClient(rpc.FinanceCli.Conn()).ListUserWallet(ctx, &finance.ListUserWalletRequest{
+					UserId:   userResp.User.Id,
+					Currency: userResp.User.DefaultCurrency,
+				})
+				if err != nil {
+					logx.WithContext(ctx).Errorf("createFunctionData FunctionKeyGetDefaultCurrency ListUserWallet finance rpc error: %v", err)
+					return ""
+				}
+				for _, wallet := range walletResp.WalletList {
+					if wallet.Type == finance.WalletType_Cash {
+						return wallet.Amount
+					}
+				}
+				return ""
+			}
+		case base.FunctionKeyGetVipLevel:
+			data[localKey] = func() uint32 {
+				userResp, err := users.NewUsersClient(rpc.UsersCli.Conn()).GetUserInfoByAccount(ctx, &users.AccountRequest{Account: account, CompanyId: companyID})
+				if err != nil {
+					logx.WithContext(ctx).Errorf("createFunctionData FunctionKeyGetVipLevel getUserInfoByAccount error: %+v", err)
+					return 0
+				}
+				userGroupResp, err := userGroup.NewMemberVipClient(rpc.UserGroupCli.Conn()).GetMemberVip(ctx, &userGroup.GetMemberVipRequest{UserId: userResp.User.Id})
+				if err != nil {
+					logx.WithContext(ctx).Errorf("createFunctionData FunctionKeyGetVipLevel NewMemberVipClient error: %+v", err)
+					return 0
+				}
+				return userGroupResp.VipLevel.Level
+			}
+		default:
+			data[localKey] = func() string {
+				return ""
 			}
 		}
 	}
 
-	// 记录注册的功能数量
-	logx.WithContext(ctx).Infof("createFunctionData: Registered %d function handlers", len(data))
+	logx.WithContext(ctx).Infof("createFunctionData: Registered %d function handlers data(%+v)", len(data), data)
 
 	return data
 }
