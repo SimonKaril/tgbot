@@ -5,4 +5,5 @@ type TgUpdateStruct struct {
 	LangCode   string
 	UserName   string
 	Text       string
+	UserId     int64
 }
