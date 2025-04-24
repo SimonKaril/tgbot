@@ -78,12 +78,13 @@ message BotCallbackRequest {
 }
 
 message AddOrUpdateMenuRequest {
-  int64 menuId = 1;                     // 菜单ID(修改时必填，新增时可为空)
-  string menuName = 2;                  // 菜单名称
-  int32 type = 3;                       // 菜单类型 1=信息，2=子菜单，3=网页链接
-  repeated ContentDetail content = 4;   // 传过来的信息是个json
-  int64 companyId = 5;                  // 公司id
-  int64 parentId = 6;                   // 上级菜单id(子菜单需要有)
+  int64 menuId = 1;                         // 菜单ID(修改时必填，新增时可为空)
+  string menuName = 2;                      // 菜单名称
+  int32 type = 3;                           // 菜单类型 1=信息，2=子菜单，3=网页链接
+  repeated ContentDetail content = 4;       // 传过来的信息是个json
+  int64 companyId = 5;                      // 公司id
+  int64 parentId = 6;                       // 上级菜单id(子菜单需要有)
+  repeated MenuLocation menuLocations = 7;  // 菜单位置、开关
 }
 
 message DeleteMenuRequest {
