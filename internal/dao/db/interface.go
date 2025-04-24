@@ -42,7 +42,7 @@ type TgBotMenusDao interface {
 	FindByCompanyID(ctx context.Context, companyId int64) (*[]model.TgBotMenu, error)
 	FindByIDAndParentId(ctx context.Context, id int64) (*[]model.TgBotMenu, error)
 	FindByParentId(ctx context.Context, id int64) (*[]model.TgBotMenu, error)
-	UpdateSortOrderAndEnabledByID(ctx context.Context, menus []model.TgBotMenu) error
+	UpdateSortOrderAndEnabledAndSortByByID(ctx context.Context, menus []model.TgBotMenu) error
 	FindByCompanyIDAndParentId(ctx context.Context, companyId int64, parentId int64) (*[]model.TgBotMenu, error)
 	// 开事务删除所有子订单
 	DeleteSubMenusRecursively(ctx context.Context, menuId int64) error

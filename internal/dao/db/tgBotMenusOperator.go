@@ -74,15 +74,16 @@ func (p *tgBotMenusOprDao) Update(ctx context.Context, menu model.TgBotMenu) err
 	return p.GetSessionContext(ctx).Where("id = ?", menu.ID).Updates(&menu).Error
 }
 
-func (p *tgBotMenusOprDao) UpdateSortOrderAndEnabledByID(ctx context.Context, menus []model.TgBotMenu) error {
+func (p *tgBotMenusOprDao) UpdateSortOrderAndEnabledAndSortByByID(ctx context.Context, menus []model.TgBotMenu) error {
 	return p.GetSessionContext(ctx).Transaction(func(tx *gorm.DB) error {
 		for _, menu := range menus {
 			if err := tx.Model(&menu).
-				Select("sort_order", "enabled").
+				Select("sort_order", "enabled", "sort_by").
 				Where("id = ?", menu.ID).
 				Updates(map[string]interface{}{
 					"sort_order": menu.SortOrder,
 					"enabled":    menu.Enabled,
+					"sort_by":    menu.SortBy,
 				}).Error; err != nil {
 				return err
 			}

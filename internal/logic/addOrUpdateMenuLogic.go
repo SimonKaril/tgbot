@@ -144,8 +144,6 @@ func (l *AddOrUpdateMenuLogic) updateMenu(in *tgbot.AddOrUpdateMenuRequest, menu
 			Url:      contentDetail.Url,
 		})
 	}
-	// 日志记录用于调试
-	logx.WithContext(l.ctx).Infof("UpdateByMenuID 调试信息 - menuId:%d, content:%+v", menu.ID, content)
 
 	// 修改内容
 	err = l.svcCtx.DBOperator.TgBotMenuContentsDao.UpdateByMenuID(l.ctx, model.TgBotMenuContent{
@@ -153,6 +151,28 @@ func (l *AddOrUpdateMenuLogic) updateMenu(in *tgbot.AddOrUpdateMenuRequest, menu
 		Content:     datatypes.NewJSONSlice(content),
 		ContentType: in.Type,
 	})
+
+	if len(in.MenuLocations) > 0 {
+		sonMenus := make([]model.TgBotMenu, len(in.MenuLocations))
+		for _, v := range in.MenuLocations {
+			sonMenus = append(sonMenus, model.TgBotMenu{
+				ID:        v.MenuId,
+				Enabled:   v.Enabled,
+				SortOrder: v.Sorting,
+				SortBy:    v.SortBy,
+			})
+		}
+		// 更新排序、开关
+		err = l.svcCtx.DBOperator.TgBotMenusDao.UpdateSortOrderAndEnabledAndSortByByID(l.ctx, sonMenus)
+		if err != nil {
+			l.Logger.Errorf("UpdateByMenuID UpdateSortOrderAndEnabledAndSortByByID err in(%+v), err(%+v)", in, err)
+			return &tgbot.BaseResponse{
+				Code:    svcErr.SvcErrorMysql,
+				Message: svcErr.ErrorMysqlTxt,
+			}, nil
+		}
+	}
+
 	return &tgbot.BaseResponse{
 		Code:    svcErr.Success,
 		Message: svcErr.SuccessTxt,

@@ -137,9 +137,9 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 			})
 		}
 		// 更新排序、开关
-		err = l.svcCtx.DBOperator.TgBotMenusDao.UpdateSortOrderAndEnabledByID(l.ctx, menus)
+		err = l.svcCtx.DBOperator.TgBotMenusDao.UpdateSortOrderAndEnabledAndSortByByID(l.ctx, menus)
 		if err != nil {
-			l.Logger.Errorf("AddBot UpdateSortOrderAndEnabledByID err in(%+v), err(%+v)", in, err)
+			l.Logger.Errorf("AddBot UpdateSortOrderAndEnabledAndSortByByID err in(%+v), err(%+v)", in, err)
 			return &tgbot.BaseResponse{
 				Code:    svcErr.SvcErrorMysql,
 				Message: svcErr.ErrorMysqlTxt,
