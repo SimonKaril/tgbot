@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"regexp"
+	"strconv"
 	"strings"
 	"text/template"
 
@@ -140,23 +141,13 @@ func handleInformationMenu(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpda
 
 	// 遍历所有内容寻找用户语言对应的文本
 	var text string
-	languageFound := false
 
 	for _, content := range menuContent.Content {
 		if content.LangType == userLang {
 			text = content.Text
-			languageFound = true
 			logx.WithContext(ctx).Infof("handleInformationMenu: Found content for language: %s", userLang)
 			break
 		}
-	}
-
-	// todo
-	// 如果没有找到用户语言的内容，使用第一个
-	if !languageFound && len(menuContent.Content) > 0 {
-		text = menuContent.Content[0].Text
-		logx.WithContext(ctx).Infof("handleInformationMenu: User language %s not found, using default language: %s",
-			userLang, menuContent.Content[0].LangType)
 	}
 
 	logx.WithContext(ctx).Infof("handleInformationMenu: Content type is 2 (function template), processing templates in text")
@@ -223,12 +214,12 @@ func processFunctionTemplate(ctx context.Context, text string, tgUpdate base.TgU
 		return text
 	}
 
-	account := "tg" + tgUpdate.UserName
-	// 创建数据模型，包含所有可能的功能键的处理函数
-	functionData := createFunctionData(ctx, companyID, account, functionMap, rpc)
+	account := "tg" + strconv.FormatInt(tgUpdate.UserId, 10)
+	// 创建模板函数映射，包含所有可能的功能键的处理函数
+	funcMap := createTemplateFunctions(ctx, companyID, account, functionMap, rpc)
 
 	// 使用template处理模板
-	tmpl, err := template.New("functionTemplate").Delims("{{", "}}").Parse(text)
+	tmpl, err := template.New("functionTemplate").Delims("{{", "}}").Funcs(funcMap).Parse(text)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("processFunctionTemplate failed to parse template: %v", err)
 		return text // 解析失败则返回原文本
@@ -236,7 +227,7 @@ func processFunctionTemplate(ctx context.Context, text string, tgUpdate base.TgU
 
 	// 使用buffer收集模板处理结果
 	var buf bytes.Buffer
-	if err = tmpl.Execute(&buf, functionData); err != nil {
+	if err = tmpl.Execute(&buf, nil); err != nil {
 		logx.WithContext(ctx).Errorf("processFunctionTemplate failed to execute template: %v", err)
 		// 执行失败则返回原文本
 		return text
@@ -248,42 +239,42 @@ func processFunctionTemplate(ctx context.Context, text string, tgUpdate base.TgU
 	return processedText
 }
 
-// createFunctionData 创建模板数据，包含所有支持的功能函数
-func createFunctionData(ctx context.Context, companyID int64, account string, functionMap map[string]*model.TgBotFunctionType, rpc *rpcclient.RpcClient) map[string]interface{} {
-	// 创建数据模型
-	data := make(map[string]interface{})
+// createTemplateFunctions 创建模板函数映射，包含所有支持的功能函数
+func createTemplateFunctions(ctx context.Context, companyID int64, account string, functionMap map[string]*model.TgBotFunctionType, rpc *rpcclient.RpcClient) template.FuncMap {
+	// 创建函数映射
+	funcMap := make(template.FuncMap)
 
 	// 记录当前正在处理的功能
-	logx.WithContext(ctx).Infof("createFunctionData: Processing for companyID: %d, total function types: %d", companyID, len(functionMap))
+	logx.WithContext(ctx).Infof("createTemplateFunctions: Processing for companyID: %d, total function types: %d", companyID, len(functionMap))
 
 	// 添加所有功能类型的处理函数
 	for key, _ := range functionMap {
 		// 根据功能键的不同，实现不同的功能处理
 		localKey := key
 
-		logx.WithContext(ctx).Infof("createFunctionData: Registering function handler for key: %s", localKey)
+		logx.WithContext(ctx).Infof("createTemplateFunctions: Registering function handler for key: %s", localKey)
 
 		switch localKey {
 		case base.FunctionKeyGetUserID:
 			// 获取用户id
-			data[localKey] = func() int64 {
+			funcMap[localKey] = func() int64 {
 				userResp, err := users.NewUsersClient(rpc.UsersCli.Conn()).GetUserInfoByAccount(ctx, &users.AccountRequest{Account: account, CompanyId: companyID})
 				if err != nil {
-					logx.WithContext(ctx).Errorf("createFunctionData FunctionKeyGetUserID getUserInfoByAccount error: %+v", err)
+					logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetUserID getUserInfoByAccount error: %+v", err)
 					return 0
 				}
 				return userResp.User.Id
 			}
 		case base.FunctionKeyGetUserAccount:
-			data[localKey] = func() string {
+			funcMap[localKey] = func() string {
 				return account
 			}
 		case base.FunctionKeyGetDefaultCurrency:
-			data[localKey] = func() string {
+			funcMap[localKey] = func() string {
 				// 获取默认币种
 				userResp, err := users.NewUsersClient(rpc.UsersCli.Conn()).GetUserInfoByAccount(ctx, &users.AccountRequest{Account: account, CompanyId: companyID})
 				if err != nil {
-					logx.WithContext(ctx).Errorf("createFunctionData FunctionKeyGetDefaultCurrency GetUserInfoByUserId user rpc error: %v", err)
+					logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetDefaultCurrency GetUserInfoByUserId user rpc error: %v", err)
 					return ""
 				}
 				walletResp, err := finance.NewFinanceClient(rpc.FinanceCli.Conn()).ListUserWallet(ctx, &finance.ListUserWalletRequest{
@@ -291,7 +282,7 @@ func createFunctionData(ctx context.Context, companyID int64, account string, fu
 					Currency: userResp.User.DefaultCurrency,
 				})
 				if err != nil {
-					logx.WithContext(ctx).Errorf("createFunctionData FunctionKeyGetDefaultCurrency ListUserWallet finance rpc error: %v", err)
+					logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetDefaultCurrency ListUserWallet finance rpc error: %v", err)
 					return ""
 				}
 				for _, wallet := range walletResp.WalletList {
@@ -302,29 +293,29 @@ func createFunctionData(ctx context.Context, companyID int64, account string, fu
 				return ""
 			}
 		case base.FunctionKeyGetVipLevel:
-			data[localKey] = func() uint32 {
+			funcMap[localKey] = func() uint32 {
 				userResp, err := users.NewUsersClient(rpc.UsersCli.Conn()).GetUserInfoByAccount(ctx, &users.AccountRequest{Account: account, CompanyId: companyID})
 				if err != nil {
-					logx.WithContext(ctx).Errorf("createFunctionData FunctionKeyGetVipLevel getUserInfoByAccount error: %+v", err)
+					logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetVipLevel getUserInfoByAccount error: %+v", err)
 					return 0
 				}
 				userGroupResp, err := userGroup.NewMemberVipClient(rpc.UserGroupCli.Conn()).GetMemberVip(ctx, &userGroup.GetMemberVipRequest{UserId: userResp.User.Id})
 				if err != nil {
-					logx.WithContext(ctx).Errorf("createFunctionData FunctionKeyGetVipLevel NewMemberVipClient error: %+v", err)
+					logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetVipLevel NewMemberVipClient error: %+v", err)
 					return 0
 				}
 				return userGroupResp.VipLevel.Level
 			}
 		default:
-			data[localKey] = func() string {
+			funcMap[localKey] = func() string {
 				return ""
 			}
 		}
 	}
 
-	logx.WithContext(ctx).Infof("createFunctionData: Registered %d function handlers data(%+v)", len(data), data)
+	logx.WithContext(ctx).Infof("createTemplateFunctions: Registered %d template functions", len(funcMap))
 
-	return data
+	return funcMap
 }
 
 // 处理子菜单类型

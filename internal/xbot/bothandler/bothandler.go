@@ -33,12 +33,14 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 			tgUpdate.UserChatId = update.Message.Chat.ID
 			tgUpdate.UserName = update.Message.From.Username
 			tgUpdate.Text = update.Message.Text
+			tgUpdate.UserId = update.Message.From.ID
 		} else {
 			// 点击内联按钮
 			tgUpdate.LangCode = update.CallbackQuery.From.LanguageCode
 			tgUpdate.UserChatId = update.CallbackQuery.Message.Message.Chat.ID
 			tgUpdate.UserName = update.CallbackQuery.From.Username
 			tgUpdate.Text = update.CallbackQuery.Data
+			tgUpdate.UserId = update.CallbackQuery.From.ID
 		}
 		if tgUpdate.Text == "/start" {
 			handleStart(ctx, bot, tgUpdate, botGetter, i18nBundle, dBOperator)
