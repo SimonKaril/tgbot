@@ -32,19 +32,22 @@ func NewAddBotLogic(ctx context.Context, svcCtx *svc.ServiceContext) *AddBotLogi
 func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, error) {
 	if in.BotToken == "" || in.CompanyId == 0 || in.DefLang == "" || in.WelSwitch == 0 || in.MenuSwitch == 0 {
 		l.Logger.Errorf("AddBot param err in(%+v)", in)
-		return &tgbot.BaseResponse{
-			Code:    svcErr.SvcErrorParam,
-			Message: svcErr.ErrorParamTxt,
-		}, nil
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
 	}
+
+	// 检查MenuLocations是否符合要求
+	if in.MenuLocations != nil && len(in.MenuLocations) > 0 {
+		if err := CheckMenuLocationsSequence(in.MenuLocations); err != nil {
+			l.Logger.Errorf("AddBot MenuLocations validation failed: %v", err)
+			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
+		}
+	}
+
 	// 先判断是否存在
 	botInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyID(l.ctx, in.CompanyId)
 	if err != nil && errors.Is(err, gorm.ErrRecordNotFound) {
 		l.Logger.Errorf("AddBot FindByCompanyID err in(%+v), err(%+v)", in, err)
-		return &tgbot.BaseResponse{
-			Code:    svcErr.SvcErrorMysql,
-			Message: svcErr.ErrorMysqlTxt,
-		}, nil
+		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
 	isCreate := false
 	// 已存在则修改
@@ -57,10 +60,7 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 		botName, err = l.svcCtx.BotManager.GetName(l.ctx, in.BotToken)
 		if err != nil {
 			l.Logger.Errorf("AddBot GetName err in(%+v), err(%+v)", in, err)
-			return &tgbot.BaseResponse{
-				Code:    svcErr.SvcErrorSystem,
-				Message: svcErr.ErrorSystemTxt,
-			}, nil
+			return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
 		}
 	}
 
@@ -79,19 +79,13 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 		})
 		if err != nil {
 			l.Logger.Errorf("AddBot Create err in(%+v), err(%+v)", in, err)
-			return &tgbot.BaseResponse{
-				Code:    svcErr.SvcErrorMysql,
-				Message: svcErr.ErrorMysqlTxt,
-			}, nil
+			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 		}
 
 		// 启动bot
 		if err = l.svcCtx.BotManager.CreateToken(l.ctx, in.CompanyId, in.BotToken); err != nil {
 			l.Logger.Errorf("AddBot CreateToken err in(%+v), err(%+v)", in, err)
-			return &tgbot.BaseResponse{
-				Code:    svcErr.SvcErrorSystem,
-				Message: svcErr.ErrorSystemTxt,
-			}, nil
+			return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
 		}
 	} else {
 		err = l.svcCtx.DBOperator.TgBotTokensDao.Update(l.ctx, model.TgBotToken{
@@ -108,19 +102,13 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 		})
 		if err != nil {
 			l.Logger.Errorf("AddBot Update err in(%+v), err(%+v)", in, err)
-			return &tgbot.BaseResponse{
-				Code:    svcErr.SvcErrorMysql,
-				Message: svcErr.ErrorMysqlTxt,
-			}, nil
+			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 		}
 		if botInfo.BotToken != in.BotToken {
 			// token有修改需重启
 			if err = l.svcCtx.BotManager.UpdateToken(l.ctx, in.CompanyId, botInfo.BotToken, in.BotToken); err != nil {
 				l.Logger.Errorf("AddBot UpdateToken err in(%+v), err(%+v)", in, err)
-				return &tgbot.BaseResponse{
-					Code:    svcErr.SvcErrorSystem,
-					Message: svcErr.ErrorSystemTxt,
-				}, nil
+				return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
 			}
 		}
 	}
@@ -140,17 +128,11 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 		err = l.svcCtx.DBOperator.TgBotMenusDao.UpdateSortOrderAndEnabledAndSortByByID(l.ctx, menus)
 		if err != nil {
 			l.Logger.Errorf("AddBot UpdateSortOrderAndEnabledAndSortByByID err in(%+v), err(%+v)", in, err)
-			return &tgbot.BaseResponse{
-				Code:    svcErr.SvcErrorMysql,
-				Message: svcErr.ErrorMysqlTxt,
-			}, nil
+			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 		}
 	}
 
-	return &tgbot.BaseResponse{
-		Code:    svcErr.Success,
-		Message: svcErr.SuccessTxt,
-	}, nil
+	return packageBaseResponse(svcErr.Success, svcErr.SuccessTxt), nil
 }
 
 func (l *AddBotLogic) toSlice(ptrSlice []*tgbot.ContentDetail) []model.ContentDetail {

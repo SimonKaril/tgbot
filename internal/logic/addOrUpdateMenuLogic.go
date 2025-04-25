@@ -2,7 +2,6 @@ package logic
 
 import (
 	"context"
-
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/tgbot/internal/base"
 	"git.168tzi.com/cash/tgbot/internal/dao/model"
@@ -33,6 +32,14 @@ func (l *AddOrUpdateMenuLogic) AddOrUpdateMenu(in *tgbot.AddOrUpdateMenuRequest)
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
 	}
 
+	// 检查MenuLocations是否符合要求
+	if in.MenuLocations != nil && len(in.MenuLocations) > 0 {
+		if err := CheckMenuLocationsSequence(in.MenuLocations); err != nil {
+			l.Logger.Errorf("UpdateMenu MenuLocations validation failed: %v", err)
+			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
+		}
+	}
+
 	botInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyID(l.ctx, in.CompanyId)
 	// 判断是否不存在该bot
 	if err != nil || botInfo == nil {
@@ -50,7 +57,7 @@ func (l *AddOrUpdateMenuLogic) AddOrUpdateMenu(in *tgbot.AddOrUpdateMenuRequest)
 		return l.addMenu(in, menus, botInfo)
 	} else {
 		// 修改菜单
-		return l.updateMenu(in, menus, botInfo)
+		return l.updateMenu(in)
 	}
 }
 
@@ -73,8 +80,10 @@ func (l *AddOrUpdateMenuLogic) addMenu(in *tgbot.AddOrUpdateMenuRequest, menus *
 		}
 	}
 	sortOrder := int32(1)
+	sortBy := int32(1)
 	if len(*menus) > 0 {
 		sortOrder = (*menus)[len(*menus)-1].SortOrder + 1
+		sortBy = (*menus)[len(*menus)-1].SortBy + 1
 	}
 	// 组装menu
 	menu := &model.TgBotMenu{
@@ -82,6 +91,7 @@ func (l *AddOrUpdateMenuLogic) addMenu(in *tgbot.AddOrUpdateMenuRequest, menus *
 		ParentID:  in.ParentId,
 		Type:      in.Type,
 		SortOrder: sortOrder,
+		SortBy:    sortBy,
 		// 默认开启
 		Enabled:   base.Switch_On,
 		BotToken:  botInfo.BotToken,
@@ -115,18 +125,13 @@ func (l *AddOrUpdateMenuLogic) addMenu(in *tgbot.AddOrUpdateMenuRequest, menus *
 	}, nil
 }
 
-func (l *AddOrUpdateMenuLogic) updateMenu(in *tgbot.AddOrUpdateMenuRequest, menus *[]model.TgBotMenu, botInfo *model.TgBotToken) (*tgbot.BaseResponse, error) {
+func (l *AddOrUpdateMenuLogic) updateMenu(in *tgbot.AddOrUpdateMenuRequest) (*tgbot.BaseResponse, error) {
 	// 组装menu
 	menu := model.TgBotMenu{
-		ID:        in.MenuId,
-		Name:      in.MenuName,
-		ParentID:  in.ParentId,
-		Type:      in.Type,
-		SortOrder: (*menus)[len(*menus)-1].SortOrder + 1,
-		// 默认开启
-		Enabled:   base.Switch_On,
-		BotToken:  botInfo.BotToken,
-		CompanyID: in.CompanyId,
+		ID:       in.MenuId,
+		Name:     in.MenuName,
+		ParentID: in.ParentId,
+		Type:     in.Type,
 	}
 
 	err := l.svcCtx.DBOperator.TgBotMenusDao.Update(l.ctx, menu)
