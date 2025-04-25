@@ -14,7 +14,7 @@ import (
 )
 
 // 处理菜单按钮消息
-func SendStartMenu(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct, i18nBundle *i18n.Bundle,
+func SendStartMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, i18nBundle *i18n.Bundle,
 	dBOperator *db.DBOperator, companyId int64, botInfo *model.TgBotToken, companyUrls []string) error {
 	// 获取公司主菜单
 	menus, err := dBOperator.TgBotMenusDao.FindByCompanyIDAndParentId(ctx, companyId, 0)
@@ -88,7 +88,7 @@ func SendStartMenu(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct
 	return sendInlineButtons(ctx, b, tgUpdate, i18nBundle, backMenus, menuContentMap, maxRow, companyUrls, companyId)
 }
 
-func sendReplyKeyboard(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct, i18nBundle *i18n.Bundle,
+func sendReplyKeyboard(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, i18nBundle *i18n.Bundle,
 	botInfo *model.TgBotToken, rows map[int32][]models.KeyboardButton, maxRow int32) error {
 	// 转换为Telegram需要的格式
 	buttons := make([][]models.KeyboardButton, 0)
@@ -131,7 +131,7 @@ func sendReplyKeyboard(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateSt
 }
 
 // 发送内联按钮
-func sendInlineButtons(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct, i18nBundle *i18n.Bundle, backMenus []model.TgBotMenu,
+func sendInlineButtons(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, i18nBundle *i18n.Bundle, backMenus []model.TgBotMenu,
 	menuContentMap map[int64]model.TgBotMenuContent, maxRow int32, companyUrls []string, companyId int64) error {
 	// 创建内联键盘按钮，根据菜单类型处理
 	inlineButtons := make([][]models.InlineKeyboardButton, 0)

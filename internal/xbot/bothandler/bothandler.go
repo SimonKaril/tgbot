@@ -26,7 +26,7 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 			logx.WithContext(ctx).Errorf("BotHandlerFunc: update or update.Message is nil")
 			return
 		}
-		tgUpdate := base.TgUpdateStruct{}
+		tgUpdate := &base.TgUpdateStruct{}
 		if update.Message != nil {
 			// 消息发送
 			tgUpdate.LangCode = update.Message.From.LanguageCode
@@ -59,7 +59,7 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 }
 
 // 处理/start命令
-func handleStart(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct, botGetter botmanager.BotGetter,
+func handleStart(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, botGetter botmanager.BotGetter,
 	i18nBundle *i18n.Bundle, dBOperator *db.DBOperator, companyUrls []string) {
 	logx.WithContext(ctx).Debugf("handleStart token: %s, update: %v", b.Token(), tgUpdate)
 
@@ -83,7 +83,7 @@ func handleStart(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct, 
 }
 
 // 处理默认消息
-func handleDefault(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct, rpc *rpcclient.RpcClient,
+func handleDefault(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, rpc *rpcclient.RpcClient,
 	botGetter botmanager.BotGetter, i18nBundle *i18n.Bundle, dBOperator *db.DBOperator, companyUrls []string) {
 	logx.WithContext(ctx).Infof("handleDefault token: %s, update: %+v", b.Token(), tgUpdate)
 

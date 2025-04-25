@@ -28,7 +28,7 @@ import (
 )
 
 // DefaultMenu 处理用户发送的消息，实现菜单功能
-func DefaultMenu(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct, userLang string, companyId int64,
+func DefaultMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string, companyId int64,
 	dBOperator *db.DBOperator, rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle, companyUrls []string) error {
 
 	// 获取用户输入的文本
@@ -84,7 +84,7 @@ func DefaultMenu(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct, 
 }
 
 // 处理信息类型菜单
-func handleInformationMenu(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct, userLang string, dBOperator *db.DBOperator, menu *model.TgBotMenu, rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle) error {
+func handleInformationMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string, dBOperator *db.DBOperator, menu *model.TgBotMenu, rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle) error {
 	// 获取菜单内容
 	menuContent, err := dBOperator.TgBotMenuContentsDao.FindByMenuID(ctx, menu.ID)
 	if err != nil {
@@ -138,7 +138,7 @@ func handleInformationMenu(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpda
 
 // processFunctionTemplate 处理文本中的功能模板标记
 // 将{{function_key}}替换为对应的功能返回值
-func processFunctionTemplate(ctx context.Context, text string, tgUpdate base.TgUpdateStruct, dBOperator *db.DBOperator, companyID int64, rpc *rpcclient.RpcClient) string {
+func processFunctionTemplate(ctx context.Context, text string, tgUpdate *base.TgUpdateStruct, dBOperator *db.DBOperator, companyID int64, rpc *rpcclient.RpcClient) string {
 	// 先尝试获取所有的功能类型，用于验证模板中的function_key是否存在
 	functionTypes, err := dBOperator.TgBotFunctionTypeDao.FindAll(ctx)
 	if err != nil {
@@ -289,7 +289,7 @@ func createTemplateFunctions(ctx context.Context, companyID int64, account strin
 
 // 处理子菜单类型
 // 这类菜单会展示下一级菜单的所有选项供用户选择
-func handleSubMenu(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct, userLang string, dBOperator *db.DBOperator, menu *model.TgBotMenu, i18nBundle *i18n.Bundle) error {
+func handleSubMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string, dBOperator *db.DBOperator, menu *model.TgBotMenu, i18nBundle *i18n.Bundle) error {
 	// 获取子菜单
 	// 根据公司ID和当前菜单ID获取所有子菜单
 	subMenus, err := dBOperator.TgBotMenusDao.FindByCompanyIDAndParentId(ctx, menu.CompanyID, menu.ID)
@@ -419,7 +419,7 @@ func handleSubMenu(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct
 }
 
 // 处理网页链接类型菜单
-func handleWebLinkMenu(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct, userLang string,
+func handleWebLinkMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string,
 	dBOperator *db.DBOperator, menu *model.TgBotMenu, i18nBundle *i18n.Bundle, companyUrls []string, companyId int64) error {
 	// 从数据库获取该菜单ID对应的内容记录
 	menuContent, err := dBOperator.TgBotMenuContentsDao.FindByMenuID(ctx, menu.ID)
