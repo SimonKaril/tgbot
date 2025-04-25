@@ -175,6 +175,7 @@ func sendInlineButtons(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateSt
 							break
 						}
 					}
+					logx.WithContext(ctx).Infof("SendStartMenu url : %s", url)
 					inlineButton = models.InlineKeyboardButton{
 						Text:   menu.Name,
 						WebApp: &models.WebAppInfo{URL: url},

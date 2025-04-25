@@ -465,6 +465,7 @@ func handleWebLinkMenu(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateSt
 			break
 		}
 	}
+	logx.WithContext(ctx).Infof("handleWebLinkMenu url : %s", url)
 	// 发送带有网页链接的按钮给用户
 	_, err = b.SendMessage(ctx, &bot.SendMessageParams{
 		ChatID: tgUpdate.UserChatId,
