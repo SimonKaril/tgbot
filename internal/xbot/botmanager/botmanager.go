@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"git.168tzi.com/cash/tgbot/internal/dao/db"
-
 	"git.168tzi.com/cash/tgbot/internal/xbot"
 	"github.com/go-telegram/bot"
 	"github.com/zeromicro/go-zero/core/logx"
@@ -228,6 +227,87 @@ func (m *BotManager) UpdateToken(ctx context.Context, companyID int64, oldToken,
 	m.mutex.Lock()
 	m.botMap[token] = newBot
 	m.mutex.Unlock()
+	return nil
+}
 
+// DeleteBot 根据token删除Bot，会停止Bot并从管理器中移除
+func (m *BotManager) DeleteBot(ctx context.Context, token string) error {
+	logx.WithContext(ctx).Debugf("DeleteToken token: %s", token)
+
+	m.mutex.RLock()
+	tgBot, ok := m.botMap[token]
+	m.mutex.RUnlock()
+
+	if !ok {
+		return fmt.Errorf("DeleteToken failed to get bot token(%s)", token)
+	}
+
+	// 停止Bot
+	if err := tgBot.Stop(ctx); err != nil {
+		logx.WithContext(ctx).Errorf("DeleteToken failed to stop bot: %v", err)
+		return err
+	}
+
+	// 从管理器中移除
+	m.mutex.Lock()
+	delete(m.botMap, token)
+	m.mutex.Unlock()
+
+	logx.WithContext(ctx).Infof("DeleteToken successfully removed bot with token: %s", token)
+	return nil
+}
+
+// AddBot 添加单个Bot到管理器中
+func (m *BotManager) AddBot(ctx context.Context, companyID int64, token string) error {
+	logx.WithContext(ctx).Debugf("AddBot companyID: %d, token: %s", companyID, token)
+
+	// 检查token是否已存在
+	m.mutex.RLock()
+	_, exists := m.botMap[token]
+	m.mutex.RUnlock()
+
+	if exists {
+		// 如果已存在，直接返回即可
+		logx.WithContext(ctx).Errorf("AddBot failed to add, existing bot token(%s), companyId(%d)", token, companyID)
+		return nil
+	}
+
+	// 创建新的Bot实例
+	b, err := xbot.NewBot(companyID, token, m.webhookUrl, m.botHandlerFunc, ctx)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("AddBot failed to create bot: %v", err)
+		return err
+	}
+
+	// 检查bot是否已绑定webhook，如果已绑定则删除
+	webhookInfo, err := b.GetClient().GetWebhookInfo(ctx)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("AddBot failed to get webhook info: %v", err)
+		return err
+	}
+
+	// 如果webhook URL不为空且不是我们想要的URL，则删除
+	if webhookInfo.URL != "" && webhookInfo.URL != m.webhookUrl {
+		logx.WithContext(ctx).Infof("AddBot bot has webhook bound, deleting webhook: %s", webhookInfo.URL)
+		if _, err = b.GetClient().DeleteWebhook(ctx, &bot.DeleteWebhookParams{
+			DropPendingUpdates: false,
+		}); err != nil {
+			logx.WithContext(ctx).Errorf("AddBot failed to delete existing webhook: %w", err)
+			return err
+		}
+	}
+
+	// 启动Bot
+	if err = b.Start(ctx); err != nil {
+		logx.WithContext(ctx).Errorf("AddBot failed to start bot: %v", err)
+		return err
+	}
+
+	// 将Bot添加到管理器中
+	m.mutex.Lock()
+	m.botMap[token] = b
+	m.mutex.Unlock()
+
+	logx.WithContext(ctx).Infof("AddBot successfully added bot with token: %s", token)
 	return nil
 }
