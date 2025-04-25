@@ -169,7 +169,7 @@ func sendInlineButtons(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 
 				if url != "" {
 					for _, companyDomain := range companyUrls {
-						if companyDomain == url {
+						if ("https://" + companyDomain) == url {
 							url = HashUrl(tgUpdate.UserId, companyId, tgUpdate.UserName, tgUpdate.FirstName,
 								tgUpdate.LastName, tgUpdate.LangCode, tgUpdate.InitLangCode, companyDomain)
 							break
