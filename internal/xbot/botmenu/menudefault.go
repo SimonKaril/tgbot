@@ -492,7 +492,7 @@ func HashUrl(userId, companyId int64, userName, firstName, lastName, userLang, i
 			lastName,
 			userLang},
 		len(userName))
-	companyUrl := fmt.Sprintf("https://%s/sso?id=%d&company_id=%d&user_name=%s&first_name=%s&last_name=%s&language_code=%s&hash=%s&lng=%s",
+	companyUrl := fmt.Sprintf("https://%s/sso?id=%d&company_id=%d&user_name=%s&first_name=%s&last_name=%s&language_code=%s&hash=%s&lang=%s",
 		companyDomain, userId, companyId, userName, firstName, lastName, initLang, hash, userLang)
 	return companyUrl
 }
