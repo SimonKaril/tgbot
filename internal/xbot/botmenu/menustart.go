@@ -15,7 +15,7 @@ import (
 
 // 处理菜单按钮消息
 func SendStartMenu(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct, i18nBundle *i18n.Bundle,
-	userLang string, dBOperator *db.DBOperator, companyId int64, botInfo *model.TgBotToken) error {
+	dBOperator *db.DBOperator, companyId int64, botInfo *model.TgBotToken, companyUrls []string) error {
 	// 获取公司主菜单
 	menus, err := dBOperator.TgBotMenusDao.FindByCompanyIDAndParentId(ctx, companyId, 0)
 	if err != nil {
@@ -75,6 +75,21 @@ func SendStartMenu(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct
 		}
 	}
 
+	err = sendReplyKeyboard(ctx, b, tgUpdate, i18nBundle, botInfo, rows, maxRow)
+	if err != nil {
+		return err
+	}
+
+	// 关闭的话不需要发主菜单
+	if botInfo.MainMenuSwitch == base.Switch_Off {
+		return nil
+	}
+
+	return sendInlineButtons(ctx, b, tgUpdate, i18nBundle, backMenus, menuContentMap, maxRow, companyUrls, companyId)
+}
+
+func sendReplyKeyboard(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct, i18nBundle *i18n.Bundle,
+	botInfo *model.TgBotToken, rows map[int32][]models.KeyboardButton, maxRow int32) error {
 	// 转换为Telegram需要的格式
 	buttons := make([][]models.KeyboardButton, 0)
 	for i := int32(1); i <= maxRow; i++ {
@@ -84,11 +99,11 @@ func SendStartMenu(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct
 	}
 
 	// 发送欢迎消息(兜底)
-	welcomeText := i18n.NewLocalizer(i18nBundle, userLang).MustLocalize(&i18n.LocalizeConfig{
+	welcomeText := i18n.NewLocalizer(i18nBundle, tgUpdate.LangCode).MustLocalize(&i18n.LocalizeConfig{
 		MessageID: base.WelcomeText,
 	})
 	for _, content := range botInfo.WelcomeContent {
-		if content.LangType == userLang {
+		if content.LangType == tgUpdate.LangCode {
 			if content.Text != "" {
 				welcomeText = content.Text
 			}
@@ -98,7 +113,7 @@ func SendStartMenu(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct
 
 	// 发送普通按钮
 	if len(buttons) > 0 {
-		_, err = b.SendMessage(ctx, &bot.SendMessageParams{
+		_, err := b.SendMessage(ctx, &bot.SendMessageParams{
 			ChatID: tgUpdate.UserChatId,
 			Text:   welcomeText,
 			ReplyMarkup: &models.ReplyKeyboardMarkup{
@@ -112,12 +127,12 @@ func SendStartMenu(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct
 			return err
 		}
 	}
+	return nil
+}
 
-	// 关闭的话不需要发主菜单
-	if botInfo.MainMenuSwitch == base.Switch_Off {
-		return nil
-	}
-
+// 发送内联按钮
+func sendInlineButtons(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct, i18nBundle *i18n.Bundle, backMenus []model.TgBotMenu,
+	menuContentMap map[int64]model.TgBotMenuContent, maxRow int32, companyUrls []string, companyId int64) error {
 	// 创建内联键盘按钮，根据菜单类型处理
 	inlineButtons := make([][]models.InlineKeyboardButton, 0)
 
@@ -146,17 +161,20 @@ func SendStartMenu(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct
 				// 查找对应语言的URL
 				var url string
 				for _, c := range content.Content {
-					if c.LangType == userLang {
+					if c.LangType == tgUpdate.LangCode {
 						url = c.Url
 						break
 					}
 				}
-				// 如果没有找到用户语言的URL，使用第一个
-				if url == "" && len(content.Content) > 0 {
-					url = content.Content[0].Url
-				}
 
 				if url != "" {
+					for _, companyDomain := range companyUrls {
+						if companyDomain == url {
+							url = HashUrl(tgUpdate.UserId, companyId, tgUpdate.UserName, tgUpdate.FirstName,
+								tgUpdate.LastName, tgUpdate.LangCode, tgUpdate.InitLangCode, companyDomain)
+							break
+						}
+					}
 					inlineButton = models.InlineKeyboardButton{
 						Text:   menu.Name,
 						WebApp: &models.WebAppInfo{URL: url},
@@ -195,10 +213,10 @@ func SendStartMenu(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct
 
 	// 发送内联键盘按钮
 	if len(inlineButtons) > 0 {
-		selectText := i18n.NewLocalizer(i18nBundle, userLang).MustLocalize(&i18n.LocalizeConfig{
+		selectText := i18n.NewLocalizer(i18nBundle, tgUpdate.LangCode).MustLocalize(&i18n.LocalizeConfig{
 			MessageID: base.SelectAnOption,
 		})
-		_, err = b.SendMessage(ctx, &bot.SendMessageParams{
+		_, err := b.SendMessage(ctx, &bot.SendMessageParams{
 			ChatID: tgUpdate.UserChatId,
 			Text:   selectText,
 			ReplyMarkup: &models.InlineKeyboardMarkup{
@@ -210,7 +228,6 @@ func SendStartMenu(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct
 			return err
 		}
 	}
-
 	return nil
 }
 

@@ -30,36 +30,41 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 		if update.Message != nil {
 			// 消息发送
 			tgUpdate.LangCode = update.Message.From.LanguageCode
+			tgUpdate.InitLangCode = update.Message.From.LanguageCode
 			tgUpdate.UserChatId = update.Message.Chat.ID
+			tgUpdate.FirstName = update.Message.From.FirstName
+			tgUpdate.LastName = update.Message.From.LastName
 			tgUpdate.UserName = update.Message.From.Username
 			tgUpdate.Text = update.Message.Text
 			tgUpdate.UserId = update.Message.From.ID
 		} else {
 			// 点击内联按钮
 			tgUpdate.LangCode = update.CallbackQuery.From.LanguageCode
+			tgUpdate.InitLangCode = update.CallbackQuery.From.LanguageCode
 			tgUpdate.UserChatId = update.CallbackQuery.Message.Message.Chat.ID
+			tgUpdate.FirstName = update.CallbackQuery.From.FirstName
+			tgUpdate.LastName = update.CallbackQuery.From.LastName
 			tgUpdate.UserName = update.CallbackQuery.From.Username
 			tgUpdate.Text = update.CallbackQuery.Data
 			tgUpdate.UserId = update.CallbackQuery.From.ID
 		}
+		companyUrls, _ := getCompanyDomain(ctx, bot, update, rpc, botGetter)
 		if tgUpdate.Text == "/start" {
-			handleStart(ctx, bot, tgUpdate, botGetter, i18nBundle, dBOperator)
+			handleStart(ctx, bot, tgUpdate, botGetter, i18nBundle, dBOperator, companyUrls)
 		} else {
-			handleDefault(ctx, bot, tgUpdate, rpc, botGetter, i18nBundle, dBOperator)
+			handleDefault(ctx, bot, tgUpdate, rpc, botGetter, i18nBundle, dBOperator, companyUrls)
 		}
 		return
 	}
 }
 
 // 处理/start命令
-func handleStart(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct, botGetter botmanager.BotGetter, i18nBundle *i18n.Bundle, dBOperator *db.DBOperator) {
+func handleStart(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct, botGetter botmanager.BotGetter,
+	i18nBundle *i18n.Bundle, dBOperator *db.DBOperator, companyUrls []string) {
 	logx.WithContext(ctx).Debugf("handleStart token: %s, update: %v", b.Token(), tgUpdate)
 
-	logx.WithContext(ctx).Debugf("handleStart Received message: %s", tgUpdate)
-
-	userLang := tgUpdate.LangCode
-	if userLang == "zh-hans" {
-		userLang = "zh"
+	if tgUpdate.LangCode == "zh-hans" {
+		tgUpdate.LangCode = "zh"
 	}
 
 	exitBot, _ := botGetter.GetBot(ctx, b.Token())
@@ -70,7 +75,7 @@ func handleStart(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct, 
 		return
 	}
 
-	if err = botmenu.SendStartMenu(ctx, b, tgUpdate, i18nBundle, userLang, dBOperator, exitBot.GetCompanyID(), botInfo); err != nil {
+	if err = botmenu.SendStartMenu(ctx, b, tgUpdate, i18nBundle, dBOperator, exitBot.GetCompanyID(), botInfo, companyUrls); err != nil {
 		logx.WithContext(ctx).Errorf("handleStart error sending default message: %v", err)
 	}
 
@@ -78,8 +83,8 @@ func handleStart(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct, 
 }
 
 // 处理默认消息
-func handleDefault(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct,
-	rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter, i18nBundle *i18n.Bundle, dBOperator *db.DBOperator) {
+func handleDefault(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct, rpc *rpcclient.RpcClient,
+	botGetter botmanager.BotGetter, i18nBundle *i18n.Bundle, dBOperator *db.DBOperator, companyUrls []string) {
 	logx.WithContext(ctx).Infof("handleDefault token: %s, update: %+v", b.Token(), tgUpdate)
 
 	botInfo, err := dBOperator.TgBotTokensDao.FindByToken(ctx, b.Token())
@@ -98,19 +103,19 @@ func handleDefault(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct
 	}
 	exitBot, _ := botGetter.GetBot(ctx, b.Token())
 
-	if err = botmenu.DefaultMenu(ctx, b, tgUpdate, userLang, exitBot.GetCompanyID(), dBOperator, rpc, i18nBundle); err != nil {
+	if err = botmenu.DefaultMenu(ctx, b, tgUpdate, userLang, exitBot.GetCompanyID(), dBOperator, rpc, i18nBundle, companyUrls); err != nil {
 		logx.WithContext(ctx).Errorf("HandleDefault error sending default message: %v", err)
 	}
 	return
 }
 
 func getCompanyDomain(ctx context.Context, b *bot.Bot, update *models.Update,
-	rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter) (string, error) {
+	rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter) ([]string, error) {
 
 	botInfo, ok := botGetter.GetBot(ctx, b.Token())
 	if !ok {
 		logx.WithContext(ctx).Errorf("getBusinessID error xbot token: %s", b.Token())
-		return "", errors.Errorf("userRegisterAndLogin getBusinessID error xbot token: %s", b.Token())
+		return nil, errors.Errorf("userRegisterAndLogin getBusinessID error xbot token: %s", b.Token())
 	}
 
 	companyId := botInfo.GetCompanyID()
@@ -119,7 +124,7 @@ func getCompanyDomain(ctx context.Context, b *bot.Bot, update *models.Update,
 	userInfo, err := users.NewUsersClient(rpc.UsersCli.Conn()).GetUserInfoByAccount(ctx, &users.AccountRequest{Account: account, CompanyId: companyId})
 	if err != nil {
 		logx.WithContext(ctx).Errorf("userRegisterAndLogin get user info err: %+v", err)
-		return "", err
+		return nil, err
 	}
 
 	logx.WithContext(ctx).Errorf("oneClickLogin user rpc req Account(%s), CompanyId(%d)", account, companyId)
@@ -131,12 +136,12 @@ func getCompanyDomain(ctx context.Context, b *bot.Bot, update *models.Update,
 	})
 	if err != nil {
 		logx.WithContext(ctx).Errorf("oneClickLogin error: %+v Account(%s), CompanyId(%d)", err, account, companyId)
-		return "", err
+		return nil, err
 	}
 
 	if apiResp.Token == "" {
 		logx.WithContext(ctx).Errorf("userRegisterAndLogin token is nil, Account(%s), CompanyId(%d)", account, companyId)
-		return "", errors.Errorf("userRegisterAndLogin token is nil, Account(%s), CompanyId(%d)", account, companyId)
+		return nil, errors.Errorf("userRegisterAndLogin token is nil, Account(%s), CompanyId(%d)", account, companyId)
 	}
 
 	logx.WithContext(ctx).Errorf("oneClickLogin apiResp: %+v", apiResp)
@@ -144,11 +149,11 @@ func getCompanyDomain(ctx context.Context, b *bot.Bot, update *models.Update,
 		// 没有注册,需要初始化钱包
 		err = initWallet(ctx, rpc, apiResp, companyId)
 		if err != nil {
-			return "", err
+			return nil, err
 		}
 	} else if userInfo.BaseResp.Code != svcErr.Success {
 		logx.WithContext(ctx).Errorf("userRegisterAndLogin get user info err: %s", account)
-		return "", errors.Errorf("userRegisterAndLogin get user info err: %s", account)
+		return nil, errors.Errorf("userRegisterAndLogin get user info err: %s", account)
 	}
 
 	// 获取公司域名
@@ -158,18 +163,18 @@ func getCompanyDomain(ctx context.Context, b *bot.Bot, update *models.Update,
 	})
 	if err != nil {
 		logx.WithContext(ctx).Errorf("ListSysLinkSettings error: %v, CompanyId(%d)", err, companyId)
-		return "", err
+		return nil, err
 	}
 
-	companyUrl := ""
+	companyUrls := make([]string, 0)
+
 	for _, setting := range sysApiResp.SysLinkSettings {
 		// 会员 && h5启用
 		if setting.LoginType == int32(users.UserType_UserTypeMember) && setting.IsWebChange == int32(system.SwitchStatus_ON) {
-			companyUrl = setting.Url
-			break
+			companyUrls = append(companyUrls, setting.Url)
 		}
 	}
-	return companyUrl, nil
+	return companyUrls, nil
 }
 
 func initWallet(ctx context.Context, rpc *rpcclient.RpcClient, apiResp *users.RegisterLoginResponse, companyId int64) error {
