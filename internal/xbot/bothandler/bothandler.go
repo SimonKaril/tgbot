@@ -28,8 +28,12 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 		}
 		tgUpdate := &base.TgUpdateStruct{}
 		if update.Message != nil {
+			userLang := update.Message.From.LanguageCode
+			if userLang == "zh-hans" {
+				userLang = "zh"
+			}
 			// 消息发送
-			tgUpdate.LangCode = update.Message.From.LanguageCode
+			tgUpdate.LangCode = userLang
 			tgUpdate.InitLangCode = update.Message.From.LanguageCode
 			tgUpdate.UserChatId = update.Message.Chat.ID
 			tgUpdate.FirstName = update.Message.From.FirstName
@@ -38,8 +42,12 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 			tgUpdate.Text = update.Message.Text
 			tgUpdate.UserId = update.Message.From.ID
 		} else {
+			userLang := update.CallbackQuery.From.LanguageCode
+			if userLang == "zh-hans" {
+				userLang = "zh"
+			}
 			// 点击内联按钮
-			tgUpdate.LangCode = update.CallbackQuery.From.LanguageCode
+			tgUpdate.LangCode = userLang
 			tgUpdate.InitLangCode = update.CallbackQuery.From.LanguageCode
 			tgUpdate.UserChatId = update.CallbackQuery.Message.Message.Chat.ID
 			tgUpdate.FirstName = update.CallbackQuery.From.FirstName
@@ -62,10 +70,6 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 func handleStart(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, botGetter botmanager.BotGetter,
 	i18nBundle *i18n.Bundle, dBOperator *db.DBOperator, companyUrls []string) {
 	logx.WithContext(ctx).Debugf("handleStart token: %s, update: %v", b.Token(), tgUpdate)
-
-	if tgUpdate.LangCode == "zh-hans" {
-		tgUpdate.LangCode = "zh"
-	}
 
 	exitBot, _ := botGetter.GetBot(ctx, b.Token())
 
@@ -94,9 +98,6 @@ func handleDefault(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 	}
 
 	userLang := tgUpdate.LangCode
-	if userLang == "zh-hans" {
-		userLang = "zh"
-	}
 	// 不是三个默认的其中一个给予默认值
 	if userLang != "zh" && userLang != "en" && userLang != "vi" {
 		userLang = botInfo.DefLang
