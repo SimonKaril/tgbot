@@ -3,6 +3,8 @@ package botmenu
 import (
 	"bytes"
 	"context"
+	"fmt"
+	"git.168tzi.com/cash/common/constant"
 	"regexp"
 	"strconv"
 	"strings"
@@ -25,42 +27,9 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
-// 动态查找消息文本对应的 i18n key
-func GetI18nKeyFromTextDynamic(ctx context.Context, text string, i18nBundle *i18n.Bundle) string {
-	// todo 需优化
-	possibleKeys := []string{
-		base.StartMenuButtonOpenGame,
-		base.WelcomeText,
-	}
-
-	// 获取所有支持的语言
-	languages := []string{"zh", "en", "vi"}
-
-	// 遍历所有可能的 key 和语言
-	for _, key := range possibleKeys {
-		for _, lang := range languages {
-			// 获取当前 key 和语言对应的本地化文本
-			localizer := i18n.NewLocalizer(i18nBundle, lang)
-			localizedText, err := localizer.Localize(&i18n.LocalizeConfig{
-				MessageID: key,
-			})
-			if err != nil {
-				logx.WithContext(ctx).Errorf("GetI18nKeyFromTextDynamic failed to localize text for key %s and language %s: %v", key, lang, err)
-				continue
-			}
-
-			if localizedText == text {
-				return key
-			}
-		}
-	}
-
-	return ""
-}
-
 // DefaultMenu 处理用户发送的消息，实现菜单功能
-func DefaultMenu(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct, userLang string,
-	companyId int64, dBOperator *db.DBOperator, rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle) error {
+func DefaultMenu(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct, userLang string, companyId int64,
+	dBOperator *db.DBOperator, rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle, companyUrls []string) error {
 
 	// 获取用户输入的文本
 	userText := tgUpdate.Text
@@ -108,7 +77,7 @@ func DefaultMenu(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct, 
 		return handleSubMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, i18nBundle)
 	case base.MenuTypeWebLink:
 		// 网页链接类型，发送带有网页链接的按钮
-		return handleWebLinkMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, i18nBundle)
+		return handleWebLinkMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, i18nBundle, companyUrls, companyId)
 	default:
 		return nil
 	}
@@ -450,7 +419,8 @@ func handleSubMenu(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct
 }
 
 // 处理网页链接类型菜单
-func handleWebLinkMenu(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct, userLang string, dBOperator *db.DBOperator, menu *model.TgBotMenu, i18nBundle *i18n.Bundle) error {
+func handleWebLinkMenu(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateStruct, userLang string,
+	dBOperator *db.DBOperator, menu *model.TgBotMenu, i18nBundle *i18n.Bundle, companyUrls []string, companyId int64) error {
 	// 从数据库获取该菜单ID对应的内容记录
 	menuContent, err := dBOperator.TgBotMenuContentsDao.FindByMenuID(ctx, menu.ID)
 	if err != nil {
@@ -488,6 +458,13 @@ func handleWebLinkMenu(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateSt
 	clickButtonBelow := i18n.NewLocalizer(i18nBundle, userLang).MustLocalize(&i18n.LocalizeConfig{
 		MessageID: base.ClickButtonBelow,
 	})
+	for _, companyDomain := range companyUrls {
+		if companyDomain == url {
+			url = HashUrl(tgUpdate.UserId, companyId, tgUpdate.UserName, tgUpdate.FirstName,
+				tgUpdate.LastName, tgUpdate.LangCode, tgUpdate.InitLangCode, companyDomain)
+			break
+		}
+	}
 	// 发送带有网页链接的按钮给用户
 	_, err = b.SendMessage(ctx, &bot.SendMessageParams{
 		ChatID: tgUpdate.UserChatId,
@@ -504,4 +481,17 @@ func handleWebLinkMenu(ctx context.Context, b *bot.Bot, tgUpdate base.TgUpdateSt
 	}
 
 	return nil
+}
+
+func HashUrl(userId, companyId int64, userName, firstName, lastName, userLang, initLang, companyDomain string) string {
+	hash := constant.HashWithSalt([]int64{userId,
+		companyId},
+		[]string{userName,
+			firstName,
+			lastName,
+			userLang},
+		len(userName))
+	companyUrl := fmt.Sprintf("https://%s/sso?id=%d&company_id=%d&user_name=%s&first_name=%s&last_name=%s&language_code=%s&hash=%s&lang=%s",
+		companyDomain, userId, companyId, userName, firstName, lastName, initLang, hash, userLang)
+	return companyUrl
 }
