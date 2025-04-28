@@ -56,7 +56,7 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 			tgUpdate.Text = update.CallbackQuery.Data
 			tgUpdate.UserId = update.CallbackQuery.From.ID
 		}
-		companyUrls, _ := getCompanyDomain(ctx, bot, update, rpc, botGetter)
+		companyUrls, _ := getCompanyDomain(ctx, bot, tgUpdate, rpc, botGetter)
 		if tgUpdate.Text == "/start" {
 			handleStart(ctx, bot, tgUpdate, botGetter, i18nBundle, dBOperator, companyUrls)
 		} else {
@@ -110,25 +110,24 @@ func handleDefault(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 	return
 }
 
-func getCompanyDomain(ctx context.Context, b *bot.Bot, update *models.Update,
+func getCompanyDomain(ctx context.Context, b *bot.Bot, update *base.TgUpdateStruct,
 	rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter) ([]string, error) {
 
 	botInfo, ok := botGetter.GetBot(ctx, b.Token())
 	if !ok {
-		logx.WithContext(ctx).Errorf("getBusinessID error xbot token: %s", b.Token())
-		return nil, errors.Errorf("userRegisterAndLogin getBusinessID error xbot token: %s", b.Token())
+		logx.WithContext(ctx).Errorf("getCompanyDomain GetBot error xbot token: %s", b.Token())
+		return nil, errors.Errorf("getCompanyDomain GetBot error xbot token: %s", b.Token())
 	}
 
 	companyId := botInfo.GetCompanyID()
-	account := "tg" + strconv.FormatInt(update.Message.Chat.ID, 10)
+	account := "tg" + strconv.FormatInt(update.UserChatId, 10)
 	// 获取用户信息
 	userInfo, err := users.NewUsersClient(rpc.UsersCli.Conn()).GetUserInfoByAccount(ctx, &users.AccountRequest{Account: account, CompanyId: companyId})
 	if err != nil {
-		logx.WithContext(ctx).Errorf("userRegisterAndLogin get user info err: %+v", err)
+		logx.WithContext(ctx).Errorf("getCompanyDomain userRegisterAndLogin get user info err: %+v", err)
 		return nil, err
 	}
 
-	logx.WithContext(ctx).Errorf("oneClickLogin user rpc req Account(%s), CompanyId(%d)", account, companyId)
 	apiResp, err := users.NewUsersClient(rpc.UsersCli.Conn()).OneClickLogin(ctx, &users.OneClickLoginRequest{
 		Account:   account,
 		CompanyId: companyId,
@@ -136,16 +135,15 @@ func getCompanyDomain(ctx context.Context, b *bot.Bot, update *models.Update,
 		IsClient:  true,
 	})
 	if err != nil {
-		logx.WithContext(ctx).Errorf("oneClickLogin error: %+v Account(%s), CompanyId(%d)", err, account, companyId)
+		logx.WithContext(ctx).Errorf("getCompanyDomain oneClickLogin error: %+v Account(%s), CompanyId(%d)", err, account, companyId)
 		return nil, err
 	}
 
 	if apiResp.Token == "" {
-		logx.WithContext(ctx).Errorf("userRegisterAndLogin token is nil, Account(%s), CompanyId(%d)", account, companyId)
-		return nil, errors.Errorf("userRegisterAndLogin token is nil, Account(%s), CompanyId(%d)", account, companyId)
+		logx.WithContext(ctx).Errorf("getCompanyDomain oneClickLogin token is nil, Account(%s), CompanyId(%d)", account, companyId)
+		return nil, errors.Errorf("getCompanyDomain oneClickLogin token is nil, Account(%s), CompanyId(%d)", account, companyId)
 	}
 
-	logx.WithContext(ctx).Errorf("oneClickLogin apiResp: %+v", apiResp)
 	if userInfo.BaseResp.Code == svcErr.SvcErrorNoRecord {
 		// 没有注册,需要初始化钱包
 		err = initWallet(ctx, rpc, apiResp, companyId)
@@ -153,8 +151,8 @@ func getCompanyDomain(ctx context.Context, b *bot.Bot, update *models.Update,
 			return nil, err
 		}
 	} else if userInfo.BaseResp.Code != svcErr.Success {
-		logx.WithContext(ctx).Errorf("userRegisterAndLogin get user info err: %s", account)
-		return nil, errors.Errorf("userRegisterAndLogin get user info err: %s", account)
+		logx.WithContext(ctx).Errorf("getCompanyDomain userRegisterAndLogin get user info err: %s", account)
+		return nil, errors.Errorf("getCompanyDomain userRegisterAndLogin get user info err: %s", account)
 	}
 
 	// 获取公司域名
@@ -187,14 +185,14 @@ func initWallet(ctx context.Context, rpc *rpcclient.RpcClient, apiResp *users.Re
 		}
 		resp, err := users.NewUsersClient(rpc.UsersCli.Conn()).DeleteUser(ctx, &users.DeleteUserRequest{Ids: []int64{apiResp.User.Id, apiResp.UnActiveAgentId}})
 		if err != nil || resp.BaseResp.Code != svcErr.Success {
-			logx.WithContext(ctx).Errorf("userRegisterAndLogin DeleteUser users rpc err(%+v), resp(%+v)", err, resp)
+			logx.WithContext(ctx).Errorf("initWallet DeleteUser users rpc err(%+v), resp(%+v)", err, resp)
 		}
 		return
 	}()
 	// 创建用户钱包
 	err := batchCreateUserWallet(ctx, rpc, companyId, apiResp.User.Id)
 	if err != nil {
-		logx.WithContext(ctx).Errorf("userRegisterAndLogin batchCreateUserWallet err(%+v), companyId(%d), userId(%d)", err, companyId, apiResp.User.Id)
+		logx.WithContext(ctx).Errorf("initWallet batchCreateUserWallet err(%+v), companyId(%d), userId(%d)", err, companyId, apiResp.User.Id)
 		return err
 	}
 
