@@ -74,7 +74,7 @@ func DefaultMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct,
 		return handleInformationMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, rpc, i18nBundle)
 	case base.MenuTypeSubMenu:
 		// 子菜单类型，获取并发送子菜单
-		return handleSubMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, i18nBundle)
+		return handleSubMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, i18nBundle, companyUrls, companyId)
 	case base.MenuTypeWebLink:
 		// 网页链接类型，发送带有网页链接的按钮
 		return handleWebLinkMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, i18nBundle, companyUrls, companyId)
@@ -232,6 +232,7 @@ func createTemplateFunctions(ctx context.Context, companyID int64, account strin
 					logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetUserID getUserInfoByAccount error: %+v", err)
 					return 0
 				}
+				logx.WithContext(ctx).Infof("createTemplateFunctions FunctionKeyGetUserID getUserInfoByAccount userResp: %+v", userResp)
 				return userResp.User.Id
 			}
 		case base.FunctionKeyGetUserAccount:
@@ -289,7 +290,8 @@ func createTemplateFunctions(ctx context.Context, companyID int64, account strin
 
 // 处理子菜单类型
 // 这类菜单会展示下一级菜单的所有选项供用户选择
-func handleSubMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string, dBOperator *db.DBOperator, menu *model.TgBotMenu, i18nBundle *i18n.Bundle) error {
+func handleSubMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string, dBOperator *db.DBOperator,
+	menu *model.TgBotMenu, i18nBundle *i18n.Bundle, companyUrls []string, companyId int64) error {
 	// 获取子菜单
 	// 根据公司ID和当前菜单ID获取所有子菜单
 	subMenus, err := dBOperator.TgBotMenusDao.FindByCompanyIDAndParentId(ctx, menu.CompanyID, menu.ID)
@@ -376,7 +378,14 @@ func handleSubMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 						break
 					}
 				}
-
+				for _, companyDomain := range companyUrls {
+					if ("https://" + companyDomain) == url {
+						url = HashUrl(tgUpdate.UserId, companyId, tgUpdate.UserName, tgUpdate.FirstName,
+							tgUpdate.LastName, tgUpdate.LangCode, tgUpdate.InitLangCode, companyDomain)
+						break
+					}
+				}
+				logx.WithContext(ctx).Infof("handleSubMenu url(%s) companyUrls(%+v)", url, companyUrls)
 				inlineButton = models.InlineKeyboardButton{
 					Text:   backMenu.Name,
 					WebApp: &models.WebAppInfo{URL: url},
@@ -465,7 +474,7 @@ func handleWebLinkMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 			break
 		}
 	}
-	logx.WithContext(ctx).Infof("handleWebLinkMenu url : %s", url)
+	logx.WithContext(ctx).Infof("handleWebLinkMenu url(%s) companyUrls(%+v)", url, companyUrls)
 	// 发送带有网页链接的按钮给用户
 	_, err = b.SendMessage(ctx, &bot.SendMessageParams{
 		ChatID: tgUpdate.UserChatId,
