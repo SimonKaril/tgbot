@@ -123,7 +123,7 @@ func getCompanyDomain(ctx context.Context, b *bot.Bot, update *base.TgUpdateStru
 	account := "tg" + strconv.FormatInt(update.UserChatId, 10)
 	// 获取用户信息
 	userInfo, err := users.NewUsersClient(rpc.UsersCli.Conn()).GetUserInfoByAccount(ctx, &users.AccountRequest{Account: account, CompanyId: companyId})
-	if err != nil {
+	if err != nil && userInfo != nil && userInfo.BaseResp.Code != svcErr.SvcErrorNoRecord {
 		logx.WithContext(ctx).Errorf("getCompanyDomain userRegisterAndLogin get user info err: %+v", err)
 		return nil, err
 	}
@@ -220,10 +220,10 @@ func batchCreateUserWallet(ctx context.Context, rpc *rpcclient.RpcClient, compan
 		})
 	}
 
-	walletResp, err := finance.NewFinanceClient(rpc.FinanceCli.Conn()).BatchCreateWallet(ctx, &finance.BatchCreateWalletRequest{UserId: userId, CreateWallet: createWalletList})
+	walletResp, err := finance.NewFinanceClient(rpc.FinanceCli.Conn()).BatchCreateWallet(ctx, &finance.BatchCreateWalletRequest{CompanyId: companyId, UserId: userId, CreateWallet: createWalletList})
 	if err != nil || walletResp.BaseResp.Code != svcErr.Success {
-		logx.WithContext(ctx).Errorf("batchCreateUserWallet BatchCreateWallet cashFlow rpc err(%+v), resp(%+v)", err, walletResp)
-		return errors.Errorf("batchCreateUserWallet BatchCreateWallet cashFlow rpc err(%+v), resp(%+v)", err, walletResp)
+		logx.WithContext(ctx).Errorf("batchCreateUserWallet BatchCreateWallet NewFinanceClient rpc err(%+v), resp(%+v)", err, walletResp)
+		return errors.Errorf("batchCreateUserWallet BatchCreateWallet NewFinanceClient rpc err(%+v), resp(%+v)", err, walletResp)
 	}
 
 	return nil
