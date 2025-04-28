@@ -43,13 +43,13 @@ func (l *AddOrUpdateMenuLogic) AddOrUpdateMenu(in *tgbot.AddOrUpdateMenuRequest)
 	botInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyID(l.ctx, in.CompanyId)
 	// 判断是否不存在该bot
 	if err != nil || botInfo == nil {
-		logx.WithContext(l.ctx).Errorf("AddOrUpdateMenu failed to find xbot companyId(%d) err(%+v)", in.CompanyId, err)
+		l.Logger.Errorf("AddOrUpdateMenu failed to find xbot companyId(%d) err(%+v)", in.CompanyId, err)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
 	// 获取最后一个的排序
 	menus, err := l.svcCtx.DBOperator.TgBotMenusDao.FindByCompanyID(l.ctx, in.CompanyId)
 	if err != nil {
-		logx.WithContext(l.ctx).Errorf("AddOrUpdateMenu TgBotMenusDao.FindByCompanyID err companyId(%d) err(%+v)", in.CompanyId, err)
+		l.Logger.Errorf("AddOrUpdateMenu TgBotMenusDao.FindByCompanyID err companyId(%d) err(%+v)", in.CompanyId, err)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
 	if in.MenuId <= 0 {
@@ -62,25 +62,47 @@ func (l *AddOrUpdateMenuLogic) AddOrUpdateMenu(in *tgbot.AddOrUpdateMenuRequest)
 }
 
 func (l *AddOrUpdateMenuLogic) addMenu(in *tgbot.AddOrUpdateMenuRequest, menus *[]model.TgBotMenu, botInfo *model.TgBotToken) (*tgbot.BaseResponse, error) {
+	sortOrder := int32(1)
+	sortBy := int32(1)
 	if in.ParentId > 0 {
 		parentMenu, err := l.svcCtx.DBOperator.TgBotMenusDao.FindOne(l.ctx, in.ParentId)
 		if err != nil {
-			logx.WithContext(l.ctx).Errorf("AddOrUpdateMenu TgBotMenusDao.FindOne err in(%+v), err(%+v)", in, err)
+			l.Logger.Errorf("AddOrUpdateMenu TgBotMenusDao.FindOne err in(%+v), err(%+v)", in, err)
 			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 		}
 		// 父级菜单跟当前菜单不能都是子菜单类型
 		if parentMenu.Type == base.MenuTypeSubMenu && in.Type == base.MenuTypeSubMenu {
-			logx.WithContext(l.ctx).Errorf("AddOrUpdateMenu parentMenu.Type is base.MenuTypeSubMenu in(%+v)", in)
+			l.Logger.Errorf("AddOrUpdateMenu parentMenu.Type is base.MenuTypeSubMenu in(%+v)", in)
 			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
 		}
 		// 父级菜单跟当前菜单不能是非子菜单类型
 		if parentMenu.Type != base.MenuTypeSubMenu {
-			logx.WithContext(l.ctx).Errorf("AddOrUpdateMenu parentMenu.Type is base.MenuTypeInformation in(%+v)", in)
+			l.Logger.Errorf("AddOrUpdateMenu parentMenu.Type is base.MenuTypeInformation in(%+v)", in)
 			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
 		}
+		filteredMenus := make([]model.TgBotMenu, 0)
+		for _, menu := range *menus {
+			if menu.ParentID == in.ParentId {
+				// 父级菜单跟当前菜单不能都是子菜单类型
+				if menu.Type == base.MenuTypeSubMenu && in.Type == base.MenuTypeSubMenu {
+					l.Logger.Errorf("AddOrUpdateMenu parentMenu.Type is base.MenuTypeSubMenu in(%+v)", in)
+					return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
+				}
+			}
+			if menu.ParentID != 0 {
+				filteredMenus = append(filteredMenus, menu)
+			}
+		}
+		*menus = filteredMenus
+	} else {
+		filteredMenus := make([]model.TgBotMenu, 0)
+		for _, menu := range *menus {
+			if menu.ParentID == 0 {
+				filteredMenus = append(filteredMenus, menu)
+			}
+		}
+		*menus = filteredMenus
 	}
-	sortOrder := int32(1)
-	sortBy := int32(1)
 	if len(*menus) > 0 {
 		sortOrder = (*menus)[len(*menus)-1].SortOrder + 1
 		sortBy = (*menus)[len(*menus)-1].SortBy + 1
@@ -101,7 +123,7 @@ func (l *AddOrUpdateMenuLogic) addMenu(in *tgbot.AddOrUpdateMenuRequest, menus *
 	// 创建菜单记录并直接获取ID
 	menuID, err := l.svcCtx.DBOperator.TgBotMenusDao.Create(l.ctx, menu)
 	if err != nil {
-		logx.WithContext(l.ctx).Errorf("AddOrUpdateMenu TgBotMenusDao.Create err in(%+v), err(%+v)", in, err)
+		l.Logger.Errorf("AddOrUpdateMenu TgBotMenusDao.Create err in(%+v), err(%+v)", in, err)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
 	// 设置内容
@@ -119,10 +141,7 @@ func (l *AddOrUpdateMenuLogic) addMenu(in *tgbot.AddOrUpdateMenuRequest, menus *
 		Content:     content,
 		ContentType: in.Type,
 	})
-	return &tgbot.BaseResponse{
-		Code:    svcErr.Success,
-		Message: svcErr.SuccessTxt,
-	}, nil
+	return packageBaseResponse(svcErr.Success, svcErr.SuccessTxt), nil
 }
 
 func (l *AddOrUpdateMenuLogic) updateMenu(in *tgbot.AddOrUpdateMenuRequest) (*tgbot.BaseResponse, error) {
@@ -136,12 +155,11 @@ func (l *AddOrUpdateMenuLogic) updateMenu(in *tgbot.AddOrUpdateMenuRequest) (*tg
 
 	err := l.svcCtx.DBOperator.TgBotMenusDao.Update(l.ctx, menu)
 	if err != nil {
-		logx.WithContext(l.ctx).Errorf("AddOrUpdateMenu TgBotMenusDao.Create err in(%+v), err(%+v)", in, err)
+		l.Logger.Errorf("AddOrUpdateMenu TgBotMenusDao.Create err in(%+v), err(%+v)", in, err)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
 	// 设置内容
 	content := make([]model.ContentDetail, 0)
-	//content := datatypes.JSONSlice[model.ContentDetail]{}
 	for _, contentDetail := range in.Content {
 		content = append(content, model.ContentDetail{
 			LangType: contentDetail.LangType,
@@ -171,15 +189,9 @@ func (l *AddOrUpdateMenuLogic) updateMenu(in *tgbot.AddOrUpdateMenuRequest) (*tg
 		err = l.svcCtx.DBOperator.TgBotMenusDao.UpdateSortOrderAndEnabledAndSortByByID(l.ctx, sonMenus)
 		if err != nil {
 			l.Logger.Errorf("UpdateByMenuID UpdateSortOrderAndEnabledAndSortByByID err in(%+v), err(%+v)", in, err)
-			return &tgbot.BaseResponse{
-				Code:    svcErr.SvcErrorMysql,
-				Message: svcErr.ErrorMysqlTxt,
-			}, nil
+			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 		}
 	}
 
-	return &tgbot.BaseResponse{
-		Code:    svcErr.Success,
-		Message: svcErr.SuccessTxt,
-	}, nil
+	return packageBaseResponse(svcErr.Success, svcErr.SuccessTxt), nil
 }

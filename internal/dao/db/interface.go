@@ -57,6 +57,7 @@ type TgBotMenuContentsDao interface {
 	FindByMenuID(ctx context.Context, menuId int64) (*model.TgBotMenuContent, error)
 	UpdateByMenuID(ctx context.Context, menu model.TgBotMenuContent) error
 	DeleteByMenuID(ctx context.Context, menuId int64) error
+	DeleteByParentID(ctx context.Context, parentId int64) error
 }
 
 // 功能信息表
