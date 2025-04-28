@@ -33,12 +33,12 @@ func (l *UpdateBotStatusLogic) UpdateBotStatus(in *tgbot.UpdateBotStatusRequest)
 
 	tokenInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyID(l.ctx, in.CompanyId)
 	if err != nil || tokenInfo == nil {
-		logx.WithContext(l.ctx).Errorf("UpdateBotStatus failed to find xbot companyId(%d) err(%+v)", in.CompanyId, err)
+		l.Logger.Errorf("UpdateBotStatus failed to find xbot companyId(%d) err(%+v)", in.CompanyId, err)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
 
 	if err = l.svcCtx.DBOperator.TgBotTokensDao.UpdateStatus(l.ctx, tokenInfo.ID, int(in.Status)); err != nil {
-		logx.WithContext(l.ctx).Errorf("UpdateBotStatus failed to update xbot companyId(%d) status(%d) err(%+v)", in.CompanyId, in.Status, err)
+		l.Logger.Errorf("UpdateBotStatus failed to update xbot companyId(%d) status(%d) err(%+v)", in.CompanyId, in.Status, err)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
 
@@ -46,14 +46,14 @@ func (l *UpdateBotStatusLogic) UpdateBotStatus(in *tgbot.UpdateBotStatusRequest)
 	if in.Status == base.Switch_Off {
 		err = l.svcCtx.BotManager.DeleteBot(l.ctx, tokenInfo.BotToken)
 		if err != nil {
-			logx.WithContext(l.ctx).Errorf("UpdateBotStatus failed to delete xbot companyId(%d) token(%s) err(%+v)", in.CompanyId, tokenInfo.BotToken, err)
+			l.Logger.Errorf("UpdateBotStatus failed to delete xbot companyId(%d) token(%s) err(%+v)", in.CompanyId, tokenInfo.BotToken, err)
 			return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
 		}
 	} else {
 		// 启动bot
 		err = l.svcCtx.BotManager.AddBot(l.ctx, in.CompanyId, tokenInfo.BotToken)
 		if err != nil {
-			logx.WithContext(l.ctx).Errorf("UpdateBotStatus failed to add xbot companyId(%d) token(%s) err(%+v)", in.CompanyId, tokenInfo.BotToken, err)
+			l.Logger.Errorf("UpdateBotStatus failed to add xbot companyId(%d) token(%s) err(%+v)", in.CompanyId, tokenInfo.BotToken, err)
 			return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
 		}
 	}

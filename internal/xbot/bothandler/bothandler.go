@@ -127,6 +127,7 @@ func getCompanyDomain(ctx context.Context, b *bot.Bot, update *base.TgUpdateStru
 		logx.WithContext(ctx).Errorf("getCompanyDomain userRegisterAndLogin get user info err: %+v", err)
 		return nil, err
 	}
+	logx.WithContext(ctx).Errorf("getCompanyDomain userInfo(%+v)", userInfo)
 
 	apiResp, err := users.NewUsersClient(rpc.UsersCli.Conn()).OneClickLogin(ctx, &users.OneClickLoginRequest{
 		Account:   account,
@@ -138,6 +139,7 @@ func getCompanyDomain(ctx context.Context, b *bot.Bot, update *base.TgUpdateStru
 		logx.WithContext(ctx).Errorf("getCompanyDomain oneClickLogin error: %+v Account(%s), CompanyId(%d)", err, account, companyId)
 		return nil, err
 	}
+	logx.WithContext(ctx).Errorf("getCompanyDomain apiResp(%+v)", apiResp)
 
 	if apiResp.Token == "" {
 		logx.WithContext(ctx).Errorf("getCompanyDomain oneClickLogin token is nil, Account(%s), CompanyId(%d)", account, companyId)
@@ -161,10 +163,11 @@ func getCompanyDomain(ctx context.Context, b *bot.Bot, update *base.TgUpdateStru
 		LoginType: int32(users.UserType_UserTypeMember),
 	})
 	if err != nil {
-		logx.WithContext(ctx).Errorf("ListSysLinkSettings error: %v, CompanyId(%d)", err, companyId)
+		logx.WithContext(ctx).Errorf("getCompanyDomain ListSysLinkSettings error: %v, CompanyId(%d)", err, companyId)
 		return nil, err
 	}
 
+	logx.WithContext(ctx).Errorf("getCompanyDomain sysApiResp(%+v)", sysApiResp)
 	companyUrls := make([]string, 0)
 
 	for _, setting := range sysApiResp.SysLinkSettings {

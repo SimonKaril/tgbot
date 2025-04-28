@@ -31,32 +31,23 @@ func (l *BotCallbackLogic) BotCallback(in *tgbot.BotCallbackRequest) (*tgbot.Bas
 	// 解析请求体为 Update 对象
 	var update models.Update
 	if err := json.Unmarshal([]byte(in.Body), &update); err != nil {
-		logx.WithContext(l.ctx).Errorf("BotCallback failed to parse request body : %+v", in.Body)
-		return &tgbot.BaseResponse{
-			Code:    svcErr.SvcErrorParam,
-			Message: svcErr.ErrorParamTxt,
-		}, err
+		l.Logger.Errorf("BotCallback failed to parse request body : %+v", in.Body)
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
 	}
 
 	messageJSON, err := json.Marshal(update)
 	if err != nil {
-		logx.WithContext(l.ctx).Errorf("BotCallback error marshalling message to JSON: %v", err)
+		l.Logger.Errorf("BotCallback error marshalling message to JSON: %v", err)
 	} else {
-		logx.WithContext(l.ctx).Infof("BotCallback received webhook update: %s", messageJSON)
+		l.Logger.Infof("BotCallback received webhook update: %s", messageJSON)
 	}
 
 	if bot, ok := l.svcCtx.BotManager.GetBot(l.ctx, in.Token); ok {
 		// 必须使用新的上下文，旧的上下文会被取消
 		go bot.GetClient().ProcessUpdate(context.Background(), &update)
-		return &tgbot.BaseResponse{
-			Code:    svcErr.Success,
-			Message: svcErr.SuccessTxt,
-		}, err
+		return packageBaseResponse(svcErr.Success, svcErr.SuccessTxt), nil
 	}
-	logx.WithContext(l.ctx).Infof("BotCallback bot not found: %s", in.Token)
+	l.Logger.Infof("BotCallback bot not found: %s", in.Token)
 
-	return &tgbot.BaseResponse{
-		Code:    svcErr.SvcErrorParam,
-		Message: svcErr.ErrorParamTxt,
-	}, err
+	return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
 }

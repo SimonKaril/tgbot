@@ -54,3 +54,7 @@ func (p *tgBotMenuContentsDaoOpr) UpdateByMenuID(ctx context.Context, menu model
 func (p *tgBotMenuContentsDaoOpr) DeleteByMenuID(ctx context.Context, menuId int64) error {
 	return p.GetSessionContext(ctx).Where("menu_id = ?", menuId).Delete(&model.TgBotMenuContent{}).Error
 }
+
+func (p *tgBotMenuContentsDaoOpr) DeleteByParentID(ctx context.Context, parentId int64) error {
+	return p.GetSessionContext(ctx).Where("parent_id = ?", parentId).Delete(&model.TgBotMenuContent{}).Error
+}
