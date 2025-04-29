@@ -11,6 +11,10 @@ type Config struct {
 
 	DB gorm.MysqlConfig
 
+	Kafka struct {
+		Address []string
+	}
+
 	Webhook struct {
 		Url string
 	}

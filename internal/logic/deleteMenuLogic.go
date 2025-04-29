@@ -2,6 +2,11 @@ package logic
 
 import (
 	"context"
+	"encoding/json"
+	"git.168tzi.com/cash/common/mq/mqLogic"
+	"git.168tzi.com/cash/common/mq/mqMsg"
+	"git.168tzi.com/cash/common/protocol/opsLog"
+	"git.168tzi.com/cash/tgbot/internal/dao/model"
 
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/tgbot/internal/base"
@@ -66,5 +71,34 @@ func (l *DeleteMenuLogic) DeleteMenu(in *tgbot.DeleteMenuRequest) (*tgbot.BaseRe
 		return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
 	}
 
+	go l.recordOperationLog(info, in.CompanyId)
+
 	return packageBaseResponse(svcErr.Success, svcErr.SuccessTxt), nil
+}
+
+func (l *DeleteMenuLogic) recordOperationLog(original *model.TgBotMenu, targetUserId int64) {
+	originalJson, _ := json.Marshal(original)
+
+	// 获取前后差异, 根据日志重要性, 选择是否处理error
+	ori, udt, _ := FetchModelDiff(original, nil)
+
+	// 记录操作日志
+	params := &mqLogic.LogInfoParams{
+		Ctx:               l.ctx,
+		Bk:                l.svcCtx.Kafka,
+		FirstModule:       int32(opsLog.FirstModule_OPERATION),
+		SecondModule:      "飞机营销设置",
+		ActionType:        int32(opsLog.ActionType_UPDATE),
+		ActionContent:     "删除菜单",
+		OriginJson:        ori,
+		UpdatedJson:       udt,
+		CrrRpcApi:         "tgbot.DeleteMenu",
+		DownStreamRpcApis: nil,
+		OpsLogInfoExtra:   mqMsg.OpsLogInfoExtra{CompleteOriginal: originalJson, CompleteUpdated: nil},
+	}
+
+	err := mqLogic.NewLogInfo(params).RecordOperationLog(targetUserId)
+	if err != nil {
+		l.Logger.Errorf("DeleteMenuLogic.DeleteMenu.RecordOperationLog err(%+v)", err)
+	}
 }

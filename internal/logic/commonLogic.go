@@ -2,6 +2,8 @@ package logic
 
 import (
 	"fmt"
+	"git.168tzi.com/cash/common/utils"
+	"git.168tzi.com/cash/tgbot/internal/base"
 	"sort"
 
 	"git.168tzi.com/cash/tgbot/types/tgbot"
@@ -69,4 +71,15 @@ func CheckMenuLocationsSequence(menuLocations []*tgbot.MenuLocation) error {
 	}
 
 	return nil
+}
+
+func FetchModelDiff(original, updated interface{}) ([]byte, []byte, error) {
+	o, u, err := utils.CalculateMapDifferences(original, updated, utils.DifferenceConfig{
+		FieldNamesMapping:  base.NaturalKey,
+		FieldValuesMapping: base.NaturalValue,
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	return o, u, nil
 }
