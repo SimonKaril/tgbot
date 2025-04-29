@@ -56,3 +56,7 @@ Log:
 
 Webhook:
   Url: "https://stg-api.tzi789.com/tgbot/v1/bot_callback"
+
+Kafka:
+  Address:
+    - "kafka:9092"
