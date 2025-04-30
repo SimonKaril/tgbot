@@ -65,13 +65,13 @@ func (m *BotManager) LoadBot(ctx context.Context) error {
 
 		for _, botToken := range botTokens {
 
-			b, err := xbot.NewBot(botToken.CompanyID, botToken.BotToken, m.webhookUrl, m.botHandlerFunc, ctx)
-			if err != nil {
+			b, newErr := xbot.NewBot(botToken.CompanyID, botToken.BotToken, m.webhookUrl, m.botHandlerFunc, ctx)
+			if newErr != nil {
 				logx.WithContext(ctx).Errorf("LoadBot failed to create bot %s: %v", botToken.BotToken, err)
 				continue
 			}
 
-			if err := b.Start(ctx); err != nil {
+			if startErr := b.Start(ctx); startErr != nil {
 				logx.WithContext(ctx).Errorf("LoadBot failed to start bot %s: %v", botToken.BotToken, err)
 				continue
 			}
