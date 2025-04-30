@@ -49,11 +49,14 @@ func (l *BotCallbackLogic) BotCallback(in *tgbot.BotCallbackRequest) (*tgbot.Bas
 			return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
 		}
 		l.Logger.Errorf("BotCallback traceId(%s)", traceId)
-		ctx := trace.RecreateTraceContext(l.ctx, trace.Params{
+
+		// 使用全新的上下文，而不是基于原有上下文
+		newCtx := trace.RecreateTraceContext(context.Background(), trace.Params{
 			TraceID: traceId,
 		})
+
 		// 必须使用新的上下文，旧的上下文会被取消
-		go bot.GetClient().ProcessUpdate(ctx, &update)
+		go bot.GetClient().ProcessUpdate(newCtx, &update)
 		return packageBaseResponse(svcErr.Success, svcErr.SuccessTxt), nil
 	}
 	l.Logger.Errorf("BotCallback bot not found: %s", in.Token)
