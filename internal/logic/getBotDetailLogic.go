@@ -26,18 +26,6 @@ func NewGetBotDetailLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetB
 
 // 获取bot详情
 func (l *GetBotDetailLogic) GetBotDetail(in *tgbot.GetBotDetailRequest) (*tgbot.GetBotDetailResponse, error) {
-	traceId := ""
-
-	// 尝试从上下文中获取X-Trace-ID
-	if val := l.ctx.Value("X-Trace-ID"); val != nil {
-		if str, find := val.(string); find && str != "" {
-			traceId = str
-		}
-	}
-	if traceId == "" {
-		l.Logger.Errorf("BotCallback traceId empty")
-		return nil, nil
-	}
 	if in.CompanyId == 0 {
 		l.Logger.Errorf("GetBotDetail param err in(%+v)", in)
 		return &tgbot.GetBotDetailResponse{
