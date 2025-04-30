@@ -1,0 +1,20 @@
+BotName: Bot名称
+BotToken: BotToken
+Description: Bot描述
+DefLang: 默认语言
+WelcomeSwitch: 欢迎语开关
+MainMenuSwitch: 主菜单开关
+WelcomeContent: 欢迎语
+Status: 状态
+
+BotContent: Bot菜单内容
+Name: 菜单名称
+ParentID: 父菜单ID
+Type: 菜单类型
+SortOrder: 菜单顺序
+SortBy: 排序
+Enabled: 是否启用
+Content: 菜单内容
+LangType: 语言类型
+Text: 文本内容
+Url: 网址

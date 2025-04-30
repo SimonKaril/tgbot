@@ -2,8 +2,13 @@ package logic
 
 import (
 	"context"
+	"encoding/json"
+	"git.168tzi.com/cash/common/mq/mqLogic"
+	"git.168tzi.com/cash/common/mq/mqMsg"
+	"git.168tzi.com/cash/common/protocol/opsLog"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/tgbot/internal/base"
+	"git.168tzi.com/cash/tgbot/internal/dao/model"
 
 	"git.168tzi.com/cash/tgbot/internal/svc"
 	"git.168tzi.com/cash/tgbot/types/tgbot"
@@ -42,6 +47,10 @@ func (l *UpdateBotStatusLogic) UpdateBotStatus(in *tgbot.UpdateBotStatusRequest)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
 
+	updatedTokenInfo := *tokenInfo
+	updatedTokenInfo.Status = in.Status
+	go l.recordOperationLog(tokenInfo, &updatedTokenInfo, in.CompanyId)
+
 	// 关闭bot
 	if in.Status == base.Switch_Off {
 		err = l.svcCtx.BotManager.DeleteBot(l.ctx, tokenInfo.BotToken)
@@ -59,4 +68,32 @@ func (l *UpdateBotStatusLogic) UpdateBotStatus(in *tgbot.UpdateBotStatusRequest)
 	}
 
 	return packageBaseResponse(svcErr.Success, svcErr.SuccessTxt), nil
+}
+
+func (l *UpdateBotStatusLogic) recordOperationLog(original, updated *model.TgBotToken, targetUserId int64) {
+	originalJson, _ := json.Marshal(original)
+	updatedJson, _ := json.Marshal(updated)
+
+	// 获取前后差异, 根据日志重要性, 选择是否处理error
+	ori, udt, _ := FetchModelDiff(original, updated)
+
+	// 记录操作日志
+	params := &mqLogic.LogInfoParams{
+		Ctx:               l.ctx,
+		Bk:                l.svcCtx.Kafka,
+		FirstModule:       int32(opsLog.FirstModule_OPERATION),
+		SecondModule:      "飞机营销设置",
+		ActionType:        int32(opsLog.ActionType_UPDATE),
+		ActionContent:     "更新飞机营销状态",
+		OriginJson:        ori,
+		UpdatedJson:       udt,
+		CrrRpcApi:         "tgbot.UpdateBotStatus",
+		DownStreamRpcApis: nil,
+		OpsLogInfoExtra:   mqMsg.OpsLogInfoExtra{CompleteOriginal: originalJson, CompleteUpdated: updatedJson},
+	}
+
+	err := mqLogic.NewLogInfo(params).RecordOperationLog(targetUserId)
+	if err != nil {
+		l.Logger.Errorf("UpdateBotStatusLogic.UpdateBotStatus.RecordOperationLog err(%+v)", err)
+	}
 }

@@ -2,12 +2,18 @@ package logic
 
 import (
 	"context"
+	"encoding/json"
+	"git.168tzi.com/cash/common/mq/mqLogic"
+	"git.168tzi.com/cash/common/mq/mqMsg"
+	"git.168tzi.com/cash/common/protocol/opsLog"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/tgbot/internal/base"
 	"git.168tzi.com/cash/tgbot/internal/dao/model"
 	"git.168tzi.com/cash/tgbot/internal/svc"
 	"git.168tzi.com/cash/tgbot/types/tgbot"
+	"github.com/pkg/errors"
 	"gorm.io/datatypes"
+	"gorm.io/gorm"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -136,15 +142,33 @@ func (l *AddOrUpdateMenuLogic) addMenu(in *tgbot.AddOrUpdateMenuRequest, menus *
 		})
 	}
 	// 创建
-	err = l.svcCtx.DBOperator.TgBotMenuContentsDao.Create(l.ctx, model.TgBotMenuContent{
+	menuContent := model.TgBotMenuContent{
 		MenuID:      menuID,
 		Content:     content,
 		ContentType: in.Type,
-	})
+	}
+	err = l.svcCtx.DBOperator.TgBotMenuContentsDao.Create(l.ctx, menuContent)
+
+	go l.recordOperationLog(nil, menu, nil, &menuContent, in.CompanyId, true)
+
 	return packageBaseResponse(svcErr.Success, svcErr.SuccessTxt), nil
 }
 
 func (l *AddOrUpdateMenuLogic) updateMenu(in *tgbot.AddOrUpdateMenuRequest) (*tgbot.BaseResponse, error) {
+	// 获取原始菜单值
+	originalMenu, err := l.svcCtx.DBOperator.TgBotMenusDao.FindOne(l.ctx, in.MenuId)
+	if err != nil {
+		l.Logger.Errorf("AddOrUpdateMenu.updateMenu TgBotMenusDao.FindOne err in(%+v), err(%+v)", in, err)
+		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
+	}
+
+	// 获取原始菜单内容值
+	originalContent, err := l.svcCtx.DBOperator.TgBotMenuContentsDao.FindOne(l.ctx, in.MenuId)
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		l.Logger.Errorf("AddOrUpdateMenu.updateMenu TgBotMenuContentsDao.FindOne err in(%+v), err(%+v)", in, err)
+		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
+	}
+
 	// 组装menu
 	menu := model.TgBotMenu{
 		ID:       in.MenuId,
@@ -153,7 +177,7 @@ func (l *AddOrUpdateMenuLogic) updateMenu(in *tgbot.AddOrUpdateMenuRequest) (*tg
 		Type:     in.Type,
 	}
 
-	err := l.svcCtx.DBOperator.TgBotMenusDao.Update(l.ctx, menu)
+	err = l.svcCtx.DBOperator.TgBotMenusDao.Update(l.ctx, menu)
 	if err != nil {
 		l.Logger.Errorf("AddOrUpdateMenu updateMenu TgBotMenusDao.Create err in(%+v), err(%+v)", in, err)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
@@ -169,11 +193,12 @@ func (l *AddOrUpdateMenuLogic) updateMenu(in *tgbot.AddOrUpdateMenuRequest) (*tg
 	}
 
 	// 修改内容
-	err = l.svcCtx.DBOperator.TgBotMenuContentsDao.UpdateByMenuID(l.ctx, model.TgBotMenuContent{
+	tgBotMenuContentToUpdate := model.TgBotMenuContent{
 		MenuID:      menu.ID,
 		Content:     datatypes.NewJSONSlice(content),
 		ContentType: in.Type,
-	})
+	}
+	err = l.svcCtx.DBOperator.TgBotMenuContentsDao.UpdateByMenuID(l.ctx, tgBotMenuContentToUpdate)
 
 	if len(in.MenuLocations) > 0 {
 		sonMenus := make([]model.TgBotMenu, len(in.MenuLocations))
@@ -193,5 +218,79 @@ func (l *AddOrUpdateMenuLogic) updateMenu(in *tgbot.AddOrUpdateMenuRequest) (*tg
 		}
 	}
 
+	go l.recordOperationLog(originalMenu, &menu, originalContent, &tgBotMenuContentToUpdate, in.CompanyId, false)
+
 	return packageBaseResponse(svcErr.Success, svcErr.SuccessTxt), nil
+}
+
+func (l *AddOrUpdateMenuLogic) recordOperationLog(original, updated *model.TgBotMenu, originalContent, updatedContent *model.TgBotMenuContent, targetUserId int64, isCreate bool) {
+	type BotRecord struct {
+		Name       string
+		ParentID   int64
+		Type       int32
+		SortOrder  int32
+		SortBy     int32
+		Enabled    int32
+		BotContent []model.ContentDetail
+	}
+
+	originalRecord := BotRecord{}
+	if original != nil {
+		originalRecord.Name = original.Name
+		originalRecord.ParentID = original.ParentID
+		originalRecord.Type = original.Type
+		originalRecord.SortOrder = original.SortOrder
+		originalRecord.SortBy = original.SortBy
+		originalRecord.Enabled = original.Enabled
+
+	}
+	if originalContent != nil {
+		originalRecord.BotContent = originalContent.Content
+	}
+	updatedRecord := BotRecord{}
+
+	if updated != nil {
+		updatedRecord.Name = updated.Name
+		updatedRecord.ParentID = updated.ParentID
+		updatedRecord.Type = updated.Type
+		updatedRecord.SortOrder = updated.SortOrder
+		updatedRecord.SortBy = updated.SortBy
+		updatedRecord.Enabled = updated.Enabled
+	}
+	if updatedContent != nil {
+		updatedRecord.BotContent = updatedContent.Content
+	}
+
+	originalJson, _ := json.Marshal(originalRecord)
+	updatedJson, _ := json.Marshal(updatedRecord)
+
+	// 获取前后差异, 根据日志重要性, 选择是否处理error
+	ori, udt, _ := FetchModelDiff(originalRecord, updatedRecord)
+
+	actionType := int32(opsLog.ActionType_UPDATE)
+	actionContent := "更新菜单"
+	if isCreate {
+		actionContent = "创建菜单"
+		actionType = int32(opsLog.ActionType_ADD)
+	}
+
+	// 记录操作日志
+	params := &mqLogic.LogInfoParams{
+		Ctx:               l.ctx,
+		Bk:                l.svcCtx.Kafka,
+		FirstModule:       int32(opsLog.FirstModule_OPERATION),
+		SecondModule:      "飞机营销设置",
+		ActionType:        actionType,
+		ActionContent:     actionContent,
+		OriginJson:        ori,
+		UpdatedJson:       udt,
+		CrrRpcApi:         "tgbot.AddOrUpdateMenu",
+		DownStreamRpcApis: nil,
+		OpsLogInfoExtra:   mqMsg.OpsLogInfoExtra{CompleteOriginal: originalJson, CompleteUpdated: updatedJson},
+	}
+
+	err := mqLogic.NewLogInfo(params).RecordOperationLog(targetUserId)
+	if err != nil {
+		l.Logger.Errorf("AddOrUpdateMenuLogic.AddOrUpdateMenu.RecordOperationLog err(%+v)", err)
+	}
 }
