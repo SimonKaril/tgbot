@@ -34,20 +34,24 @@ func NewDeleteMenuLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Delete
 // 删除菜单
 func (l *DeleteMenuLogic) DeleteMenu(in *tgbot.DeleteMenuRequest) (*tgbot.BaseResponse, error) {
 	if in == nil || in.MenuId <= 0 || in.CompanyId <= 0 {
+		l.Logger.Errorf("DeleteMenuLogic.DeleteMenu param error in(%+v)", in)
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
 	}
 	// 判断tgbot是否存在
 	_, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyID(l.ctx, in.CompanyId)
 	if err != nil {
+		l.Logger.Errorf("DeleteMenuLogic.DeleteMenu failed to find xbot companyId(%d) err(%+v)", in.CompanyId, err)
 		return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
 	}
 
 	// 获取菜单
 	info, err := l.svcCtx.DBOperator.TgBotMenusDao.FindOne(l.ctx, in.MenuId)
 	if err != nil {
+		l.Logger.Errorf("DeleteMenuLogic.DeleteMenu failed to find menu(%d) err(%+v)", in.MenuId, err)
 		return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
 	}
 	if info.CompanyID != in.CompanyId {
+		l.Logger.Errorf("DeleteMenuLogic.DeleteMenu info.CompanyID(%d) != in.CompanyId(%d)", info.CompanyID, in.CompanyId)
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
 	}
 
@@ -55,12 +59,14 @@ func (l *DeleteMenuLogic) DeleteMenu(in *tgbot.DeleteMenuRequest) (*tgbot.BaseRe
 		// 删除所有子菜单
 		err = l.svcCtx.DBOperator.TgBotMenusDao.DeleteSubMenusRecursively(l.ctx, in.MenuId)
 		if err != nil {
+			l.Logger.Errorf("DeleteMenuLogic.DeleteMenu DeleteSubMenusRecursively failed to delete sub menus err(%+v) menuId(%d)", err, in.MenuId)
 			return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
 		}
 	} else {
 		// 信息、链接菜单直接删除
 		err = l.svcCtx.DBOperator.TgBotMenuContentsDao.DeleteByMenuID(l.ctx, in.MenuId)
 		if err != nil {
+			l.Logger.Errorf("DeleteMenuLogic.DeleteMenu DeleteByMenuID failed to delete menu content err(%+v) menuId(%d)", err, in.MenuId)
 			return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
 		}
 	}
@@ -68,6 +74,7 @@ func (l *DeleteMenuLogic) DeleteMenu(in *tgbot.DeleteMenuRequest) (*tgbot.BaseRe
 	// 删除菜单本身
 	err = l.svcCtx.DBOperator.TgBotMenusDao.Delete(l.ctx, in.MenuId)
 	if err != nil {
+		l.Logger.Errorf("DeleteMenuLogic.DeleteMenu Delete failed to delete menu err(%+v) menuId(%d)", err, in.MenuId)
 		return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
 	}
 
