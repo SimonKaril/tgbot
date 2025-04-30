@@ -27,19 +27,19 @@ func NewUpdateTokenLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Updat
 // 创建或更新Bot Token
 func (l *UpdateTokenLogic) UpdateToken(in *tgbot.UpdateTokenRequest) (*tgbot.BaseResponse, error) {
 	if in.BotToken == "" || in.CompanyId == 0 {
-		l.Logger.Errorf("AddBot param err in(%+v)", in)
+		l.Logger.Errorf("UpdateToken param err in(%+v)", in)
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
 	}
 	// 先判断是否存在
 	botInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyID(l.ctx, in.CompanyId)
 	if err != nil {
-		l.Logger.Errorf("AddBot FindByCompanyID err in(%+v), err(%+v)", in, err)
+		l.Logger.Errorf("UpdateToken FindByCompanyID err in(%+v), err(%+v)", in, err)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
 
 	err = l.svcCtx.BotManager.UpdateToken(l.ctx, in.CompanyId, botInfo.BotToken, in.BotToken)
 	if err != nil {
-		l.Logger.Errorf("CreateOrUpdateToken err=%+v", err)
+		l.Logger.Errorf("UpdateToken UpdateToken err=%+v", err)
 		return nil, err
 	}
 

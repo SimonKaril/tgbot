@@ -47,7 +47,7 @@ func (l *DeleteMenuLogic) DeleteMenu(in *tgbot.DeleteMenuRequest) (*tgbot.BaseRe
 	}
 
 	if info.Type == base.MenuTypeSubMenu {
-		// 子菜单需要循环遍历删除 todo 目前最多只会有一层子菜单递归不会影响，需优化
+		// 删除所有子菜单
 		err = l.svcCtx.DBOperator.TgBotMenusDao.DeleteSubMenusRecursively(l.ctx, in.MenuId)
 		if err != nil {
 			return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil

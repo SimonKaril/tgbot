@@ -5,10 +5,10 @@ import (
 	"encoding/json"
 
 	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/common/trace"
 	"git.168tzi.com/cash/tgbot/internal/svc"
 	"git.168tzi.com/cash/tgbot/types/tgbot"
 	"github.com/go-telegram/bot/models"
-
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
@@ -43,11 +43,20 @@ func (l *BotCallbackLogic) BotCallback(in *tgbot.BotCallbackRequest) (*tgbot.Bas
 	}
 
 	if bot, ok := l.svcCtx.BotManager.GetBot(l.ctx, in.Token); ok {
+		traceId := trace.GetTraceIdFromContext(l.ctx)
+		if traceId == "" {
+			l.Logger.Errorf("BotCallback traceId empty")
+			return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
+		}
+		l.Logger.Errorf("BotCallback traceId(%s)", traceId)
+		ctx := trace.RecreateTraceContext(l.ctx, trace.Params{
+			TraceID: traceId,
+		})
 		// 必须使用新的上下文，旧的上下文会被取消
-		go bot.GetClient().ProcessUpdate(context.Background(), &update)
+		go bot.GetClient().ProcessUpdate(ctx, &update)
 		return packageBaseResponse(svcErr.Success, svcErr.SuccessTxt), nil
 	}
-	l.Logger.Infof("BotCallback bot not found: %s", in.Token)
+	l.Logger.Errorf("BotCallback bot not found: %s", in.Token)
 
 	return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
 }

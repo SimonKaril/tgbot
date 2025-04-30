@@ -2,8 +2,9 @@ package bothandler
 
 import (
 	"context"
-	"git.168tzi.com/cash/tgbot/internal/base"
 	"strconv"
+
+	"git.168tzi.com/cash/tgbot/internal/base"
 
 	"git.168tzi.com/cash/common/protocol/finance"
 	"git.168tzi.com/cash/common/protocol/system"
@@ -22,6 +23,12 @@ import (
 
 func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter, i18nBundle *i18n.Bundle, dBOperator *db.DBOperator) bot.HandlerFunc {
 	return func(ctx context.Context, bot *bot.Bot, update *models.Update) {
+		defer func() {
+			if r := recover(); r != nil {
+				logx.WithContext(ctx).Errorf("BotHandlerFunc panic recovered: %v", r)
+			}
+		}()
+
 		if update == nil {
 			logx.WithContext(ctx).Errorf("BotHandlerFunc: update or update.Message is nil")
 			return
@@ -41,7 +48,7 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 			tgUpdate.UserName = update.Message.From.Username
 			tgUpdate.Text = update.Message.Text
 			tgUpdate.UserId = update.Message.From.ID
-		} else {
+		} else if update.CallbackQuery != nil {
 			userLang := update.CallbackQuery.From.LanguageCode
 			if userLang == "zh-hans" {
 				userLang = "zh"
@@ -55,6 +62,9 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 			tgUpdate.UserName = update.CallbackQuery.From.Username
 			tgUpdate.Text = update.CallbackQuery.Data
 			tgUpdate.UserId = update.CallbackQuery.From.ID
+		} else {
+			logx.WithContext(ctx).Errorf("BotHandlerFunc: Message and CallbackQuery is nil update(%+v)", update)
+			return
 		}
 		companyUrls, _ := getCompanyDomain(ctx, bot, tgUpdate, rpc, botGetter)
 		if tgUpdate.Text == "/start" {
