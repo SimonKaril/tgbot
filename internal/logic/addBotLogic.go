@@ -70,64 +70,15 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 
 	if isCreate {
 		// 创建
-		newBotToken := model.TgBotToken{
-			CompanyID:      in.CompanyId,
-			BotName:        botName,
-			BotToken:       in.BotToken,
-			Description:    in.Des,
-			DefLang:        in.DefLang,
-			WelcomeSwitch:  in.WelSwitch,
-			MainMenuSwitch: in.MenuSwitch,
-			WelcomeContent: l.toSlice(in.WelcCont),
-			Status:         base.Switch_On,
+		result, createErr := l.createBot(in, botInfo, botName, isCreate)
+		if createErr != nil {
+			return result, nil
 		}
-		err = l.svcCtx.DBOperator.TgBotTokensDao.Create(l.ctx, newBotToken)
-		if err != nil {
-			l.Logger.Errorf("AddBot Create err in(%+v), err(%+v)", in, err)
-			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
-		}
-
-		// 启动bot
-		if err = l.svcCtx.BotManager.CreateToken(l.ctx, in.CompanyId, in.BotToken); err != nil {
-			l.Logger.Errorf("AddBot CreateToken err in(%+v), err(%+v)", in, err)
-			return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
-		}
-
-		go l.recordOperationLog(botInfo, &newBotToken, in.CompanyId, isCreate)
-
 	} else {
-		tgBotTokenToUpdate := model.TgBotToken{
-			ID:             botInfo.ID,
-			CompanyID:      in.CompanyId,
-			BotName:        botName,
-			BotToken:       in.BotToken,
-			Description:    in.Des,
-			DefLang:        in.DefLang,
-			WelcomeSwitch:  in.WelSwitch,
-			MainMenuSwitch: in.MenuSwitch,
-			WelcomeContent: l.toSlice(in.WelcCont),
-			Status:         base.Switch_On,
+		result, updateErr := l.updateBot(in, botInfo, botName, isCreate)
+		if updateErr != nil {
+			return result, nil
 		}
-
-		err = l.svcCtx.DBOperator.TgBotTokensDao.Update(l.ctx, tgBotTokenToUpdate)
-		if err != nil {
-			l.Logger.Errorf("AddBot Update err in(%+v), err(%+v)", in, err)
-			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
-		}
-
-		if botInfo.BotToken != in.BotToken {
-			// token有修改需重启
-			if err = l.svcCtx.BotManager.UpdateToken(l.ctx, in.CompanyId, botInfo.BotToken, in.BotToken); err != nil {
-				l.Logger.Errorf("AddBot UpdateToken err in(%+v), err(%+v)", in, err)
-				return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
-			}
-		}
-
-		//修复缺失的bot名称
-		if tgBotTokenToUpdate.BotName == "" {
-			tgBotTokenToUpdate.BotName = botInfo.BotName
-		}
-		go l.recordOperationLog(botInfo, &tgBotTokenToUpdate, in.CompanyId, isCreate)
 	}
 
 	if in.MenuLocations != nil && len(in.MenuLocations) > 0 {
@@ -150,6 +101,71 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 	}
 
 	return packageBaseResponse(svcErr.Success, svcErr.SuccessTxt), nil
+}
+
+// 创建bot
+func (l *AddBotLogic) createBot(in *tgbot.AddBotRequest, botInfo *model.TgBotToken, botName string, isCreate bool) (*tgbot.BaseResponse, error) {
+	newBotToken := model.TgBotToken{
+		CompanyID:      in.CompanyId,
+		BotName:        botName,
+		BotToken:       in.BotToken,
+		Description:    in.Des,
+		DefLang:        in.DefLang,
+		WelcomeSwitch:  in.WelSwitch,
+		MainMenuSwitch: in.MenuSwitch,
+		WelcomeContent: l.toSlice(in.WelcCont),
+		Status:         base.Switch_On,
+	}
+	err := l.svcCtx.DBOperator.TgBotTokensDao.Create(l.ctx, newBotToken)
+	if err != nil {
+		l.Logger.Errorf("AddBot Create err in(%+v), err(%+v)", in, err)
+		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
+	}
+
+	// 启动bot
+	if err = l.svcCtx.BotManager.CreateToken(l.ctx, in.CompanyId, in.BotToken); err != nil {
+		l.Logger.Errorf("AddBot CreateToken err in(%+v), err(%+v)", in, err)
+		return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
+	}
+
+	go l.recordOperationLog(botInfo, &newBotToken, in.CompanyId, isCreate)
+	return nil, nil
+}
+
+func (l *AddBotLogic) updateBot(in *tgbot.AddBotRequest, botInfo *model.TgBotToken, botName string, isCreate bool) (*tgbot.BaseResponse, error) {
+	tgBotTokenToUpdate := model.TgBotToken{
+		ID:             botInfo.ID,
+		CompanyID:      in.CompanyId,
+		BotName:        botName,
+		BotToken:       in.BotToken,
+		Description:    in.Des,
+		DefLang:        in.DefLang,
+		WelcomeSwitch:  in.WelSwitch,
+		MainMenuSwitch: in.MenuSwitch,
+		WelcomeContent: l.toSlice(in.WelcCont),
+		Status:         base.Switch_On,
+	}
+
+	err := l.svcCtx.DBOperator.TgBotTokensDao.Update(l.ctx, tgBotTokenToUpdate)
+	if err != nil {
+		l.Logger.Errorf("AddBot Update err in(%+v), err(%+v)", in, err)
+		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
+	}
+
+	if botInfo.BotToken != in.BotToken {
+		// token有修改需重启
+		if err = l.svcCtx.BotManager.UpdateToken(l.ctx, in.CompanyId, botInfo.BotToken, in.BotToken); err != nil {
+			l.Logger.Errorf("AddBot UpdateToken err in(%+v), err(%+v)", in, err)
+			return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
+		}
+	}
+
+	//修复缺失的bot名称
+	if tgBotTokenToUpdate.BotName == "" {
+		tgBotTokenToUpdate.BotName = botInfo.BotName
+	}
+	go l.recordOperationLog(botInfo, &tgBotTokenToUpdate, in.CompanyId, isCreate)
+	return nil, nil
 }
 
 func (l *AddBotLogic) toSlice(ptrSlice []*tgbot.ContentDetail) []model.ContentDetail {
