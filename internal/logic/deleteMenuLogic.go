@@ -33,7 +33,7 @@ func NewDeleteMenuLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Delete
 
 // 删除菜单
 func (l *DeleteMenuLogic) DeleteMenu(in *tgbot.DeleteMenuRequest) (*tgbot.BaseResponse, error) {
-	if in == nil || in.MenuId <= 0 || in.CompanyId <= 0 {
+	if in == nil || in.MenuId <= 0 || in.CompanyId <= 0 || in.UserId == 0 {
 		l.Logger.Errorf("DeleteMenuLogic.DeleteMenu param error in(%+v)", in)
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
 	}
@@ -78,7 +78,7 @@ func (l *DeleteMenuLogic) DeleteMenu(in *tgbot.DeleteMenuRequest) (*tgbot.BaseRe
 		return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
 	}
 
-	go l.recordOperationLog(info, in.CompanyId)
+	go l.recordOperationLog(info, in.UserId)
 
 	return packageBaseResponse(svcErr.Success, svcErr.SuccessTxt), nil
 }

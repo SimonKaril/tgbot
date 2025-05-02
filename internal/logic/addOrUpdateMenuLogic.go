@@ -34,7 +34,7 @@ func NewAddOrUpdateMenuLogic(ctx context.Context, svcCtx *svc.ServiceContext) *A
 
 // 添加、修改菜单
 func (l *AddOrUpdateMenuLogic) AddOrUpdateMenu(in *tgbot.AddOrUpdateMenuRequest) (*tgbot.BaseResponse, error) {
-	if in.CompanyId == 0 || in.MenuName == "" || in.Type == 0 {
+	if in.CompanyId == 0 || in.MenuName == "" || in.Type == 0 || in.UserId == 0 {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
 	}
 
@@ -124,6 +124,8 @@ func (l *AddOrUpdateMenuLogic) addMenu(in *tgbot.AddOrUpdateMenuRequest, menus *
 		Enabled:   base.Switch_On,
 		BotToken:  botInfo.BotToken,
 		CompanyID: in.CompanyId,
+		CreateBy:  in.UserId,
+		UpdateBy:  in.UserId,
 	}
 
 	// 创建菜单记录并直接获取ID
@@ -146,10 +148,12 @@ func (l *AddOrUpdateMenuLogic) addMenu(in *tgbot.AddOrUpdateMenuRequest, menus *
 		MenuID:      menuID,
 		Content:     content,
 		ContentType: in.Type,
+		CreateBy:    in.UserId,
+		UpdateBy:    in.UserId,
 	}
 	err = l.svcCtx.DBOperator.TgBotMenuContentsDao.Create(l.ctx, menuContent)
 
-	go l.recordOperationLog(nil, menu, nil, &menuContent, in.CompanyId, true)
+	go l.recordOperationLog(nil, menu, nil, &menuContent, in.UserId, true)
 
 	return packageBaseResponse(svcErr.Success, svcErr.SuccessTxt), nil
 }
@@ -175,6 +179,7 @@ func (l *AddOrUpdateMenuLogic) updateMenu(in *tgbot.AddOrUpdateMenuRequest) (*tg
 		Name:     in.MenuName,
 		ParentID: in.ParentId,
 		Type:     in.Type,
+		UpdateBy: in.UserId,
 	}
 
 	err = l.svcCtx.DBOperator.TgBotMenusDao.Update(l.ctx, menu)
@@ -197,6 +202,7 @@ func (l *AddOrUpdateMenuLogic) updateMenu(in *tgbot.AddOrUpdateMenuRequest) (*tg
 		MenuID:      menu.ID,
 		Content:     datatypes.NewJSONSlice(content),
 		ContentType: in.Type,
+		UpdateBy:    in.UserId,
 	}
 	err = l.svcCtx.DBOperator.TgBotMenuContentsDao.UpdateByMenuID(l.ctx, tgBotMenuContentToUpdate)
 
@@ -218,7 +224,7 @@ func (l *AddOrUpdateMenuLogic) updateMenu(in *tgbot.AddOrUpdateMenuRequest) (*tg
 		}
 	}
 
-	go l.recordOperationLog(originalMenu, &menu, originalContent, &tgBotMenuContentToUpdate, in.CompanyId, false)
+	go l.recordOperationLog(originalMenu, &menu, originalContent, &tgBotMenuContentToUpdate, in.UserId, false)
 
 	return packageBaseResponse(svcErr.Success, svcErr.SuccessTxt), nil
 }

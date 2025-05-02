@@ -19,6 +19,8 @@ type TgBotMenu struct {
 	CompanyID int64  `gorm:"column:company_id;not null;comment:公司 id" json:"company_id"`                     // 公司 id
 	CreatedAt int64  `gorm:"column:created_at;not null;autoCreateTime:milli;comment:创建时间" json:"created_at"` // 创建时间
 	UpdatedAt int64  `gorm:"column:updated_at;not null;autoUpdateTime:milli;comment:更新时间" json:"updated_at"` // 更新时间
+	CreateBy  int64  `gorm:"column:create_by;comment:创建者" json:"create_by"` // 创建者
+	UpdateBy  int64  `gorm:"column:update_by;comment:更新者" json:"update_by"` // 更新者
 }
 
 // TableName TgBotMenu's table name

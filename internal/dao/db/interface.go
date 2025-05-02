@@ -28,7 +28,7 @@ type TgBotTokensDao interface {
 	FindByCompanyID(ctx context.Context, companyID int64) (*model.TgBotToken, error)
 	FindByToken(ctx context.Context, token string) (*model.TgBotToken, error)
 	Update(ctx context.Context, data model.TgBotToken) error
-	UpdateStatus(ctx context.Context, id int64, status int) error
+	UpdateStatus(ctx context.Context, id int64, status int, updateBy int64) error
 	Delete(ctx context.Context, id int64) error
 	FindAllEnabled(ctx context.Context, offset int64, pageSize int) ([]*model.TgBotToken, error)
 }

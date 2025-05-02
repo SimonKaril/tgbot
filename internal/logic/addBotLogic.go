@@ -34,7 +34,7 @@ func NewAddBotLogic(ctx context.Context, svcCtx *svc.ServiceContext) *AddBotLogi
 
 // 添加Bot
 func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, error) {
-	if in.BotToken == "" || in.CompanyId == 0 || in.DefLang == "" || in.WelSwitch == 0 || in.MenuSwitch == 0 {
+	if in.UserId == 0 || in.BotToken == "" || in.CompanyId == 0 || in.DefLang == "" || in.WelSwitch == 0 || in.MenuSwitch == 0 {
 		l.Logger.Errorf("AddBot param err in(%+v)", in)
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
 	}
@@ -115,6 +115,8 @@ func (l *AddBotLogic) createBot(in *tgbot.AddBotRequest, botInfo *model.TgBotTok
 		MainMenuSwitch: in.MenuSwitch,
 		WelcomeContent: l.toSlice(in.WelcCont),
 		Status:         base.Switch_On,
+		CreateBy:       in.UserId,
+		UpdateBy:       in.UserId,
 	}
 	err := l.svcCtx.DBOperator.TgBotTokensDao.Create(l.ctx, newBotToken)
 	if err != nil {
@@ -128,7 +130,7 @@ func (l *AddBotLogic) createBot(in *tgbot.AddBotRequest, botInfo *model.TgBotTok
 		return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
 	}
 
-	go l.recordOperationLog(botInfo, &newBotToken, in.CompanyId, isCreate)
+	go l.recordOperationLog(botInfo, &newBotToken, in.UserId, isCreate)
 	return nil, nil
 }
 
@@ -144,6 +146,7 @@ func (l *AddBotLogic) updateBot(in *tgbot.AddBotRequest, botInfo *model.TgBotTok
 		MainMenuSwitch: in.MenuSwitch,
 		WelcomeContent: l.toSlice(in.WelcCont),
 		Status:         base.Switch_On,
+		UpdateBy:       in.UserId,
 	}
 
 	err := l.svcCtx.DBOperator.TgBotTokensDao.Update(l.ctx, tgBotTokenToUpdate)
@@ -164,7 +167,7 @@ func (l *AddBotLogic) updateBot(in *tgbot.AddBotRequest, botInfo *model.TgBotTok
 	if tgBotTokenToUpdate.BotName == "" {
 		tgBotTokenToUpdate.BotName = botInfo.BotName
 	}
-	go l.recordOperationLog(botInfo, &tgBotTokenToUpdate, in.CompanyId, isCreate)
+	go l.recordOperationLog(botInfo, &tgBotTokenToUpdate, in.UserId, isCreate)
 	return nil, nil
 }
 

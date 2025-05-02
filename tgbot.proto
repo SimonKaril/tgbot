@@ -59,6 +59,7 @@ message BotToken {
 message UpdateBotStatusRequest {
   int64 companyId = 1;
   int32 status = 2;
+  int64 userId = 3; // 操作者ID
 }
 
 message AddBotRequest {
@@ -70,6 +71,7 @@ message AddBotRequest {
   int32 menuSwitch = 6;                     // 主菜单开关
   repeated ContentDetail welcCont = 7;      // 欢迎语
   repeated MenuLocation menuLocations = 8;  // 菜单位置、开关
+  int64 userId = 9;                        // 操作者ID
 }
 
 message BotCallbackRequest {
@@ -85,11 +87,13 @@ message AddOrUpdateMenuRequest {
   int64 companyId = 5;                      // 公司id
   int64 parentId = 6;                       // 上级菜单id(子菜单需要有)
   repeated MenuLocation menuLocations = 7;  // 菜单位置、开关
+  int64 userId = 8;                        // 操作者ID
 }
 
 message DeleteMenuRequest {
   int64 menuId = 1;      // 菜单ID
   int64 companyId = 2;   // 公司id
+  int64 userId = 3;     // 操作者ID
 }
 
 message GetBotNameRequest {
