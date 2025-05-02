@@ -51,9 +51,7 @@ func (l *BotCallbackLogic) BotCallback(in *tgbot.BotCallbackRequest) (*tgbot.Bas
 		l.Logger.Errorf("BotCallback traceId(%s)", traceId)
 
 		// 使用全新的上下文，而不是基于原有上下文
-		newCtx := trace.RecreateTraceContext(context.Background(), trace.Params{
-			TraceID: traceId,
-		})
+		newCtx := trace.NewContextWithTrace(l.ctx)
 
 		// 必须使用新的上下文，旧的上下文会被取消
 		go bot.GetClient().ProcessUpdate(newCtx, &update)
