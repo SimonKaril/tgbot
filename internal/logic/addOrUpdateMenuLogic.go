@@ -94,9 +94,9 @@ func (l *AddOrUpdateMenuLogic) addMenu(in *tgbot.AddOrUpdateMenuRequest, menus *
 					l.Logger.Errorf("AddOrUpdateMenu addMenu parentMenu.Type is base.MenuTypeSubMenu in(%+v)", in)
 					return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
 				}
-			}
-			if menu.ParentID != 0 {
-				filteredMenus = append(filteredMenus, menu)
+				if menu.ParentID != 0 {
+					filteredMenus = append(filteredMenus, menu)
+				}
 			}
 		}
 		*menus = filteredMenus
