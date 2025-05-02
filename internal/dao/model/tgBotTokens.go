@@ -22,6 +22,8 @@ type TgBotToken struct {
 	Status         int32                              `gorm:"column:status;not null;default:1;comment:状态: 1=启用 2=禁用" json:"status"`                        // 状态: 1=启用 2=禁用
 	CreatedAt      int64                              `gorm:"column:created_at;not null;autoCreateTime:milli;comment:创建时间" json:"created_at"`              // 创建时间
 	UpdatedAt      int64                              `gorm:"column:updated_at;not null;autoUpdateTime:milli;comment:更新时间" json:"updated_at"`              // 更新时间
+	CreateBy   	   int64                 			  `gorm:"column:create_by;comment:创建者" json:"create_by"` // 创建者
+	UpdateBy       int64                 			  `gorm:"column:update_by;comment:更新者" json:"update_by"` // 更新者
 }
 
 // TableName TgBotToken's table name

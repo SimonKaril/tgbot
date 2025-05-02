@@ -32,7 +32,7 @@ func NewUpdateBotStatusLogic(ctx context.Context, svcCtx *svc.ServiceContext) *U
 
 // 启用/禁用Bot
 func (l *UpdateBotStatusLogic) UpdateBotStatus(in *tgbot.UpdateBotStatusRequest) (*tgbot.BaseResponse, error) {
-	if in.CompanyId == 0 || in.Status == 0 {
+	if in.CompanyId == 0 || in.Status == 0 || in.UserId == 0 {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
 	}
 
@@ -42,14 +42,15 @@ func (l *UpdateBotStatusLogic) UpdateBotStatus(in *tgbot.UpdateBotStatusRequest)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
 
-	if err = l.svcCtx.DBOperator.TgBotTokensDao.UpdateStatus(l.ctx, tokenInfo.ID, int(in.Status)); err != nil {
+	if err = l.svcCtx.DBOperator.TgBotTokensDao.UpdateStatus(l.ctx, tokenInfo.ID, int(in.Status), in.UserId); err != nil {
 		l.Logger.Errorf("UpdateBotStatus failed to update xbot companyId(%d) status(%d) err(%+v)", in.CompanyId, in.Status, err)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
 
 	updatedTokenInfo := *tokenInfo
 	updatedTokenInfo.Status = in.Status
-	go l.recordOperationLog(tokenInfo, &updatedTokenInfo, in.CompanyId)
+	updatedTokenInfo.UpdateBy = in.UserId
+	go l.recordOperationLog(tokenInfo, &updatedTokenInfo, in.UserId)
 
 	// 关闭bot
 	if in.Status == base.Switch_Off {

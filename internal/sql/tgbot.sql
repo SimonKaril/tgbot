@@ -13,6 +13,8 @@ CREATE TABLE `tg_bot_tokens`
     `status`           TINYINT      DEFAULT 1    NOT NULL COMMENT '状态: 1=启用 2=禁用',
     `created_at`       bigint                    NOT NULL DEFAULT 0 COMMENT '创建时间',
     `updated_at`       bigint                    NOT NULL DEFAULT 0 COMMENT '更新时间',
+    `create_by`        bigint       DEFAULT NULL COMMENT '创建者',
+    `update_by`        bigint       DEFAULT NULL COMMENT '更新者',
     PRIMARY KEY (`id`),
     INDEX              `idx_company_id` (`company_id`)
 ) COMMENT '公司 tg bot token 表';
@@ -31,6 +33,8 @@ CREATE TABLE `tg_bot_menus`
     `company_id` BIGINT       DEFAULT 0  NOT NULL COMMENT '公司 id',
     `created_at` bigint                  NOT NULL DEFAULT 0 COMMENT '创建时间',
     `updated_at` bigint                  NOT NULL DEFAULT 0 COMMENT '更新时间',
+    `create_by`  bigint       DEFAULT NULL COMMENT '创建者',
+    `update_by`  bigint       DEFAULT NULL COMMENT '更新者',
     PRIMARY KEY (`id`),
     INDEX        `idx_parent_id` (`parent_id`),
     INDEX        `idx_company_id` (`company_id`)
@@ -45,6 +49,8 @@ CREATE TABLE `tg_bot_menu_contents`
     `content`      JSON            DEFAULT (json_array()) NULL COMMENT '菜单内容：对于信息类型存储文本内容，对于网页链接类型存储URL',
     `created_at`   bigint NOT NULL DEFAULT 0 COMMENT '创建时间',
     `updated_at`   bigint NOT NULL DEFAULT 0 COMMENT '更新时间',
+    `create_by`    bigint          DEFAULT NULL COMMENT '创建者',
+    `update_by`    bigint          DEFAULT NULL COMMENT '更新者',
     PRIMARY KEY (`id`),
     INDEX          `idx_menu_id` (`menu_id`)
 ) COMMENT '电报机器人菜单内容表';
