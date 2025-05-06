@@ -44,15 +44,55 @@ func (l *DeleteMenuLogic) DeleteMenu(in *tgbot.DeleteMenuRequest) (*tgbot.BaseRe
 		return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
 	}
 
-	// 获取菜单
-	info, err := l.svcCtx.DBOperator.TgBotMenusDao.FindOne(l.ctx, in.MenuId)
+	// 获取在当前菜单之后的所有菜单(包括当前菜单)
+	allMenus, err := l.svcCtx.DBOperator.TgBotMenusDao.FindByCompanyID(l.ctx, in.CompanyId)
 	if err != nil {
 		l.Logger.Errorf("DeleteMenuLogic.DeleteMenu failed to find menu(%d) err(%+v)", in.MenuId, err)
 		return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
 	}
+	// 当前菜单
+	info := new(model.TgBotMenu)
+	// 所在行大于等于当前菜单的所有菜单
+	infos := make([]model.TgBotMenu, 0)
+	for _, v := range *allMenus {
+		if v.ID == in.MenuId {
+			info = &v
+		}
+	}
+	// 需要二次循环获取所有所在行大于等于当前菜单数据
+	for _, v := range *allMenus {
+		if v.SortOrder >= info.SortOrder && v.ID != info.ID {
+			infos = append(infos, v)
+		}
+	}
+
 	if info.CompanyID != in.CompanyId {
 		l.Logger.Errorf("DeleteMenuLogic.DeleteMenu info.CompanyID(%d) != in.CompanyId(%d)", info.CompanyID, in.CompanyId)
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
+	}
+
+	haveSameSortOrder := false
+	for _, v := range infos {
+		// 排序是唯一值，需要提前
+		if v.SortBy > info.SortBy {
+			v.SortBy = v.SortBy - 1
+		}
+		// 所在行有相同的数据不需要提前
+		if v.SortOrder == info.SortOrder {
+			haveSameSortOrder = true
+		}
+		// 提前后边的所在行
+		if !haveSameSortOrder && v.SortOrder > info.SortOrder {
+			v.SortOrder = v.SortOrder - 1
+		}
+	}
+
+	if len(infos) > 0 {
+		err = l.svcCtx.DBOperator.TgBotMenusDao.UpdateMenus(l.ctx, &infos)
+		if err != nil {
+			l.Logger.Errorf("DeleteMenuLogic.DeleteMenu UpdateMenus failed to update menus err(%+v) infos(%+v)", err, infos)
+			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
+		}
 	}
 
 	if info.Type == base.MenuTypeSubMenu {
