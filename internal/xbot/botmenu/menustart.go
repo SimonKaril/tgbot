@@ -15,7 +15,7 @@ import (
 
 // 处理菜单按钮消息
 func SendStartMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, i18nBundle *i18n.Bundle,
-	dBOperator *db.DBOperator, companyId int64, botInfo *model.TgBotToken, companyUrls []string) error {
+	dBOperator *db.DBOperator, companyId int64, botInfo *model.TgBotToken, companyUrls []string, langCode string) error {
 	// 获取公司主菜单
 	menus, err := dBOperator.TgBotMenusDao.FindByCompanyIDAndParentId(ctx, companyId, 0)
 	if err != nil {
@@ -75,7 +75,7 @@ func SendStartMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 		}
 	}
 
-	err = sendReplyKeyboard(ctx, b, tgUpdate, i18nBundle, botInfo, rows, maxRow)
+	err = sendReplyKeyboard(ctx, b, tgUpdate, i18nBundle, botInfo, rows, maxRow, langCode)
 	if err != nil {
 		return err
 	}
@@ -85,11 +85,11 @@ func SendStartMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 		return nil
 	}
 
-	return sendInlineButtons(ctx, b, tgUpdate, i18nBundle, backMenus, menuContentMap, maxRow, companyUrls, companyId)
+	return sendInlineButtons(ctx, b, tgUpdate, i18nBundle, backMenus, menuContentMap, maxRow, companyUrls, companyId, langCode)
 }
 
 func sendReplyKeyboard(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, i18nBundle *i18n.Bundle,
-	botInfo *model.TgBotToken, rows map[int32][]models.KeyboardButton, maxRow int32) error {
+	botInfo *model.TgBotToken, rows map[int32][]models.KeyboardButton, maxRow int32, langCode string) error {
 	// 转换为Telegram需要的格式
 	buttons := make([][]models.KeyboardButton, 0)
 	for i := int32(1); i <= maxRow; i++ {
@@ -99,11 +99,11 @@ func sendReplyKeyboard(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 	}
 
 	// 发送欢迎消息(兜底)
-	welcomeText := i18n.NewLocalizer(i18nBundle, tgUpdate.LangCode).MustLocalize(&i18n.LocalizeConfig{
+	welcomeText := i18n.NewLocalizer(i18nBundle, langCode).MustLocalize(&i18n.LocalizeConfig{
 		MessageID: base.WelcomeText,
 	})
 	for _, content := range botInfo.WelcomeContent {
-		if content.LangType == tgUpdate.LangCode {
+		if content.LangType == langCode {
 			if content.Text != "" {
 				welcomeText = content.Text
 			}
@@ -132,7 +132,7 @@ func sendReplyKeyboard(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 
 // 发送内联按钮
 func sendInlineButtons(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, i18nBundle *i18n.Bundle, backMenus []model.TgBotMenu,
-	menuContentMap map[int64]model.TgBotMenuContent, maxRow int32, companyUrls []string, companyId int64) error {
+	menuContentMap map[int64]model.TgBotMenuContent, maxRow int32, companyUrls []string, companyId int64, langCode string) error {
 	// 创建内联键盘按钮，根据菜单类型处理
 	inlineButtons := make([][]models.InlineKeyboardButton, 0)
 
@@ -161,7 +161,7 @@ func sendInlineButtons(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 				// 查找对应语言的URL
 				var url string
 				for _, c := range content.Content {
-					if c.LangType == tgUpdate.LangCode {
+					if c.LangType == langCode {
 						url = c.Url
 						break
 					}
@@ -214,7 +214,7 @@ func sendInlineButtons(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 
 	// 发送内联键盘按钮
 	if len(inlineButtons) > 0 {
-		selectText := i18n.NewLocalizer(i18nBundle, tgUpdate.LangCode).MustLocalize(&i18n.LocalizeConfig{
+		selectText := i18n.NewLocalizer(i18nBundle, langCode).MustLocalize(&i18n.LocalizeConfig{
 			MessageID: base.SelectAnOption,
 		})
 		_, err := b.SendMessage(ctx, &bot.SendMessageParams{
@@ -225,7 +225,8 @@ func sendInlineButtons(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 			},
 		})
 		if err != nil {
-			logx.WithContext(ctx).Errorf("SendStartMenu failed to send inline message: %v", err)
+			logx.WithContext(ctx).Errorf("SendStartMenu failed to send inline message(%v) langCode(%+v) selectText(%+v) inlineButtons(%+v)",
+				err, langCode, selectText, inlineButtons)
 			return err
 		}
 	}

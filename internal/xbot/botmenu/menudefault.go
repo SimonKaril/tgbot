@@ -419,7 +419,8 @@ func handleSubMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 			},
 		})
 		if err != nil {
-			logx.WithContext(ctx).Errorf("handleSubMenu failed to send inline message: %v", err)
+			logx.WithContext(ctx).Errorf("handleSubMenu failed to send inline message(%v) langCode(%+v) selectText(%+v) inlineButtons(%+v)",
+				err, userLang, selectText, inlineButtons)
 			return err
 		}
 	}

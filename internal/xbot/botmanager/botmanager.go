@@ -76,6 +76,20 @@ func (m *BotManager) LoadBot(ctx context.Context) error {
 				continue
 			}
 
+			if botToken.Description != "" {
+				// 设置机器人描述
+				descriptionParams := &bot.SetMyDescriptionParams{
+					Description: botToken.Description,
+				}
+
+				// 发送请求设置描述
+				success, descErr := b.GetClient().SetMyDescription(ctx, descriptionParams)
+				if descErr != nil {
+					logx.WithContext(ctx).Errorf("LoadBot set bot desc err desc(%s) err(%v)", botToken.Description, err)
+				} else if !success {
+					logx.WithContext(ctx).Errorf("LoadBot set bot desc fail desc(%s)", botToken.Description)
+				}
+			}
 			m.mutex.Lock()
 			m.botMap[botToken.BotToken] = b
 			m.mutex.Unlock()
@@ -109,7 +123,7 @@ func (m *BotManager) GetName(ctx context.Context, token string) (string, error) 
 	// 先尝试从缓存中获取
 	tgBot, ok = m.GetBot(ctx, token)
 	if !ok {
-		logx.WithContext(ctx).Infof("Bot with token %s not found in cache, creating temporary instance", token)
+		logx.WithContext(ctx).Infof("GetName Bot with token %s not found in cache, creating temporary instance", token)
 		// 如果缓存中没有，临时创建一个bot实例
 		tgBot, err = xbot.NewBot(0, token, "", nil, ctx) // 使用零值作为companyID，不需要webhook和handler
 		if err != nil {
@@ -126,8 +140,8 @@ func (m *BotManager) GetName(ctx context.Context, token string) (string, error) 
 	return botUser.Username, nil
 }
 
-func (m *BotManager) CreateToken(ctx context.Context, companyID int64, token string) error {
-	logx.WithContext(ctx).Debugf("CreateOrUpdateToken companyID: %d, token: %s", companyID, token)
+func (m *BotManager) CreateToken(ctx context.Context, companyID int64, token, des string) error {
+	logx.WithContext(ctx).Debugf("CreateToken companyID: %d, token: %s", companyID, token)
 
 	if token != "" {
 		// 兜底防止有已存在的情况，已存在需停止
@@ -136,7 +150,7 @@ func (m *BotManager) CreateToken(ctx context.Context, companyID int64, token str
 		if ok {
 			err := oldBot.Stop(ctx)
 			if err != nil {
-				logx.WithContext(ctx).Errorf("CreateOrUpdateToken failed to stop bot: %v", err)
+				logx.WithContext(ctx).Errorf("CreateToken failed to stop bot: %v", err)
 				return err
 			}
 		}
@@ -147,29 +161,44 @@ func (m *BotManager) CreateToken(ctx context.Context, companyID int64, token str
 
 	newBot, err := xbot.NewBot(companyID, token, m.webhookUrl, m.botHandlerFunc, ctx)
 	if err != nil {
-		logx.WithContext(ctx).Errorf("LoadBot failed to create bot %s: %v", token, err)
+		logx.WithContext(ctx).Errorf("CreateToken failed to create bot %s: %v", token, err)
 		return err
 	}
 
 	// 检查bot是否已绑定webhook，如果已绑定则删除
 	webhookInfo, err := newBot.GetClient().GetWebhookInfo(ctx)
 	if err != nil {
-		logx.WithContext(ctx).Errorf("CreateOrUpdateToken failed to get webhook info: %v", err)
+		logx.WithContext(ctx).Errorf("CreateToken failed to get webhook info: %v", err)
 		return err
 	}
 	// 如果webhook URL不为空，说明已经绑定了webhook
 	if webhookInfo.URL != "" {
-		logx.WithContext(ctx).Infof("CreateOrUpdateToken bot has webhook bound, deleting webhook: %s", webhookInfo.URL)
+		logx.WithContext(ctx).Infof("CreateToken bot has webhook bound, deleting webhook: %s", webhookInfo.URL)
 		if _, err = newBot.GetClient().DeleteWebhook(ctx, &bot.DeleteWebhookParams{
 			DropPendingUpdates: false, // 不丢弃待处理的更新
 		}); err != nil {
-			logx.WithContext(ctx).Errorf("CreateOrUpdateToken failed to delete existing webhook: %w", err)
+			logx.WithContext(ctx).Errorf("CreateToken failed to delete existing webhook: %w", err)
 			return err
 		}
 	}
 
+	if des != "" {
+		// 设置机器人描述
+		descriptionParams := &bot.SetMyDescriptionParams{
+			Description: des,
+		}
+
+		// 发送请求设置描述
+		success, descErr := newBot.GetClient().SetMyDescription(ctx, descriptionParams)
+		if descErr != nil {
+			logx.WithContext(ctx).Errorf("CreateToken set bot desc err desc(%s) err(%v)", des, err)
+		} else if !success {
+			logx.WithContext(ctx).Errorf("CreateToken set bot desc fail desc(%s)", des)
+		}
+	}
+
 	if err = newBot.Start(ctx); err != nil {
-		logx.WithContext(ctx).Errorf("CreateOrUpdateToken failed to start bot %s: %v", token, err)
+		logx.WithContext(ctx).Errorf("CreateToken failed to start bot %s: %v", token, err)
 		return err
 	}
 
@@ -179,48 +208,63 @@ func (m *BotManager) CreateToken(ctx context.Context, companyID int64, token str
 	return nil
 }
 
-func (m *BotManager) UpdateToken(ctx context.Context, companyID int64, oldToken, token string) error {
-	logx.WithContext(ctx).Debugf("CreateOrUpdateToken companyID: %d, token: %s, oldToken: %s", companyID, token, oldToken)
+func (m *BotManager) UpdateToken(ctx context.Context, companyID int64, oldToken, token, des string) error {
+	logx.WithContext(ctx).Debugf("UpdateToken companyID: %d, token: %s, oldToken: %s", companyID, token, oldToken)
 
 	if token != "" {
 		// 已存在需停止
 		oldBot, ok := m.GetBot(ctx, oldToken)
 		if !ok {
-			return fmt.Errorf("CreateOrUpdateToken failed to get bot token(%s)", oldToken)
+			return fmt.Errorf("UpdateToken failed to get bot token(%s)", oldToken)
 		}
 
 		err := oldBot.Stop(ctx)
 		if err != nil {
-			logx.WithContext(ctx).Errorf("CreateOrUpdateToken failed to stop bot: %v", err)
+			logx.WithContext(ctx).Errorf("UpdateToken failed to stop bot: %v", err)
 			return err
 		}
 	}
 
 	newBot, err := xbot.NewBot(companyID, token, m.webhookUrl, m.botHandlerFunc, ctx)
 	if err != nil {
-		logx.WithContext(ctx).Errorf("LoadBot failed to create bot %s: %v", token, err)
+		logx.WithContext(ctx).Errorf("UpdateToken failed to create bot %s: %v", token, err)
 		return err
 	}
 
 	// 检查bot是否已绑定webhook，如果已绑定则删除
 	webhookInfo, err := newBot.GetClient().GetWebhookInfo(ctx)
 	if err != nil {
-		logx.WithContext(ctx).Errorf("CreateOrUpdateToken failed to get webhook info: %v", err)
+		logx.WithContext(ctx).Errorf("UpdateToken failed to get webhook info: %v", err)
 		return err
 	}
 	// 如果webhook URL不为空，说明已经绑定了webhook
 	if webhookInfo.URL != "" {
-		logx.WithContext(ctx).Infof("CreateOrUpdateToken bot has webhook bound, deleting webhook: %s", webhookInfo.URL)
+		logx.WithContext(ctx).Infof("UpdateToken bot has webhook bound, deleting webhook: %s", webhookInfo.URL)
 		if _, err = newBot.GetClient().DeleteWebhook(ctx, &bot.DeleteWebhookParams{
 			DropPendingUpdates: false, // 不丢弃待处理的更新
 		}); err != nil {
-			logx.WithContext(ctx).Errorf("CreateOrUpdateToken failed to delete existing webhook: %w", err)
+			logx.WithContext(ctx).Errorf("UpdateToken failed to delete existing webhook: %w", err)
 			return err
 		}
 	}
 
+	if des != "" {
+		// 设置机器人描述
+		descriptionParams := &bot.SetMyDescriptionParams{
+			Description: des,
+		}
+
+		// 发送请求设置描述
+		success, descErr := newBot.GetClient().SetMyDescription(ctx, descriptionParams)
+		if descErr != nil {
+			logx.WithContext(ctx).Errorf("UpdateToken set bot desc err desc(%s) err(%v)", des, err)
+		} else if !success {
+			logx.WithContext(ctx).Errorf("UpdateToken set bot desc fail desc(%s)", des)
+		}
+	}
+
 	if err = newBot.Start(ctx); err != nil {
-		logx.WithContext(ctx).Errorf("LoadBot failed to start bot %s: %v", token, err)
+		logx.WithContext(ctx).Errorf("UpdateToken failed to start bot %s: %v", token, err)
 		return err
 	}
 
