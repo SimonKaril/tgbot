@@ -192,7 +192,7 @@ func (m *BotManager) CreateToken(ctx context.Context, companyID int64, token, de
 		// 发送请求设置描述
 		success, descErr := newBot.GetClient().SetMyDescription(ctx, descriptionParams)
 		if descErr != nil {
-			logx.WithContext(ctx).Errorf("CreateToken set bot desc err desc(%s) err(%v)", des, err)
+			logx.WithContext(ctx).Errorf("CreateToken set bot desc err desc(%s) err(%v)", des, descErr)
 		} else if !success {
 			logx.WithContext(ctx).Errorf("CreateToken set bot desc fail desc(%s)", des)
 		}
@@ -246,21 +246,6 @@ func (m *BotManager) UpdateToken(ctx context.Context, companyID int64, oldToken,
 		}); err != nil {
 			logx.WithContext(ctx).Errorf("UpdateToken failed to delete existing webhook: %w", err)
 			return err
-		}
-	}
-
-	if des != "" {
-		// 设置机器人描述
-		descriptionParams := &bot.SetMyDescriptionParams{
-			Description: des,
-		}
-
-		// 发送请求设置描述
-		success, descErr := newBot.GetClient().SetMyDescription(ctx, descriptionParams)
-		if descErr != nil {
-			logx.WithContext(ctx).Errorf("UpdateToken set bot desc err desc(%s) err(%v)", des, err)
-		} else if !success {
-			logx.WithContext(ctx).Errorf("UpdateToken set bot desc fail desc(%s)", des)
 		}
 	}
 
@@ -354,5 +339,35 @@ func (m *BotManager) AddBot(ctx context.Context, companyID int64, token string) 
 	m.mutex.Unlock()
 
 	logx.WithContext(ctx).Infof("AddBot successfully added bot with token: %s", token)
+	return nil
+}
+
+func (m *BotManager) UpdateDes(ctx context.Context, token, des string) error {
+	logx.WithContext(ctx).Debugf("UpdateDes token: %s, des: %d", token, des)
+	if token == "" || des == "" {
+		logx.WithContext(ctx).Errorf("UpdateDes token(%s) or des(%s) err!", token, des)
+	}
+
+	exitBot, ok := m.GetBot(ctx, token)
+	if !ok {
+		return fmt.Errorf("UpdateDes failed to get bot token(%s)", token)
+	}
+
+	if des != "" {
+		// 设置机器人描述
+		descriptionParams := &bot.SetMyDescriptionParams{
+			Description: des,
+		}
+
+		// 发送请求设置描述
+		success, descErr := exitBot.GetClient().SetMyDescription(ctx, descriptionParams)
+		if descErr != nil {
+			logx.WithContext(ctx).Errorf("UpdateDes set bot desc err desc(%s) err(%v)", des, descErr)
+			return descErr
+		} else if !success {
+			logx.WithContext(ctx).Errorf("UpdateDes set bot desc fail desc(%s)", des)
+		}
+	}
+
 	return nil
 }
