@@ -111,7 +111,7 @@ func (l *AddOrUpdateMenuLogic) addMenu(in *tgbot.AddOrUpdateMenuRequest, menus *
 	}
 	if len(*menus) > 0 {
 		sortOrder = (*menus)[len(*menus)-1].SortOrder + 1
-		sortBy = int32(len(*menus) + 1)
+		sortBy = int32(len(*menus))
 	}
 	// 组装menu
 	menu := &model.TgBotMenu{
