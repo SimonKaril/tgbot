@@ -71,11 +71,6 @@ func (m *BotManager) LoadBot(ctx context.Context) error {
 				continue
 			}
 
-			if startErr := b.Start(ctx); startErr != nil {
-				logx.WithContext(ctx).Errorf("LoadBot failed to start bot %s: %v", botToken.BotToken, err)
-				continue
-			}
-
 			if botToken.Description != "" {
 				// 设置机器人描述
 				descriptionParams := &bot.SetMyDescriptionParams{
@@ -90,6 +85,12 @@ func (m *BotManager) LoadBot(ctx context.Context) error {
 					logx.WithContext(ctx).Errorf("LoadBot set bot desc fail desc(%s)", botToken.Description)
 				}
 			}
+
+			if startErr := b.Start(ctx); startErr != nil {
+				logx.WithContext(ctx).Errorf("LoadBot failed to start bot %s: %v", botToken.BotToken, err)
+				continue
+			}
+
 			m.mutex.Lock()
 			m.botMap[botToken.BotToken] = b
 			m.mutex.Unlock()
