@@ -183,3 +183,20 @@ func (p *tgBotMenusOprDao) DeleteSubMenusRecursively(ctx context.Context, menuId
 		return nil
 	})
 }
+
+func (p *tgBotMenusOprDao) UpdateMenus(ctx context.Context, menus *[]model.TgBotMenu) error {
+	return p.GetSessionContext(ctx).Transaction(func(tx *gorm.DB) error {
+		for _, menu := range *menus {
+			if err := tx.Model(&menu).
+				Select("sort_order", "sort_by").
+				Where("id = ?", menu.ID).
+				Updates(map[string]interface{}{
+					"sort_order": menu.SortOrder,
+					"sort_by":    menu.SortBy,
+				}).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}

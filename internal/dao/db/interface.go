@@ -46,6 +46,8 @@ type TgBotMenusDao interface {
 	FindByCompanyIDAndParentId(ctx context.Context, companyId int64, parentId int64) (*[]model.TgBotMenu, error)
 	// 开事务删除所有子订单
 	DeleteSubMenusRecursively(ctx context.Context, menuId int64) error
+
+	UpdateMenus(ctx context.Context, menus *[]model.TgBotMenu) error
 }
 
 // tgBot菜单内容
