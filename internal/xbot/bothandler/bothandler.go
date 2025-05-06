@@ -89,7 +89,9 @@ func handleStart(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct,
 		return
 	}
 
-	if err = botmenu.SendStartMenu(ctx, b, tgUpdate, i18nBundle, dBOperator, exitBot.GetCompanyID(), botInfo, companyUrls); err != nil {
+	langCode := botInfo.DefLang
+
+	if err = botmenu.SendStartMenu(ctx, b, tgUpdate, i18nBundle, dBOperator, exitBot.GetCompanyID(), botInfo, companyUrls, langCode); err != nil {
 		logx.WithContext(ctx).Errorf("handleStart error sending default message: %v", err)
 	}
 
@@ -107,11 +109,11 @@ func handleDefault(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 		return
 	}
 
-	userLang := tgUpdate.LangCode
+	userLang := botInfo.DefLang
 	// 不是三个默认的其中一个给予默认值
-	if userLang != "zh" && userLang != "en" && userLang != "vi" {
-		userLang = botInfo.DefLang
-	}
+	//if userLang != "zh" && userLang != "en" && userLang != "vi" {
+	//	userLang = botInfo.DefLang
+	//}
 	exitBot, _ := botGetter.GetBot(ctx, b.Token())
 
 	if err = botmenu.DefaultMenu(ctx, b, tgUpdate, userLang, exitBot.GetCompanyID(), dBOperator, rpc, i18nBundle, companyUrls); err != nil {

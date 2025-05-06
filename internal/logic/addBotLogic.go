@@ -125,7 +125,7 @@ func (l *AddBotLogic) createBot(in *tgbot.AddBotRequest, botInfo *model.TgBotTok
 	}
 
 	// 启动bot
-	if err = l.svcCtx.BotManager.CreateToken(l.ctx, in.CompanyId, in.BotToken); err != nil {
+	if err = l.svcCtx.BotManager.CreateToken(l.ctx, in.CompanyId, in.BotToken, in.Des); err != nil {
 		l.Logger.Errorf("AddBot CreateToken err in(%+v), err(%+v)", in, err)
 		return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
 	}
@@ -157,7 +157,7 @@ func (l *AddBotLogic) updateBot(in *tgbot.AddBotRequest, botInfo *model.TgBotTok
 
 	if botInfo.BotToken != in.BotToken {
 		// token有修改需重启
-		if err = l.svcCtx.BotManager.UpdateToken(l.ctx, in.CompanyId, botInfo.BotToken, in.BotToken); err != nil {
+		if err = l.svcCtx.BotManager.UpdateToken(l.ctx, in.CompanyId, botInfo.BotToken, in.BotToken, in.Des); err != nil {
 			l.Logger.Errorf("AddBot UpdateToken err in(%+v), err(%+v)", in, err)
 			return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
 		}
