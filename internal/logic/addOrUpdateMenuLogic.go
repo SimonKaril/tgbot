@@ -109,6 +109,11 @@ func (l *AddOrUpdateMenuLogic) addMenu(in *tgbot.AddOrUpdateMenuRequest, menus *
 		}
 		*menus = filteredMenus
 	}
+	if len(*menus) > base.MaximumNumberOfMenus {
+		// 不能超过最大菜单数
+		l.Logger.Errorf("AddOrUpdateMenu menu num err, menus(%+v)", menus)
+		return packageBaseResponse(svcErr.SvcErrorMaxLimitCount, svcErr.ErrorMaxLimitCountTxt), nil
+	}
 	if len(*menus) > 0 {
 		sortOrder = (*menus)[len(*menus)-1].SortOrder + 1
 		sortBy = int32(len(*menus))

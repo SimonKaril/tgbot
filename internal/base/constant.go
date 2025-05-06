@@ -27,3 +27,7 @@ const (
 	FunctionKeyGetDefaultCurrency = "getDefaultCurrency"
 	FunctionKeyGetVipLevel        = "getVipLevel"
 )
+
+const (
+	MaximumNumberOfMenus = 10
+)
