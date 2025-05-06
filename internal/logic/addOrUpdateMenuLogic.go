@@ -68,6 +68,10 @@ func (l *AddOrUpdateMenuLogic) AddOrUpdateMenu(in *tgbot.AddOrUpdateMenuRequest)
 }
 
 func (l *AddOrUpdateMenuLogic) addMenu(in *tgbot.AddOrUpdateMenuRequest, menus *[]model.TgBotMenu, botInfo *model.TgBotToken) (*tgbot.BaseResponse, error) {
+	if checkResult := l.checkMenuText(in); checkResult == false {
+		l.Logger.Errorf("AddOrUpdateMenu addMenu checkResult is false in(%+v)", in)
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
+	}
 	sortOrder := int32(1)
 	sortBy := int32(1)
 	if in.ParentId > 0 {
@@ -109,7 +113,7 @@ func (l *AddOrUpdateMenuLogic) addMenu(in *tgbot.AddOrUpdateMenuRequest, menus *
 		}
 		*menus = filteredMenus
 	}
-	if len(*menus) > base.MaximumNumberOfMenus {
+	if len(*menus) >= base.MaximumNumberOfMenus {
 		// 不能超过最大菜单数
 		l.Logger.Errorf("AddOrUpdateMenu menu num err, menus(%+v)", menus)
 		return packageBaseResponse(svcErr.SvcErrorMaxLimitCount, svcErr.ErrorMaxLimitCountTxt), nil
@@ -161,6 +165,26 @@ func (l *AddOrUpdateMenuLogic) addMenu(in *tgbot.AddOrUpdateMenuRequest, menus *
 	go l.recordOperationLog(nil, menu, nil, &menuContent, in.UserId, true)
 
 	return packageBaseResponse(svcErr.Success, svcErr.SuccessTxt), nil
+}
+
+func (l *AddOrUpdateMenuLogic) checkMenuText(in *tgbot.AddOrUpdateMenuRequest) bool {
+	switch in.Type {
+	case base.MenuTypeInformation:
+		// 文本信息不能为空
+		if in.Content == nil || len(in.Content) == 0 || in.Content[0].Text == "" {
+			return false
+		}
+	case base.MenuTypeSubMenu:
+		return true
+	case base.MenuTypeWebLink:
+		// 链接不能为空
+		if in.Content == nil || len(in.Content) == 0 || in.Content[0].Url == "" {
+			return false
+		}
+	default:
+		return false
+	}
+	return true
 }
 
 func (l *AddOrUpdateMenuLogic) updateMenu(in *tgbot.AddOrUpdateMenuRequest) (*tgbot.BaseResponse, error) {
