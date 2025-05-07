@@ -4,11 +4,13 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"git.168tzi.com/cash/common/constant"
+	"github.com/shopspring/decimal"
 	"regexp"
 	"strconv"
 	"strings"
 	"text/template"
+
+	"git.168tzi.com/cash/common/constant"
 
 	"git.168tzi.com/cash/common/protocol/finance"
 	"git.168tzi.com/cash/common/protocol/userGroup"
@@ -247,34 +249,44 @@ func createTemplateFunctions(ctx context.Context, companyID int64, account strin
 					logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetDefaultCurrency GetUserInfoByUserId user rpc error: %v", err)
 					return ""
 				}
+
+				currency := userResp.User.DefaultCurrency
+
 				walletResp, err := finance.NewFinanceClient(rpc.FinanceCli.Conn()).ListUserWallet(ctx, &finance.ListUserWalletRequest{
 					UserId:   userResp.User.Id,
-					Currency: userResp.User.DefaultCurrency,
+					Currency: currency,
 				})
 				if err != nil {
 					logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetDefaultCurrency ListUserWallet finance rpc error: %v", err)
 					return ""
 				}
+
 				for _, wallet := range walletResp.WalletList {
 					if wallet.Type == finance.WalletType_Cash {
-						return wallet.Amount
+						// 返回金额和币种的组合
+						amount, err := decimal.NewFromString(wallet.Amount)
+						if err != nil {
+							logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetDefaultCurrency decimal.NewFromString error: %v", err)
+							return ""
+						}
+						return amount.Round(2).String() + currency
 					}
 				}
 				return ""
 			}
 		case base.FunctionKeyGetVipLevel:
-			funcMap[localKey] = func() uint32 {
+			funcMap[localKey] = func() string {
 				userResp, err := users.NewUsersClient(rpc.UsersCli.Conn()).GetUserInfoByAccount(ctx, &users.AccountRequest{Account: account, CompanyId: companyID})
 				if err != nil {
 					logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetVipLevel getUserInfoByAccount error: %+v", err)
-					return 0
+					return ""
 				}
 				userGroupResp, err := userGroup.NewMemberVipClient(rpc.UserGroupCli.Conn()).GetMemberVip(ctx, &userGroup.GetMemberVipRequest{UserId: userResp.User.Id})
 				if err != nil {
 					logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetVipLevel NewMemberVipClient error: %+v", err)
-					return 0
+					return ""
 				}
-				return userGroupResp.VipLevel.Level
+				return userGroupResp.VipLevel.VipType
 			}
 		default:
 			funcMap[localKey] = func() string {

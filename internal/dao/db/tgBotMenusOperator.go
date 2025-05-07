@@ -169,13 +169,13 @@ func (p *tgBotMenusOprDao) DeleteSubMenusRecursively(ctx context.Context, menuId
 
 		if len(infoMenuIds) > 0 {
 			// 删除菜单内容
-			if err := tx.Where("menu_id IN ?", infoMenuIds).Delete(&model.TgBotMenuContent{}).Error; err != nil {
+			if err := tx.Table(model.TableNameTgBotMenuContent).Where("menu_id IN ?", infoMenuIds).Delete(&model.TgBotMenuContent{}).Error; err != nil {
 				logx.WithContext(ctx).Errorf("DeleteSubMenusRecursively delete menu err: %v", err)
 				return err
 			}
 		}
 
-		if err := tx.Where("id IN ?", subMenuIds).Delete(&model.TgBotMenu{}).Error; err != nil {
+		if err := tx.Table(model.TableNameTgBotMenu).Where("id IN ?", subMenuIds).Delete(&model.TgBotMenu{}).Error; err != nil {
 			logx.WithContext(ctx).Errorf("DeleteSubMenusRecursively delete son menu err: %v", err)
 			return err
 		}
