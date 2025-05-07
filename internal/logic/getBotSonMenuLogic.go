@@ -4,6 +4,7 @@ import (
 	"context"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/tgbot/internal/dao/model"
+	"sort"
 
 	"git.168tzi.com/cash/tgbot/internal/svc"
 	"git.168tzi.com/cash/tgbot/types/tgbot"
@@ -108,6 +109,14 @@ func (l *GetBotSonMenuLogic) GetBotSonMenu(in *tgbot.GetSonMenuRequest) (*tgbot.
 	if welcContMap[menu.ID] != nil && len(welcContMap[menu.ID]) > 0 {
 		menuContent = append(menuContent, welcContMap[menu.ID]...)
 	}
+
+	// 根据sorting进行排序
+	sort.Slice(sonMenus, func(i, j int) bool {
+		if sonMenus[i].Sorting == sonMenus[j].Sorting {
+			return sonMenus[i].SortBy < sonMenus[j].SortBy
+		}
+		return sonMenus[i].Sorting < sonMenus[j].Sorting
+	})
 
 	return &tgbot.GetSonMenuResponse{
 		BaseResponse: packageBaseResponse(svcErr.Success, svcErr.SuccessTxt),
