@@ -3,6 +3,7 @@ package logic
 import (
 	"context"
 	"encoding/json"
+	"sort"
 
 	"git.168tzi.com/cash/common/mq/mqLogic"
 	"git.168tzi.com/cash/common/mq/mqMsg"
@@ -113,14 +114,9 @@ func (l *DeleteMenuLogic) DeleteMenu(in *tgbot.DeleteMenuRequest) (*tgbot.BaseRe
 
 	// 对剩余菜单按sortBy重新排序编号，确保sortBy从0开始递增
 	// 按sortBy排序
-	for i := 0; i < len(remainingMenus); i++ {
-		for j := i + 1; j < len(remainingMenus); j++ {
-			if remainingMenus[i].SortBy > remainingMenus[j].SortBy {
-				// 交换位置
-				remainingMenus[i], remainingMenus[j] = remainingMenus[j], remainingMenus[i]
-			}
-		}
-	}
+	sort.Slice(remainingMenus, func(i, j int) bool {
+		return remainingMenus[i].SortBy < remainingMenus[j].SortBy
+	})
 
 	// 重新分配sortBy值，确保从0开始递增
 	for i := 0; i < len(remainingMenus); i++ {
