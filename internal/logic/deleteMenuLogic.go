@@ -3,6 +3,8 @@ package logic
 import (
 	"context"
 	"encoding/json"
+	"sort"
+
 	"git.168tzi.com/cash/common/mq/mqLogic"
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/protocol/opsLog"
@@ -37,6 +39,7 @@ func (l *DeleteMenuLogic) DeleteMenu(in *tgbot.DeleteMenuRequest) (*tgbot.BaseRe
 		l.Logger.Errorf("DeleteMenuLogic.DeleteMenu param error in(%+v)", in)
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
 	}
+
 	// 判断tgbot是否存在
 	_, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyID(l.ctx, in.CompanyId)
 	if err != nil {
@@ -44,58 +47,55 @@ func (l *DeleteMenuLogic) DeleteMenu(in *tgbot.DeleteMenuRequest) (*tgbot.BaseRe
 		return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
 	}
 
-	// 获取在当前菜单之后的所有菜单(包括当前菜单)
+	// 获取所有菜单
 	allMenus, err := l.svcCtx.DBOperator.TgBotMenusDao.FindByCompanyID(l.ctx, in.CompanyId)
 	if err != nil {
 		l.Logger.Errorf("DeleteMenuLogic.DeleteMenu failed to find menu(%d) err(%+v)", in.MenuId, err)
 		return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
 	}
-	// 当前菜单
-	info := new(model.TgBotMenu)
-	// 所在行大于等于当前菜单的所有菜单
-	infos := make([]model.TgBotMenu, 0)
+
+	// 找到要删除的菜单
+	var menuToDelete *model.TgBotMenu
+	found := false
 	for _, v := range *allMenus {
 		if v.ID == in.MenuId {
-			info = &v
-		}
-	}
-	// 需要二次循环获取所有所在行大于等于当前菜单数据
-	for _, v := range *allMenus {
-		if v.SortOrder >= info.SortOrder && v.ID != info.ID {
-			infos = append(infos, v)
+			tmp := v // 创建副本
+			menuToDelete = &tmp
+			found = true
+			break
 		}
 	}
 
-	if info.CompanyID != in.CompanyId {
-		l.Logger.Errorf("DeleteMenuLogic.DeleteMenu info.CompanyID(%d) != in.CompanyId(%d)", info.CompanyID, in.CompanyId)
+	if !found {
+		l.Logger.Errorf("DeleteMenuLogic.DeleteMenu failed to find menu with id(%d)", in.MenuId)
+		return packageBaseResponse(svcErr.SvcErrorNoRecord, svcErr.ErrorNoRecordTxt), nil
+	}
+
+	if menuToDelete.CompanyID != in.CompanyId {
+		l.Logger.Errorf("DeleteMenuLogic.DeleteMenu info.CompanyID(%d) != in.CompanyId(%d)", menuToDelete.CompanyID, in.CompanyId)
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
 	}
 
-	haveSameSortOrder := false
-	for _, v := range infos {
-		// 排序是唯一值，需要提前
-		if v.SortBy > info.SortBy {
-			v.SortBy = v.SortBy - 1
-		}
-		// 所在行有相同的数据不需要提前
-		if v.SortOrder == info.SortOrder {
-			haveSameSortOrder = true
-		}
-		// 提前后边的所在行
-		if !haveSameSortOrder && v.SortOrder > info.SortOrder {
-			v.SortOrder = v.SortOrder - 1
-		}
-	}
+	// 处理sortOrder的重排序
+	sortOrderUpdates := l.handleSortOrderRearrangement(allMenus, menuToDelete)
 
-	if len(infos) > 0 {
-		err = l.svcCtx.DBOperator.TgBotMenusDao.UpdateMenus(l.ctx, &infos)
+	// 处理sortBy的重排序
+	sortByUpdates := l.handleSortByRearrangement(allMenus, menuToDelete)
+
+	// 合并需要更新的菜单
+	menusToUpdate := l.mergeMenusToUpdate(sortOrderUpdates, sortByUpdates)
+
+	// 批量更新菜单
+	if len(menusToUpdate) > 0 {
+		err = l.svcCtx.DBOperator.TgBotMenusDao.UpdateMenus(l.ctx, &menusToUpdate)
 		if err != nil {
-			l.Logger.Errorf("DeleteMenuLogic.DeleteMenu UpdateMenus failed to update menus err(%+v) infos(%+v)", err, infos)
+			l.Logger.Errorf("DeleteMenuLogic.DeleteMenu UpdateMenus failed to update menus err(%+v) infos(%+v)", err, menusToUpdate)
 			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 		}
 	}
 
-	if info.Type == base.MenuTypeSubMenu {
+	// 处理菜单内容删除
+	if menuToDelete.Type == base.MenuTypeSubMenu {
 		// 删除所有子菜单
 		err = l.svcCtx.DBOperator.TgBotMenusDao.DeleteSubMenusRecursively(l.ctx, in.MenuId)
 		if err != nil {
@@ -103,7 +103,7 @@ func (l *DeleteMenuLogic) DeleteMenu(in *tgbot.DeleteMenuRequest) (*tgbot.BaseRe
 			return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
 		}
 	} else {
-		// 信息、链接菜单直接删除
+		// 信息、链接菜单直接删除内容
 		err = l.svcCtx.DBOperator.TgBotMenuContentsDao.DeleteByMenuID(l.ctx, in.MenuId)
 		if err != nil {
 			l.Logger.Errorf("DeleteMenuLogic.DeleteMenu DeleteByMenuID failed to delete menu content err(%+v) menuId(%d)", err, in.MenuId)
@@ -118,9 +118,129 @@ func (l *DeleteMenuLogic) DeleteMenu(in *tgbot.DeleteMenuRequest) (*tgbot.BaseRe
 		return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
 	}
 
-	go l.recordOperationLog(info, in.UserId)
+	// 记录操作日志
+	go l.recordOperationLog(menuToDelete, in.UserId)
 
 	return packageBaseResponse(svcErr.Success, svcErr.SuccessTxt), nil
+}
+
+// 处理菜单sortOrder重排序
+func (l *DeleteMenuLogic) handleSortOrderRearrangement(allMenus *[]model.TgBotMenu, menuToDelete *model.TgBotMenu) []model.TgBotMenu {
+	menusToUpdate := make([]model.TgBotMenu, 0)
+
+	// 首先判断删除的是主菜单还是子菜单
+	isMainMenu := menuToDelete.ParentID == 0
+	haveSameSortOrder := false
+
+	// 对所有菜单进行遍历，根据类型筛选
+	for _, v := range *allMenus {
+		// 跳过要删除的菜单
+		if v.ID == menuToDelete.ID {
+			continue
+		}
+
+		// 根据菜单类型过滤
+		if (isMainMenu && v.ParentID != 0) || (!isMainMenu && v.ParentID != menuToDelete.ParentID) {
+			// 如果是主菜单，跳过所有非主菜单
+			// 如果是子菜单，跳过所有不同父菜单下的子菜单
+			continue
+		}
+
+		needUpdate := false
+
+		// 检查是否有相同sortOrder的菜单
+		if v.SortOrder == menuToDelete.SortOrder {
+			haveSameSortOrder = true
+		}
+
+		// 如果没有相同sortOrder的菜单，并且当前菜单的sortOrder大于要删除的菜单，需要减1
+		if !haveSameSortOrder && v.SortOrder > menuToDelete.SortOrder {
+			v.SortOrder = v.SortOrder - 1
+			needUpdate = true
+		}
+
+		// 只有需要更新的菜单才添加到列表中
+		if needUpdate {
+			menusToUpdate = append(menusToUpdate, v)
+		}
+	}
+
+	return menusToUpdate
+}
+
+// 处理菜单sortBy重排序
+func (l *DeleteMenuLogic) handleSortByRearrangement(allMenus *[]model.TgBotMenu, menuToDelete *model.TgBotMenu) []model.TgBotMenu {
+	// 获取所有需要重新排序的菜单
+	menusToSort := make([]model.TgBotMenu, 0)
+
+	// 首先判断删除的是主菜单还是子菜单
+	isMainMenu := menuToDelete.ParentID == 0
+
+	// 筛选需要重排序的菜单
+	if isMainMenu {
+		// 删除的是主菜单，只获取所有主菜单
+		for _, v := range *allMenus {
+			if v.ParentID == 0 && v.ID != menuToDelete.ID {
+				menusToSort = append(menusToSort, v)
+			}
+		}
+	} else {
+		// 删除的是子菜单，只获取同一父菜单下的子菜单
+		for _, v := range *allMenus {
+			if v.ParentID == menuToDelete.ParentID && v.ID != menuToDelete.ID {
+				menusToSort = append(menusToSort, v)
+			}
+		}
+	}
+
+	// 按sortBy排序
+	sort.Slice(menusToSort, func(i, j int) bool {
+		return menusToSort[i].SortBy < menusToSort[j].SortBy
+	})
+
+	// 重新分配sortBy值，确保从0开始递增
+	for i := 0; i < len(menusToSort); i++ {
+		newSortBy := int32(i)
+		if menusToSort[i].SortBy != newSortBy {
+			menusToSort[i].SortBy = newSortBy
+		}
+	}
+
+	return menusToSort
+}
+
+// 合并需要更新的菜单列表，避免重复更新
+// 当同一个菜单同时在两个列表中存在时，保留两个列表中的字段修改
+func (l *DeleteMenuLogic) mergeMenusToUpdate(list1, list2 []model.TgBotMenu) []model.TgBotMenu {
+	// 创建ID到菜单的映射，便于快速查找和合并
+	menuMap := make(map[int64]model.TgBotMenu)
+
+	// 先将list1中的菜单加入到映射
+	for _, menu := range list1 {
+		menuMap[menu.ID] = menu
+	}
+
+	// 合并list2中的菜单
+	for _, menu2 := range list2 {
+		if menu1, exists := menuMap[menu2.ID]; exists {
+			// 如果菜单已存在，合并两个菜单的修改
+			// 保留menu1的sortOrder，使用menu2的sortBy
+			mergedMenu := menu1
+			mergedMenu.SortBy = menu2.SortBy
+			menuMap[menu2.ID] = mergedMenu
+		} else {
+			// 如果菜单不存在，直接添加
+			menuMap[menu2.ID] = menu2
+		}
+	}
+
+	// 将映射转换为切片
+	result := make([]model.TgBotMenu, 0, len(menuMap))
+	for _, menu := range menuMap {
+		result = append(result, menu)
+	}
+
+	return result
 }
 
 func (l *DeleteMenuLogic) recordOperationLog(original *model.TgBotMenu, targetUserId int64) {
