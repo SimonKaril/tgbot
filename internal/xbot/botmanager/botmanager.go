@@ -129,7 +129,7 @@ func (m *BotManager) GetName(ctx context.Context, token string) (string, error) 
 		tgBot, err = xbot.NewBot(0, token, "", nil, ctx) // 使用零值作为companyID，不需要webhook和handler
 		if err != nil {
 			logx.WithContext(ctx).Errorf("GetName failed to create temporary bot instance: %v", err)
-			return "", fmt.Errorf("GetName failed to create temporary bot: %w", err)
+			return "", nil
 		}
 	}
 
