@@ -32,6 +32,7 @@ func NewAddBotLogic(ctx context.Context, svcCtx *svc.ServiceContext) *AddBotLogi
 	}
 }
 
+// todo: 系统应该设计为允许in.BotToken为空, 允许in,BotToken无效, 允许其照常入库, 并且表需要设置token为唯一索引
 // 添加Bot
 func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, error) {
 	if in.UserId == 0 || in.BotToken == "" || in.CompanyId == 0 || in.DefLang == "" || in.WelSwitch == 0 || in.MenuSwitch == 0 {
