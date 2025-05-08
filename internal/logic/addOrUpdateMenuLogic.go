@@ -3,6 +3,7 @@ package logic
 import (
 	"context"
 	"encoding/json"
+
 	"git.168tzi.com/cash/common/mq/mqLogic"
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/protocol/opsLog"
@@ -144,18 +145,9 @@ func (l *AddOrUpdateMenuLogic) addMenu(in *tgbot.AddOrUpdateMenuRequest, menus *
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
 	// 设置内容
-	content := datatypes.JSONSlice[model.ContentDetail]{}
-	for _, contentDetail := range in.Content {
-		content = append(content, model.ContentDetail{
-			LangType: contentDetail.LangType,
-			Text:     contentDetail.Text,
-			Url:      contentDetail.Url,
-		})
-	}
-	// 创建
 	menuContent := model.TgBotMenuContent{
 		MenuID:      menuID,
-		Content:     content,
+		Content:     l.buildContentDetail(in),
 		ContentType: in.Type,
 		CreateBy:    in.UserId,
 		UpdateBy:    in.UserId,
@@ -216,20 +208,10 @@ func (l *AddOrUpdateMenuLogic) updateMenu(in *tgbot.AddOrUpdateMenuRequest) (*tg
 		l.Logger.Errorf("AddOrUpdateMenu updateMenu TgBotMenusDao.Create err in(%+v), err(%+v)", in, err)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
-	// 设置内容
-	content := make([]model.ContentDetail, 0)
-	for _, contentDetail := range in.Content {
-		content = append(content, model.ContentDetail{
-			LangType: contentDetail.LangType,
-			Text:     contentDetail.Text,
-			Url:      contentDetail.Url,
-		})
-	}
-
 	// 修改内容
 	tgBotMenuContentToUpdate := model.TgBotMenuContent{
 		MenuID:      menu.ID,
-		Content:     datatypes.NewJSONSlice(content),
+		Content:     l.buildContentDetail(in),
 		ContentType: in.Type,
 		UpdateBy:    in.UserId,
 	}
@@ -256,6 +238,39 @@ func (l *AddOrUpdateMenuLogic) updateMenu(in *tgbot.AddOrUpdateMenuRequest) (*tg
 	go l.recordOperationLog(originalMenu, &menu, originalContent, &tgBotMenuContentToUpdate, in.UserId, false)
 
 	return packageBaseResponse(svcErr.Success, svcErr.SuccessTxt), nil
+}
+
+// buildContentDetail 构建菜单内容详情，处理WebLink类型的特殊逻辑
+func (l *AddOrUpdateMenuLogic) buildContentDetail(in *tgbot.AddOrUpdateMenuRequest) datatypes.JSONSlice[model.ContentDetail] {
+	content := datatypes.JSONSlice[model.ContentDetail]{}
+
+	// 对于 WebLink 类型的菜单，找出第一个非空 URL
+	var validUrl string
+	if in.Type == base.MenuTypeWebLink {
+		for _, contentDetail := range in.Content {
+			if contentDetail.Url != "" {
+				validUrl = contentDetail.Url
+				break
+			}
+		}
+	}
+
+	for _, contentDetail := range in.Content {
+		detail := model.ContentDetail{
+			LangType: contentDetail.LangType,
+			Text:     contentDetail.Text,
+			Url:      contentDetail.Url,
+		}
+
+		// 当类型为 WebLink 时，统一使用有效的 URL
+		if in.Type == base.MenuTypeWebLink {
+			detail.Url = validUrl
+		}
+
+		content = append(content, detail)
+	}
+
+	return content
 }
 
 func (l *AddOrUpdateMenuLogic) recordOperationLog(original, updated *model.TgBotMenu, originalContent, updatedContent *model.TgBotMenuContent, targetUserId int64, isCreate bool) {
