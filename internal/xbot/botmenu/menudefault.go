@@ -68,7 +68,7 @@ func DefaultMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct,
 		// 没有找到匹配的菜单，不处理
 		return nil
 	}
-
+	logx.WithContext(ctx).Infof("DefaultMenu found menuType: %v", matchedMenu.Type)
 	// 不同的菜单类型需要不同的处理方式
 	switch matchedMenu.Type {
 	case base.MenuTypeInformation:
@@ -385,11 +385,16 @@ func handleSubMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 				// 查找对应语言的URL
 				var url string
 				for _, c := range content.Content {
-					if c.LangType == userLang {
+					//if c.LangType == userLang {
+					//	url = c.Url
+					//	break
+					//}
+					if c.Url != "" {
 						url = c.Url
 						break
 					}
 				}
+				logx.WithContext(ctx).Infof("handleSubMenu url: %s", url)
 				for _, companyDomain := range companyUrls {
 					if ("https://" + companyDomain) == url {
 						url = HashUrl(tgUpdate.UserId, companyId, tgUpdate.UserName, tgUpdate.FirstName,
@@ -417,7 +422,7 @@ func handleSubMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 			inlineButtons = append(inlineButtons, rowButtons)
 		}
 	}
-
+	logx.WithContext(ctx).Infof("handleSubMenu inlineButtons(%+v)", inlineButtons)
 	// 发送内联键盘按钮
 	if len(inlineButtons) > 0 {
 		selectText := i18n.NewLocalizer(i18nBundle, userLang).MustLocalize(&i18n.LocalizeConfig{
@@ -435,6 +440,7 @@ func handleSubMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 				err, userLang, selectText, inlineButtons)
 			return err
 		}
+		logx.WithContext(ctx).Infof("handleSubMenu send inline message successfully, langCode(%+v) selectText(%+v) inlineButtons(%+v)", userLang, selectText, inlineButtons)
 	}
 
 	return nil

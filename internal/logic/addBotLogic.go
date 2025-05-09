@@ -162,7 +162,7 @@ func (l *AddBotLogic) updateBot(in *tgbot.AddBotRequest, botInfo *model.TgBotTok
 			l.Logger.Errorf("AddBot UpdateToken err in(%+v), err(%+v)", in, err)
 			return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
 		}
-	} else if botInfo.Description != in.Des {
+	} else if in.Des != "" {
 		if err = l.svcCtx.BotManager.UpdateDes(l.ctx, botInfo.BotToken, in.Des); err != nil {
 			l.Logger.Errorf("AddBot UpdateDes err in(%+v), err(%+v)", in, err)
 			return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
