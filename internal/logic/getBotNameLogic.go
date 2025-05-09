@@ -30,7 +30,7 @@ func (l *GetBotNameLogic) GetBotName(in *tgbot.GetBotNameRequest) (*tgbot.GetBot
 	if in.BotToken == "" {
 		l.Logger.Errorf("GetBotName param err in(%+v)", in)
 		return &tgbot.GetBotNameResponse{
-			BaseResponse: packageBaseResponse(svcErr.SvcErrorTgBotTokenIllegal, svcErr.ErrorTgBotTokenIllegalTxt),
+			BaseResponse: packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt),
 		}, nil
 	}
 
@@ -45,7 +45,7 @@ func (l *GetBotNameLogic) GetBotName(in *tgbot.GetBotNameRequest) (*tgbot.GetBot
 		l.Logger.Errorf("GetBotName GetName err name nil in(%+v), err(%+v)", in, err)
 		return &tgbot.GetBotNameResponse{
 			// todo: 需修改为新的错误码(无效apitoken)
-			BaseResponse: packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt),
+			BaseResponse: packageBaseResponse(svcErr.SvcErrorTgBotTokenIllegal, svcErr.ErrorTgBotTokenIllegalTxt),
 		}, nil
 	}
 

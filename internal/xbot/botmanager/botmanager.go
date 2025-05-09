@@ -344,29 +344,31 @@ func (m *BotManager) AddBot(ctx context.Context, companyID int64, token string) 
 
 func (m *BotManager) UpdateDes(ctx context.Context, token, des string) error {
 	logx.WithContext(ctx).Debugf("UpdateDes token: %s, des: %d", token, des)
-	if token == "" || des == "" {
-		logx.WithContext(ctx).Errorf("UpdateDes token(%s) or des(%s) err!", token, des)
+	if token == "" {
+		logx.WithContext(ctx).Errorf("UpdateDes token(%s) err!", token)
+		return fmt.Errorf("UpdateDes token(%s) err", token)
 	}
 
 	exitBot, ok := m.GetBot(ctx, token)
 	if !ok {
 		return fmt.Errorf("UpdateDes failed to get bot token(%s)", token)
 	}
+	if des == "" {
+		logx.WithContext(ctx).Infof("UpdateDes bot desc nil")
+	}
 
-	if des != "" {
-		// 设置机器人描述
-		descriptionParams := &bot.SetMyDescriptionParams{
-			Description: des,
-		}
+	// 设置机器人描述
+	descriptionParams := &bot.SetMyDescriptionParams{
+		Description: des,
+	}
 
-		// 发送请求设置描述
-		success, descErr := exitBot.GetClient().SetMyDescription(ctx, descriptionParams)
-		if descErr != nil {
-			logx.WithContext(ctx).Errorf("UpdateDes set bot desc err desc(%s) err(%v)", des, descErr)
-			return descErr
-		} else if !success {
-			logx.WithContext(ctx).Errorf("UpdateDes set bot desc fail desc(%s)", des)
-		}
+	// 发送请求设置描述
+	success, descErr := exitBot.GetClient().SetMyDescription(ctx, descriptionParams)
+	if descErr != nil {
+		logx.WithContext(ctx).Errorf("UpdateDes set bot desc err desc(%s) err(%v)", des, descErr)
+		return descErr
+	} else if !success {
+		logx.WithContext(ctx).Errorf("UpdateDes set bot desc fail desc(%s)", des)
 	}
 
 	return nil

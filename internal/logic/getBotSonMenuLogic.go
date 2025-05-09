@@ -90,8 +90,12 @@ func (l *GetBotSonMenuLogic) GetBotSonMenu(in *tgbot.GetSonMenuRequest) (*tgbot.
 	welcContMap := make(map[int64][]*tgbot.ContentDetail)
 	for _, v := range *content {
 		for _, vv := range v.Content {
+			langtype := vv.LangType
+			if langtype == "eg" {
+				langtype = "en"
+			}
 			welcContMap[v.MenuID] = append(welcContMap[v.MenuID], &tgbot.ContentDetail{
-				LangType: vv.LangType,
+				LangType: langtype,
 				Text:     vv.Text,
 				Url:      vv.Url,
 			})
