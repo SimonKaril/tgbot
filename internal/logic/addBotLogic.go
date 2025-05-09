@@ -44,7 +44,7 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 	if in.MenuLocations != nil && len(in.MenuLocations) > 0 {
 		if err := CheckMenuLocationsSequence(in.MenuLocations); err != nil {
 			l.Logger.Errorf("AddBot MenuLocations validation failed: %v", err)
-			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
+			return packageBaseResponse(svcErr.SvcErrorTgBotMenuWrongOrder, svcErr.ErrorTgBotMenuWrongOrderTxt), nil
 		}
 	}
 
@@ -180,8 +180,12 @@ func (l *AddBotLogic) updateBot(in *tgbot.AddBotRequest, botInfo *model.TgBotTok
 func (l *AddBotLogic) toSlice(ptrSlice []*tgbot.ContentDetail) []model.ContentDetail {
 	res := make([]model.ContentDetail, len(ptrSlice))
 	for i, v := range ptrSlice {
+		langType := v.LangType
+		if langType == "eg" {
+			langType = "en"
+		}
 		res[i] = model.ContentDetail{
-			LangType: v.LangType,
+			LangType: langType,
 			Text:     v.Text,
 			Url:      v.Url,
 		}

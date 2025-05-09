@@ -30,7 +30,7 @@ func (l *GetBotNameLogic) GetBotName(in *tgbot.GetBotNameRequest) (*tgbot.GetBot
 	if in.BotToken == "" {
 		l.Logger.Errorf("GetBotName param err in(%+v)", in)
 		return &tgbot.GetBotNameResponse{
-			BaseResponse: packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt),
+			BaseResponse: packageBaseResponse(svcErr.SvcErrorTgBotTokenIllegal, svcErr.ErrorTgBotTokenIllegalTxt),
 		}, nil
 	}
 
