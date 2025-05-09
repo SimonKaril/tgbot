@@ -43,7 +43,7 @@ func (l *AddOrUpdateMenuLogic) AddOrUpdateMenu(in *tgbot.AddOrUpdateMenuRequest)
 	if in.MenuLocations != nil && len(in.MenuLocations) > 0 {
 		if err := CheckMenuLocationsSequence(in.MenuLocations); err != nil {
 			l.Logger.Errorf("AddOrUpdateMenu MenuLocations validation failed: %v", err)
-			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
+			return packageBaseResponse(svcErr.SvcErrorTgBotMenuWrongOrder, svcErr.ErrorTgBotMenuWrongOrderTxt), nil
 		}
 	}
 
@@ -256,8 +256,12 @@ func (l *AddOrUpdateMenuLogic) buildContentDetail(in *tgbot.AddOrUpdateMenuReque
 	}
 
 	for _, contentDetail := range in.Content {
+		langType := contentDetail.LangType
+		if langType == "eg" {
+			langType = "en"
+		}
 		detail := model.ContentDetail{
-			LangType: contentDetail.LangType,
+			LangType: langType,
 			Text:     contentDetail.Text,
 			Url:      contentDetail.Url,
 		}

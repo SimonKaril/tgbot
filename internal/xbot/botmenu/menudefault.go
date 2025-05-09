@@ -107,8 +107,8 @@ func handleInformationMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpd
 		return err
 	}
 
-	logx.WithContext(ctx).Infof("handleInformationMenu: Menu ID: %d, Content Type: %d, Content Items: %d",
-		menu.ID, menuContent.ContentType, len(menuContent.Content))
+	logx.WithContext(ctx).Infof("handleInformationMenu: Menu ID: %d, Content Type: %d, Content Items: %+v",
+		menu.ID, menuContent.ContentType, menuContent.Content)
 
 	// 遍历所有内容寻找用户语言对应的文本
 	var text string
@@ -122,16 +122,17 @@ func handleInformationMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpd
 	}
 
 	logx.WithContext(ctx).Infof("handleInformationMenu: Content type is 2 (function template), processing templates in text")
+	logx.WithContext(ctx).Infof("handleInformationMenu: Content before text(%s)", text)
 	// 处理模板中的功能标记 {{function_key}}
 	text = processFunctionTemplate(ctx, text, tgUpdate, dBOperator, menu.CompanyID, rpc)
-
+	logx.WithContext(ctx).Infof("handleInformationMenu: Content after text(%s)", text)
 	// 发送菜单内容给用户
 	_, err = b.SendMessage(ctx, &bot.SendMessageParams{
 		ChatID: tgUpdate.UserChatId,
 		Text:   text,
 	})
 	if err != nil {
-		logx.WithContext(ctx).Errorf("handleInformationMenu failed to send message: %v", err)
+		logx.WithContext(ctx).Errorf("handleInformationMenu failed to send message(%v) text(%s)", err, text)
 		return err
 	}
 

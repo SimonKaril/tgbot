@@ -38,6 +38,8 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 			userLang := update.Message.From.LanguageCode
 			if userLang == "zh-hans" {
 				userLang = "zh"
+			} else if userLang == "eg" {
+				userLang = "en"
 			}
 			// 消息发送
 			tgUpdate.LangCode = userLang
@@ -52,6 +54,8 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 			userLang := update.CallbackQuery.From.LanguageCode
 			if userLang == "zh-hans" {
 				userLang = "zh"
+			} else if userLang == "eg" {
+				userLang = "en"
 			}
 			// 点击内联按钮
 			tgUpdate.LangCode = userLang
