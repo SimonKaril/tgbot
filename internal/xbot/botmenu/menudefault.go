@@ -114,7 +114,11 @@ func handleInformationMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpd
 	var text string
 
 	for _, content := range menuContent.Content {
-		if content.LangType == userLang {
+		langType := content.LangType
+		if langType == "eg" {
+			langType = "en"
+		}
+		if langType == userLang {
 			text = content.Text
 			logx.WithContext(ctx).Infof("handleInformationMenu: Found content for language: %s", userLang)
 			break
@@ -473,7 +477,11 @@ func handleWebLinkMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 	// 遍历所有内容寻找用户语言对应的URL
 	var url string
 	for _, content := range menuContent.Content {
-		if content.LangType == userLang {
+		langType := content.LangType
+		if langType == "eg" {
+			langType = "en"
+		}
+		if langType == userLang {
 			url = content.Url
 			break
 		}

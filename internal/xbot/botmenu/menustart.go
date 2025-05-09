@@ -103,7 +103,11 @@ func sendReplyKeyboard(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 		MessageID: base.WelcomeText,
 	})
 	for _, content := range botInfo.WelcomeContent {
-		if content.LangType == langCode {
+		langType := content.LangType
+		if langType == "eg" {
+			langType = "en"
+		}
+		if langType == langCode {
 			if content.Text != "" {
 				welcomeText = content.Text
 			}
@@ -161,7 +165,11 @@ func sendInlineButtons(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 				// 查找对应语言的URL
 				var url string
 				for _, c := range content.Content {
-					if c.LangType == langCode {
+					//if c.LangType == langCode {
+					//	url = c.Url
+					//	break
+					//}
+					if c.Url != "" {
 						url = c.Url
 						break
 					}

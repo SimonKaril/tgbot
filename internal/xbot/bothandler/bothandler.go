@@ -114,6 +114,9 @@ func handleDefault(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 	}
 
 	userLang := botInfo.DefLang
+	if userLang == "eg" {
+		userLang = "en"
+	}
 	// 不是三个默认的其中一个给予默认值
 	//if userLang != "zh" && userLang != "en" && userLang != "vi" {
 	//	userLang = botInfo.DefLang
