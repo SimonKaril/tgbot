@@ -79,7 +79,7 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 // 处理/start命令
 func handleStart(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, botGetter botmanager.BotGetter,
 	i18nBundle *i18n.Bundle, dBOperator *db.DBOperator, companyUrls []string) {
-	logx.WithContext(ctx).Debugf("handleStart token: %s, update: %v", b.Token(), tgUpdate)
+	logx.WithContext(ctx).Infof("handleStart token: %s, update: %v", b.Token(), tgUpdate)
 
 	exitBot, _ := botGetter.GetBot(ctx, b.Token())
 
@@ -179,7 +179,7 @@ func getCompanyDomain(ctx context.Context, b *bot.Bot, update *base.TgUpdateStru
 		return nil, err
 	}
 
-	logx.WithContext(ctx).Errorf("getCompanyDomain sysApiResp(%+v)", sysApiResp)
+	logx.WithContext(ctx).Errorf("getCompanyDomain companyID(%d) sysApiResp(%+v)", companyId, sysApiResp)
 	companyUrls := make([]string, 0)
 
 	for _, setting := range sysApiResp.SysLinkSettings {
@@ -188,6 +188,7 @@ func getCompanyDomain(ctx context.Context, b *bot.Bot, update *base.TgUpdateStru
 			companyUrls = append(companyUrls, setting.Url)
 		}
 	}
+	logx.WithContext(ctx).Infof("getCompanyDomain companyUrls: %+v", companyUrls)
 	return companyUrls, nil
 }
 
