@@ -31,3 +31,18 @@ const (
 const (
 	MaximumNumberOfMenus = 10
 )
+
+const (
+	TgBotMenuStart = "/start"
+)
+
+const (
+	TgBotDefaultLangEN     = "en"
+	TgBotDefaultLangEG     = "eg"
+	TgBotDefaultLangZH     = "zh"
+	TgBotDefaultLangZHHANS = "zh-hans"
+)
+
+const (
+	TgBotSortStart = 1
+)

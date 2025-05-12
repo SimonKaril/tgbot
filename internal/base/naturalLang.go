@@ -24,3 +24,13 @@ func NaturalLangInit() {
 		return
 	}
 }
+
+func CorrectLangType(langType string) string {
+	if langType == TgBotDefaultLangZHHANS {
+		return TgBotDefaultLangZH
+	}
+	if langType == TgBotDefaultLangEG {
+		langType = TgBotDefaultLangEN
+	}
+	return langType
+}

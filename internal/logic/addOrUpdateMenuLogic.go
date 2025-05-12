@@ -73,8 +73,8 @@ func (l *AddOrUpdateMenuLogic) addMenu(in *tgbot.AddOrUpdateMenuRequest, menus *
 		l.Logger.Errorf("AddOrUpdateMenu addMenu checkResult is false in(%+v)", in)
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
 	}
-	sortOrder := int32(1)
-	sortBy := int32(1)
+	sortOrder := int32(base.TgBotSortStart)
+	sortBy := int32(base.TgBotSortStart)
 	if in.ParentId > 0 {
 		parentMenu, err := l.svcCtx.DBOperator.TgBotMenusDao.FindOne(l.ctx, in.ParentId)
 		if err != nil {
@@ -121,7 +121,7 @@ func (l *AddOrUpdateMenuLogic) addMenu(in *tgbot.AddOrUpdateMenuRequest, menus *
 	}
 	if len(*menus) > 0 {
 		sortOrder = (*menus)[len(*menus)-1].SortOrder + 1
-		sortBy = int32(len(*menus)) + 1
+		sortBy = int32(len(*menus))
 	}
 	// 组装menu
 	menu := &model.TgBotMenu{
@@ -216,6 +216,10 @@ func (l *AddOrUpdateMenuLogic) updateMenu(in *tgbot.AddOrUpdateMenuRequest) (*tg
 		UpdateBy:    in.UserId,
 	}
 	err = l.svcCtx.DBOperator.TgBotMenuContentsDao.UpdateByMenuID(l.ctx, tgBotMenuContentToUpdate)
+	if err != nil {
+		l.Logger.Errorf("AddOrUpdateMenu updateMenu TgBotMenuContentsDao.UpdateByMenuID err tgBotMenuContentToUpdate(%+v), err(%+v)", tgBotMenuContentToUpdate, err)
+		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
+	}
 
 	if len(in.MenuLocations) > 0 {
 		sonMenus := make([]model.TgBotMenu, len(in.MenuLocations))
@@ -256,10 +260,7 @@ func (l *AddOrUpdateMenuLogic) buildContentDetail(in *tgbot.AddOrUpdateMenuReque
 	}
 
 	for _, contentDetail := range in.Content {
-		langType := contentDetail.LangType
-		if langType == "eg" {
-			langType = "en"
-		}
+		langType := base.CorrectLangType(contentDetail.LangType)
 		detail := model.ContentDetail{
 			LangType: langType,
 			Text:     contentDetail.Text,

@@ -24,7 +24,6 @@ func NewGetBotNameLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetBot
 	}
 }
 
-// todo: 系统应该设计为允许in.BotToken为空, 允许in,BotToken无效, 允许其照常入库, 并且表需要设置token为唯一索引
 // 获取bot name
 func (l *GetBotNameLogic) GetBotName(in *tgbot.GetBotNameRequest) (*tgbot.GetBotNameResponse, error) {
 	if in.BotToken == "" {
@@ -44,7 +43,6 @@ func (l *GetBotNameLogic) GetBotName(in *tgbot.GetBotNameRequest) (*tgbot.GetBot
 	if name == "" {
 		l.Logger.Errorf("GetBotName GetName err name nil in(%+v), err(%+v)", in, err)
 		return &tgbot.GetBotNameResponse{
-			// todo: 需修改为新的错误码(无效apitoken)
 			BaseResponse: packageBaseResponse(svcErr.SvcErrorTgBotTokenIllegal, svcErr.ErrorTgBotTokenIllegalTxt),
 		}, nil
 	}
