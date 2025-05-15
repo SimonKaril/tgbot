@@ -32,7 +32,7 @@ func NewAddBotLogic(ctx context.Context, svcCtx *svc.ServiceContext) *AddBotLogi
 	}
 }
 
-// todo: 系统应该设计为允许in.BotToken为空, 允许in,BotToken无效, 允许其照常入库, 并且表需要设置token为唯一索引
+// todo: 系统应该设计为允许in.BotToken为空, 允许in,BotToken无效, 允许其照常入库, 并且表需要设置token为唯一索引  (后续支持删除)
 // 添加Bot
 func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, error) {
 	if in.UserId == 0 || in.BotToken == "" || in.CompanyId == 0 || in.DefLang == "" || in.WelSwitch == 0 || in.MenuSwitch == 0 {
@@ -178,10 +178,7 @@ func (l *AddBotLogic) updateBot(in *tgbot.AddBotRequest, botInfo *model.TgBotTok
 func (l *AddBotLogic) toSlice(ptrSlice []*tgbot.ContentDetail) []model.ContentDetail {
 	res := make([]model.ContentDetail, len(ptrSlice))
 	for i, v := range ptrSlice {
-		langType := v.LangType
-		if langType == "eg" {
-			langType = "en"
-		}
+		langType := base.CorrectLangType(v.LangType)
 		res[i] = model.ContentDetail{
 			LangType: langType,
 			Text:     v.Text,

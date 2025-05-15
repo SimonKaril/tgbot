@@ -35,12 +35,7 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 		}
 		tgUpdate := &base.TgUpdateStruct{}
 		if update.Message != nil {
-			userLang := update.Message.From.LanguageCode
-			if userLang == "zh-hans" {
-				userLang = "zh"
-			} else if userLang == "eg" {
-				userLang = "en"
-			}
+			userLang := base.CorrectLangType(update.Message.From.LanguageCode)
 			// 消息发送
 			tgUpdate.LangCode = userLang
 			tgUpdate.InitLangCode = update.Message.From.LanguageCode
@@ -51,12 +46,7 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 			tgUpdate.Text = update.Message.Text
 			tgUpdate.UserId = update.Message.From.ID
 		} else if update.CallbackQuery != nil {
-			userLang := update.CallbackQuery.From.LanguageCode
-			if userLang == "zh-hans" {
-				userLang = "zh"
-			} else if userLang == "eg" {
-				userLang = "en"
-			}
+			userLang := base.CorrectLangType(update.CallbackQuery.From.LanguageCode)
 			// 点击内联按钮
 			tgUpdate.LangCode = userLang
 			tgUpdate.InitLangCode = update.CallbackQuery.From.LanguageCode
@@ -71,7 +61,7 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 			return
 		}
 		companyUrls, _ := getCompanyDomain(ctx, bot, tgUpdate, rpc, botGetter)
-		if tgUpdate.Text == "/start" {
+		if tgUpdate.Text == base.TgBotMenuStart {
 			handleStart(ctx, bot, tgUpdate, botGetter, i18nBundle, dBOperator, companyUrls)
 		} else {
 			handleDefault(ctx, bot, tgUpdate, rpc, botGetter, i18nBundle, dBOperator, companyUrls)
@@ -113,10 +103,7 @@ func handleDefault(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 		return
 	}
 
-	userLang := botInfo.DefLang
-	if userLang == "eg" {
-		userLang = "en"
-	}
+	userLang := base.CorrectLangType(botInfo.DefLang)
 	// 不是三个默认的其中一个给予默认值
 	//if userLang != "zh" && userLang != "en" && userLang != "vi" {
 	//	userLang = botInfo.DefLang

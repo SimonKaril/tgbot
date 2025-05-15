@@ -103,10 +103,7 @@ func sendReplyKeyboard(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 		MessageID: base.WelcomeText,
 	})
 	for _, content := range botInfo.WelcomeContent {
-		langType := content.LangType
-		if langType == "eg" {
-			langType = "en"
-		}
+		langType := base.CorrectLangType(content.LangType)
 		if langType == langCode {
 			if content.Text != "" {
 				welcomeText = content.Text

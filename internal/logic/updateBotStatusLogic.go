@@ -42,6 +42,10 @@ func (l *UpdateBotStatusLogic) UpdateBotStatus(in *tgbot.UpdateBotStatusRequest)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
 
+	if tokenInfo.BotToken == "" {
+		return packageBaseResponse(svcErr.Success, svcErr.SuccessTxt), nil
+	}
+
 	if err = l.svcCtx.DBOperator.TgBotTokensDao.UpdateStatus(l.ctx, tokenInfo.ID, int(in.Status), in.UserId); err != nil {
 		l.Logger.Errorf("UpdateBotStatus failed to update xbot companyId(%d) status(%d) err(%+v)", in.CompanyId, in.Status, err)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
