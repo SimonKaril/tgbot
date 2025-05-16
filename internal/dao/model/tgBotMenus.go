@@ -4,23 +4,26 @@
 
 package model
 
+import "gorm.io/datatypes"
+
 const TableNameTgBotMenu = "tg_bot_menus"
 
 // TgBotMenu 电报机器人菜单表
 type TgBotMenu struct {
-	ID        int64  `gorm:"column:id;primaryKey;autoIncrement:true;comment:菜单ID" json:"id"`                 // 菜单ID
-	Name      string `gorm:"column:name;not null;comment:菜单名称" json:"name"`                                  // 菜单名称
-	ParentID  int64  `gorm:"column:parent_id;not null;comment:父菜单ID，0表示主菜单" json:"parent_id"`                // 父菜单ID，0表示主菜单
-	Type      int32  `gorm:"column:type;not null;default:1;comment:菜单类型：1=信息，2=子菜单，3=网页链接" json:"type"`      // 菜单类型：1=信息，2=子菜单，3=网页链接
-	SortOrder int32  `gorm:"column:sort_order;not null;default:1;comment:菜单顺序（所在行）" json:"sort_order"`       // 排序顺序（所在行）
-	SortBy    int32  `gorm:"column:sort_by;not null;default:0;comment:排序" json:"sort_by"`                    // 排序
-	Enabled   int32  `gorm:"column:enabled;not null;default:1;comment:是否启用：1=启用，2=禁用" json:"enabled"`        // 是否启用：1=启用，2=禁用
-	BotToken  string `gorm:"column:bot_token;not null;comment:关联的机器人token ID" json:"bot_token"`              // 关联的机器人token
-	CompanyID int64  `gorm:"column:company_id;not null;comment:公司 id" json:"company_id"`                     // 公司 id
-	CreatedAt int64  `gorm:"column:created_at;not null;autoCreateTime:milli;comment:创建时间" json:"created_at"` // 创建时间
-	UpdatedAt int64  `gorm:"column:updated_at;not null;autoUpdateTime:milli;comment:更新时间" json:"updated_at"` // 更新时间
-	CreateBy  int64  `gorm:"column:create_by;comment:创建者" json:"create_by"` // 创建者
-	UpdateBy  int64  `gorm:"column:update_by;comment:更新者" json:"update_by"` // 更新者
+	ID        int64                      `gorm:"column:id;primaryKey;autoIncrement:true;comment:菜单ID" json:"id"`                 // 菜单ID
+	Name      string                     `gorm:"column:name;not null;comment:菜单名称" json:"name"`                                  // 菜单名称
+	ParentID  int64                      `gorm:"column:parent_id;not null;comment:父菜单ID，0表示主菜单" json:"parent_id"`                // 父菜单ID，0表示主菜单
+	Type      int32                      `gorm:"column:type;not null;default:1;comment:菜单类型：1=信息，2=子菜单，3=网页链接" json:"type"`      // 菜单类型：1=信息，2=子菜单，3=网页链接
+	SortOrder int32                      `gorm:"column:sort_order;not null;default:1;comment:菜单顺序（所在行）" json:"sort_order"`       // 排序顺序（所在行）
+	SortBy    int32                      `gorm:"column:sort_by;not null;default:0;comment:排序" json:"sort_by"`                    // 排序
+	Enabled   int32                      `gorm:"column:enabled;not null;default:1;comment:是否启用：1=启用，2=禁用" json:"enabled"`        // 是否启用：1=启用，2=禁用
+	BotToken  string                     `gorm:"column:bot_token;not null;comment:关联的机器人token ID" json:"bot_token"`              // 关联的机器人token
+	CompanyID int64                      `gorm:"column:company_id;not null;comment:公司 id" json:"company_id"`                     // 公司 id
+	Menus     datatypes.JSONSlice[int64] `gorm:"column:menus;not null;default:json_array();comment:菜单层级" json:"menus"`           // 菜单层级
+	CreatedAt int64                      `gorm:"column:created_at;not null;autoCreateTime:milli;comment:创建时间" json:"created_at"` // 创建时间
+	UpdatedAt int64                      `gorm:"column:updated_at;not null;autoUpdateTime:milli;comment:更新时间" json:"updated_at"` // 更新时间
+	CreateBy  int64                      `gorm:"column:create_by;comment:创建者" json:"create_by"`                                  // 创建者
+	UpdateBy  int64                      `gorm:"column:update_by;comment:更新者" json:"update_by"`                                  // 更新者
 }
 
 // TableName TgBotMenu's table name

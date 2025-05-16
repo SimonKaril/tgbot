@@ -3,6 +3,10 @@ package logic
 import (
 	"context"
 	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/tgbot/internal/base"
+	"github.com/pkg/errors"
+	"github.com/zeromicro/go-zero/core/stores/redis"
+	"time"
 
 	"git.168tzi.com/cash/tgbot/internal/svc"
 	"git.168tzi.com/cash/tgbot/types/tgbot"
@@ -33,6 +37,32 @@ func (l *GetBotNameLogic) GetBotName(in *tgbot.GetBotNameRequest) (*tgbot.GetBot
 		}, nil
 	}
 
+	// 从redis获取上次获取时间
+	lastGetTimeStr, err := l.svcCtx.CacheOperator.TgBotCache.GetNameTime(l.ctx, in.GetCompanyId())
+	if err != nil && !errors.Is(err, redis.Nil) {
+		l.Logger.Errorf("GetBotName GetNameTime fail to get name time in cache, in(%+v) err(%+v)", in, err)
+		return &tgbot.GetBotNameResponse{
+			BaseResponse: packageBaseResponse(svcErr.SvcErrorRedis, svcErr.ErrorRedisTxt),
+		}, nil
+	}
+	// 上次有获取过且没过期则判断时间
+	if len(lastGetTimeStr) > 0 {
+		lastGetTime, parseErr := time.Parse(base.TimeFormatLayout, lastGetTimeStr)
+		if parseErr != nil {
+			l.Logger.Errorf("GetBotName GetNameTime fail to parse time, in(%+v) lastGetTimeStr(%s) err(%+v)", in, lastGetTimeStr, err)
+			return &tgbot.GetBotNameResponse{
+				BaseResponse: packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt),
+			}, nil
+		}
+		currentTime := time.Now()
+		// 判断时间差是否大于30秒
+		if currentTime.Sub(lastGetTime) < base.GetNameExpire*time.Second {
+			return &tgbot.GetBotNameResponse{
+				BaseResponse: packageBaseResponse(svcErr.SvcErrorTgBotGetNameTimeErr, svcErr.ErrorTgBotGetNameTimeErrTxt),
+			}, nil
+		}
+	}
+
 	name, err := l.svcCtx.BotManager.GetName(l.ctx, in.BotToken)
 	if err != nil {
 		l.Logger.Errorf("GetBotName GetName err in(%+v), err(%+v)", in, err)
@@ -44,6 +74,13 @@ func (l *GetBotNameLogic) GetBotName(in *tgbot.GetBotNameRequest) (*tgbot.GetBot
 		l.Logger.Errorf("GetBotName GetName err name nil in(%+v), err(%+v)", in, err)
 		return &tgbot.GetBotNameResponse{
 			BaseResponse: packageBaseResponse(svcErr.SvcErrorTgBotTokenIllegal, svcErr.ErrorTgBotTokenIllegalTxt),
+		}, nil
+	}
+
+	if err = l.svcCtx.CacheOperator.TgBotCache.SetNameTime(l.ctx, in.GetCompanyId()); err != nil {
+		l.Logger.Errorf("GetBotName SetNameTime fail to set name time in cache, in(%+v) err(%+v)", in, err)
+		return &tgbot.GetBotNameResponse{
+			BaseResponse: packageBaseResponse(svcErr.SvcErrorRedis, svcErr.ErrorRedisTxt),
 		}, nil
 	}
 

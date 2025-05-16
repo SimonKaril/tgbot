@@ -75,6 +75,7 @@ func (l *AddOrUpdateMenuLogic) addMenu(in *tgbot.AddOrUpdateMenuRequest, menus *
 	}
 	sortOrder := int32(base.TgBotSortStart)
 	sortBy := int32(base.TgBotSortStart)
+	menusSlice := make([]int64, 0)
 	if in.ParentId > 0 {
 		parentMenu, err := l.svcCtx.DBOperator.TgBotMenusDao.FindOne(l.ctx, in.ParentId)
 		if err != nil {
@@ -105,6 +106,8 @@ func (l *AddOrUpdateMenuLogic) addMenu(in *tgbot.AddOrUpdateMenuRequest, menus *
 			}
 		}
 		*menus = filteredMenus
+		menusSlice = []int64(parentMenu.Menus)
+		menusSlice = append(menusSlice, in.ParentId)
 	} else {
 		filteredMenus := make([]model.TgBotMenu, 0)
 		for _, menu := range *menus {
@@ -134,6 +137,7 @@ func (l *AddOrUpdateMenuLogic) addMenu(in *tgbot.AddOrUpdateMenuRequest, menus *
 		Enabled:   base.Switch_On,
 		BotToken:  botInfo.BotToken,
 		CompanyID: in.CompanyId,
+		Menus:     datatypes.JSONSlice[int64](menusSlice),
 		CreateBy:  in.UserId,
 		UpdateBy:  in.UserId,
 	}

@@ -6,12 +6,14 @@ import (
 	"git.168tzi.com/cash/common/plugin/mq/broker"
 	"git.168tzi.com/cash/tgbot/internal/base"
 	"git.168tzi.com/cash/tgbot/internal/config"
+	"git.168tzi.com/cash/tgbot/internal/dao/cache"
 	"git.168tzi.com/cash/tgbot/internal/dao/db"
 	"git.168tzi.com/cash/tgbot/internal/rpcclient"
 	"git.168tzi.com/cash/tgbot/internal/xbot/bothandler"
 	"git.168tzi.com/cash/tgbot/internal/xbot/botmanager"
 	"github.com/nicksnyder/go-i18n/v2/i18n"
 	"github.com/zeromicro/go-zero/core/logx"
+	"github.com/zeromicro/go-zero/core/stores/redis"
 	"github.com/zeromicro/go-zero/zrpc"
 	"golang.org/x/text/language"
 	"gorm.io/driver/mysql"
@@ -22,12 +24,18 @@ var langFile = "etc/lang/"
 
 // ServiceContext 包含服务所需的上下文
 type ServiceContext struct {
-	Config     config.Config
-	BotManager *botmanager.BotManager
-	DBOperator *db.DBOperator
-	RpcCli     *rpcclient.RpcClient
-	I18nBundle *i18n.Bundle
-	Kafka      broker.Broker
+	Config        config.Config
+	BotManager    *botmanager.BotManager
+	DBOperator    *db.DBOperator
+	RpcCli        *rpcclient.RpcClient
+	I18nBundle    *i18n.Bundle
+	Kafka         broker.Broker
+	CacheOperator *CacheOperator
+}
+
+// 缓存
+type CacheOperator struct {
+	TgBotCache cache.TgBotCache
 }
 
 // NewServiceContext 创建一个新的ServiceContext
@@ -41,12 +49,50 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		panic(err)
 	}
 
+	redisCli, err := redis.NewRedis(c.Redis.RedisConf)
+	if err != nil || !redisCli.Ping() {
+		logx.Errorf("redis connect err(%+v)", err)
+		panic(0)
+	}
+
+	cacheOpr := &CacheOperator{
+		TgBotCache: cache.NewTgBotOpr(redisCli),
+	}
+
 	bk, err := kafka.NewKafkaBroker(c.Kafka.Address, kafka.PttRandom, kafka.CnmNewest)
 	if err != nil {
 		logx.Errorf("init kafka broker err (%+v)", err)
 		panic(0)
 	}
 
+	rpcCli := loadRpcClient(c)
+	conn := *_conn
+
+	// 初始化模型
+	dBOperator := &db.DBOperator{
+		TgBotMenusDao:        db.NewTgBotMenusOpr(conn),
+		TgBotTokensDao:       db.NewTgBotTokensOpr(conn),
+		TgBotMenuContentsDao: db.NewTgBotMenuContentsOpr(conn),
+		TgBotFunctionTypeDao: db.NewTgBotFunctionTypeOpr(conn),
+	}
+
+	// 初始化Bot管理器
+	botManager := botmanager.NewBotManager(dBOperator, c.Webhook.Url)
+
+	i18nBundle := loadI18nBundle()
+	botManager.SetBotHandlerFunc(bothandler.NewBotHandlerFunc(rpcCli, botManager, i18nBundle, dBOperator))
+
+	return &ServiceContext{
+		Config:        c,
+		BotManager:    botManager,
+		DBOperator:    dBOperator,
+		RpcCli:        rpcCli,
+		Kafka:         bk,
+		CacheOperator: cacheOpr,
+	}
+}
+
+func loadRpcClient(c config.Config) *rpcclient.RpcClient {
 	usersCli, err := zrpc.NewClient(c.UsersRpc)
 	if err != nil {
 		panic(err)
@@ -73,20 +119,10 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		FinanceCli:   financeCli,
 		UserGroupCli: userGroupCli,
 	}
+	return rpcCli
+}
 
-	conn := *_conn
-
-	// 初始化模型
-	dBOperator := &db.DBOperator{
-		TgBotMenusDao:        db.NewTgBotMenusOpr(conn),
-		TgBotTokensDao:       db.NewTgBotTokensOpr(conn),
-		TgBotMenuContentsDao: db.NewTgBotMenuContentsOpr(conn),
-		TgBotFunctionTypeDao: db.NewTgBotFunctionTypeOpr(conn),
-	}
-
-	// 初始化Bot管理器
-	botManager := botmanager.NewBotManager(dBOperator, c.Webhook.Url)
-
+func loadI18nBundle() *i18n.Bundle {
 	// 初始化i18n
 	i18nBundle := i18n.NewBundle(language.English)
 	i18nBundle.RegisterUnmarshalFunc("json", json.Unmarshal)
@@ -94,14 +130,5 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	i18nBundle.MustLoadMessageFile(langFile + "en.json")
 	i18nBundle.MustLoadMessageFile(langFile + "zh.json")
 	i18nBundle.MustLoadMessageFile(langFile + "vi.json")
-
-	botManager.SetBotHandlerFunc(bothandler.NewBotHandlerFunc(rpcCli, botManager, i18nBundle, dBOperator))
-
-	return &ServiceContext{
-		Config:     c,
-		BotManager: botManager,
-		DBOperator: dBOperator,
-		RpcCli:     rpcCli,
-		Kafka:      bk,
-	}
+	return i18nBundle
 }
