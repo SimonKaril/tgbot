@@ -17,8 +17,6 @@ require (
 	gorm.io/gorm v1.25.12
 )
 
-replace git.168tzi.com/cash/common => D:\code\golang\goServer\common
-
 require (
 	filippo.io/edwards25519 v1.1.0 // indirect
 	github.com/Shopify/sarama v1.34.1 // indirect
