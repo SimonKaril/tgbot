@@ -3,6 +3,7 @@ package botmenu
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"github.com/shopspring/decimal"
 	"regexp"
@@ -48,6 +49,19 @@ func DefaultMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct,
 		return nil
 	}
 
+	var menusSlice []int64
+	currentMenuId := int64(0)
+	// 获取菜单层级
+	err = json.Unmarshal([]byte(userText), &menusSlice)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("DefaultMenu failed to unmarshal menus err(%v) userText(%+v)", err, userText)
+		return err
+	}
+	// 获取当前菜单
+	if len(menusSlice) > 0 {
+		currentMenuId = menusSlice[len(menusSlice)-1]
+	}
+
 	// 将用户输入的文本与菜单名称进行匹配
 	var matchedMenu *model.TgBotMenu
 	for _, menu := range *menus {
@@ -56,10 +70,19 @@ func DefaultMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct,
 			continue
 		}
 
-		// 完全匹配菜单名称
-		if menu.Name == userText {
-			matchedMenu = &menu
-			break
+		// 匹配菜单
+		if tgUpdate.CallBackType == base.ChatCallBackTypeChatText {
+			// 聊天框消息需要完全匹配菜单名称
+			if menu.Name == userText {
+				matchedMenu = &menu
+				break
+			}
+		} else {
+			// 找出当前菜单
+			if currentMenuId == menu.ID {
+				matchedMenu = &menu
+				break
+			}
 		}
 	}
 
@@ -90,7 +113,7 @@ func handleInformationMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpd
 	// 获取菜单内容
 	menuContent, err := dBOperator.TgBotMenuContentsDao.FindByMenuID(ctx, menu.ID)
 	if err != nil {
-		logx.WithContext(ctx).Errorf("handleInformationMenu failed to get menu content: %v", err)
+		logx.WithContext(ctx).Errorf("handleInformationMenu failed to get menu(%d) content err(%+v) ", menu.ID, err)
 		return err
 	}
 
@@ -136,7 +159,7 @@ func handleInformationMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpd
 		logx.WithContext(ctx).Errorf("handleInformationMenu failed to send message(%v) text(%s)", err, text)
 		return err
 	}
-
+	logx.WithContext(ctx).Infof("handleInformationMenu send message successfully, text(%+v)", text)
 	return nil
 }
 
@@ -367,19 +390,24 @@ func handleSubMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 
 	for _, backMenu := range backMenus {
 		var inlineButton models.InlineKeyboardButton
-
+		menusJSON, _ := json.Marshal(append(menu.Menus, menu.ID))
+		callBackData, err := base.Encrypt(string(menusJSON), strconv.FormatInt(tgUpdate.UserChatId, 10))
+		if err != nil {
+			logx.WithContext(ctx).Errorf("handleSubMenu failed to encrypt menus error(%+v) menusJSON(%+v)", err, menusJSON)
+			return err
+		}
 		switch backMenu.Type {
 		case base.MenuTypeInformation:
 			// 信息类型菜单使用回调数据
 			inlineButton = models.InlineKeyboardButton{
 				Text:         backMenu.Name,
-				CallbackData: backMenu.Name,
+				CallbackData: callBackData,
 			}
 		case base.MenuTypeSubMenu:
 			// 子菜单类型也使用回调数据
 			inlineButton = models.InlineKeyboardButton{
 				Text:         backMenu.Name,
-				CallbackData: backMenu.Name,
+				CallbackData: callBackData,
 			}
 		case base.MenuTypeWebLink:
 			// 网页链接类型，设置WebApp URL
@@ -430,18 +458,20 @@ func handleSubMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 		selectText := i18n.NewLocalizer(i18nBundle, userLang).MustLocalize(&i18n.LocalizeConfig{
 			MessageID: base.SelectAnOption,
 		})
-		_, err = b.SendMessage(ctx, &bot.SendMessageParams{
+		params := &bot.SendMessageParams{
 			ChatID: tgUpdate.UserChatId,
 			Text:   selectText,
 			ReplyMarkup: &models.InlineKeyboardMarkup{
 				InlineKeyboard: inlineButtons,
 			},
-		})
+		}
+		_, err = b.SendMessage(ctx, params)
 		if err != nil {
 			logx.WithContext(ctx).Errorf("handleSubMenu failed to send inline message(%v) langCode(%+v) selectText(%+v) inlineButtons(%+v)",
 				err, userLang, selectText, inlineButtons)
 			return err
 		}
+		logx.WithContext(ctx).Infof("handleSubMenu send message successfully, params(%+v)", params)
 		logx.WithContext(ctx).Infof("handleSubMenu send inline message successfully, langCode(%+v) selectText(%+v) inlineButtons(%+v)", userLang, selectText, inlineButtons)
 	}
 
@@ -498,7 +528,7 @@ func handleWebLinkMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 	}
 	logx.WithContext(ctx).Infof("handleWebLinkMenu url(%s) companyUrls(%+v)", url, companyUrls)
 	// 发送带有网页链接的按钮给用户
-	_, err = b.SendMessage(ctx, &bot.SendMessageParams{
+	params := &bot.SendMessageParams{
 		ChatID: tgUpdate.UserChatId,
 		Text:   clickButtonBelow,
 		ReplyMarkup: &models.InlineKeyboardMarkup{
@@ -506,12 +536,13 @@ func handleWebLinkMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 				{{Text: menu.Name, WebApp: &models.WebAppInfo{URL: url}}},
 			},
 		},
-	})
+	}
+	_, err = b.SendMessage(ctx, params)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("handleWebLinkMenu failed to send message: %v", err)
 		return err
 	}
-
+	logx.WithContext(ctx).Infof("handleSubMenu send message successfully, params(%+v)", params)
 	return nil
 }
 

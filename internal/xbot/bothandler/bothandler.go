@@ -45,6 +45,7 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 			tgUpdate.UserName = update.Message.From.Username
 			tgUpdate.Text = update.Message.Text
 			tgUpdate.UserId = update.Message.From.ID
+			tgUpdate.CallBackType = base.ChatCallBackTypeChatText
 		} else if update.CallbackQuery != nil {
 			userLang := base.CorrectLangType(update.CallbackQuery.From.LanguageCode)
 			// 点击内联按钮
@@ -54,8 +55,14 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 			tgUpdate.FirstName = update.CallbackQuery.From.FirstName
 			tgUpdate.LastName = update.CallbackQuery.From.LastName
 			tgUpdate.UserName = update.CallbackQuery.From.Username
-			tgUpdate.Text = update.CallbackQuery.Data
 			tgUpdate.UserId = update.CallbackQuery.From.ID
+			tgUpdate.CallBackType = base.ChatCallBackTypeInlineButton
+			data, err := base.Decrypt(update.CallbackQuery.Data, strconv.FormatInt(tgUpdate.UserChatId, 10))
+			if err != nil {
+				logx.WithContext(ctx).Errorf("BotHandlerFunc: Decrypt error: %v", err)
+				return
+			}
+			tgUpdate.Text = data
 		} else {
 			logx.WithContext(ctx).Errorf("BotHandlerFunc: Message and CallbackQuery is nil update(%+v)", update)
 			return

@@ -2,6 +2,8 @@ package botmenu
 
 import (
 	"context"
+	"encoding/json"
+	"strconv"
 
 	"git.168tzi.com/cash/tgbot/internal/dao/db"
 	"github.com/nicksnyder/go-i18n/v2/i18n"
@@ -114,7 +116,7 @@ func sendReplyKeyboard(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 
 	// 发送普通按钮
 	if len(buttons) > 0 {
-		_, err := b.SendMessage(ctx, &bot.SendMessageParams{
+		params := &bot.SendMessageParams{
 			ChatID: tgUpdate.UserChatId,
 			Text:   welcomeText,
 			ReplyMarkup: &models.ReplyKeyboardMarkup{
@@ -122,11 +124,13 @@ func sendReplyKeyboard(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 				ResizeKeyboard:  true,
 				OneTimeKeyboard: false,
 			},
-		})
+		}
+		_, err := b.SendMessage(ctx, params)
 		if err != nil {
 			logx.WithContext(ctx).Errorf("SendStartMenu failed to send buttons message: %v", err)
 			return err
 		}
+		logx.WithContext(ctx).Infof("SendStartMenu send buttons message successfully, params(%+v)", params)
 	}
 	return nil
 }
@@ -142,19 +146,24 @@ func sendInlineButtons(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 
 	for _, menu := range backMenus {
 		var inlineButton models.InlineKeyboardButton
-
+		menusJSON, _ := json.Marshal(append(menu.Menus, menu.ID))
+		callBackData, err := base.Encrypt(string(menusJSON), strconv.FormatInt(tgUpdate.UserChatId, 10))
+		if err != nil {
+			logx.WithContext(ctx).Errorf("SendStartMenu failed to encrypt menus(%v) menusJSON(%+v)", err, menusJSON)
+			return err
+		}
 		switch menu.Type {
 		case base.MenuTypeInformation:
 			// 信息类型菜单使用回调数据
 			inlineButton = models.InlineKeyboardButton{
 				Text:         menu.Name,
-				CallbackData: menu.Name,
+				CallbackData: callBackData,
 			}
 		case base.MenuTypeSubMenu:
 			// 子菜单类型也使用回调数据
 			inlineButton = models.InlineKeyboardButton{
 				Text:         menu.Name,
-				CallbackData: menu.Name,
+				CallbackData: callBackData,
 			}
 		case base.MenuTypeWebLink:
 			// 网页链接类型，设置WebApp URL
@@ -189,21 +198,21 @@ func sendInlineButtons(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 					// 如果没有URL，退回到使用回调数据
 					inlineButton = models.InlineKeyboardButton{
 						Text:         menu.Name,
-						CallbackData: menu.Name,
+						CallbackData: callBackData,
 					}
 				}
 			} else {
 				// 没有找到内容，使用回调数据
 				inlineButton = models.InlineKeyboardButton{
 					Text:         menu.Name,
-					CallbackData: menu.Name,
+					CallbackData: callBackData,
 				}
 			}
 		default:
 			// 默认情况使用回调数据
 			inlineButton = models.InlineKeyboardButton{
 				Text:         menu.Name,
-				CallbackData: menu.Name,
+				CallbackData: callBackData,
 			}
 		}
 
@@ -222,49 +231,20 @@ func sendInlineButtons(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 		selectText := i18n.NewLocalizer(i18nBundle, langCode).MustLocalize(&i18n.LocalizeConfig{
 			MessageID: base.SelectAnOption,
 		})
-		_, err := b.SendMessage(ctx, &bot.SendMessageParams{
+		params := &bot.SendMessageParams{
 			ChatID: tgUpdate.UserChatId,
 			Text:   selectText,
 			ReplyMarkup: &models.InlineKeyboardMarkup{
 				InlineKeyboard: inlineButtons,
 			},
-		})
+		}
+		_, err := b.SendMessage(ctx, params)
 		if err != nil {
 			logx.WithContext(ctx).Errorf("SendStartMenu failed to send inline message(%v) langCode(%+v) selectText(%+v) inlineButtons(%+v)",
 				err, langCode, selectText, inlineButtons)
 			return err
 		}
-	}
-	return nil
-}
-
-// 发送默认菜单
-func sendDefaultMenu(ctx context.Context, b *bot.Bot, update *models.Update, i18nBundle *i18n.Bundle, userLang string) error {
-	buttonText := i18n.NewLocalizer(i18nBundle, userLang).MustLocalize(&i18n.LocalizeConfig{
-		MessageID: base.StartMenuButtonOpenGame,
-	})
-
-	welcomeText := i18n.NewLocalizer(i18nBundle, userLang).MustLocalize(&i18n.LocalizeConfig{
-		MessageID: base.WelcomeText,
-	})
-
-	buttons := [][]models.KeyboardButton{
-		{{Text: buttonText}},
-	}
-
-	// 发送输入框下方自定义键盘
-	_, err := b.SendMessage(ctx, &bot.SendMessageParams{
-		ChatID: update.Message.Chat.ID,
-		Text:   welcomeText,
-		ReplyMarkup: &models.ReplyKeyboardMarkup{
-			Keyboard:        buttons,
-			ResizeKeyboard:  true,
-			OneTimeKeyboard: false,
-		},
-	})
-	if err != nil {
-		logx.WithContext(ctx).Errorf("SendStartMenu failed to send buttons message: %v", err)
-		return err
+		logx.WithContext(ctx).Infof("SendStartMenu send inline message successfully, params(%+v)", params)
 	}
 	return nil
 }
