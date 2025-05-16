@@ -1,4 +1,5 @@
 -- tgBot基础信息表：存储tgBot基本信息（包括token、公司id、欢迎语、描述）
+DROP TABLE if EXISTS `tg_bot_tokens`;
 CREATE TABLE `tg_bot_tokens`
 (
     `id`               BIGINT AUTO_INCREMENT COMMENT 'id',
@@ -16,10 +17,12 @@ CREATE TABLE `tg_bot_tokens`
     `create_by`        bigint       DEFAULT NULL COMMENT '创建者',
     `update_by`        bigint       DEFAULT NULL COMMENT '更新者',
     PRIMARY KEY (`id`),
-    INDEX              `idx_company_id` (`company_id`)
+    INDEX              `idx_company_id` (`company_id`),
+    UNIQUE KEY `uk_bot_token` (`bot_token`)
 ) COMMENT '公司 tg bot token 表';
 
 -- 菜单表：存储所有菜单项（包括主菜单和子菜单）
+DROP TABLE if EXISTS `tg_bot_menus`;
 CREATE TABLE `tg_bot_menus`
 (
     `id`         BIGINT AUTO_INCREMENT COMMENT '菜单ID',
@@ -31,6 +34,7 @@ CREATE TABLE `tg_bot_menus`
     `enabled`    TINYINT      DEFAULT 1  NOT NULL COMMENT '是否启用：1=启用，2=禁用',
     `bot_token`  VARCHAR(126) DEFAULT '' NOT NULL COMMENT '关联的机器人token ID',
     `company_id` BIGINT       DEFAULT 0  NOT NULL COMMENT '公司 id',
+    `menus`      JSON         DEFAULT (JSON_ARRAY()) NULL COMMENT '菜单层级',
     `created_at` bigint                  NOT NULL DEFAULT 0 COMMENT '创建时间',
     `updated_at` bigint                  NOT NULL DEFAULT 0 COMMENT '更新时间',
     `create_by`  bigint       DEFAULT NULL COMMENT '创建者',
@@ -41,6 +45,7 @@ CREATE TABLE `tg_bot_menus`
 ) COMMENT '电报机器人菜单表';
 
 -- 菜单内容表：存储不同类型菜单的具体内容
+DROP TABLE if EXISTS `tg_bot_menu_contents`;
 CREATE TABLE `tg_bot_menu_contents`
 (
     `id`           BIGINT AUTO_INCREMENT COMMENT '内容ID',
@@ -56,6 +61,7 @@ CREATE TABLE `tg_bot_menu_contents`
 ) COMMENT '电报机器人菜单内容表';
 
 -- 功能信息表：存储预定义的功能信息类型
+DROP TABLE if EXISTS `tg_bot_function_types`;
 CREATE TABLE `tg_bot_function_types`
 (
     `id`                   BIGINT AUTO_INCREMENT COMMENT '功能ID',
