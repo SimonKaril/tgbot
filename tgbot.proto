@@ -26,6 +26,8 @@ service TgBot {
   rpc GetBotSonMenu(GetSonMenuRequest) returns (GetSonMenuResponse);
   // 获取bot所有主菜单
   rpc GetBotMainMenu(GetMainMenuRequest) returns (GetMainMenuResponse);
+  // 删除bot
+  rpc DeleteBot(DeleteBotRequest) returns (BaseResponse);
 }
 
 message BaseResponse {
@@ -160,4 +162,9 @@ message GetMainMenuRequest {
 message GetMainMenuResponse {
   BaseResponse baseResponse = 1;
   repeated SonMenuData mainMenus = 2;
+}
+
+message DeleteBotRequest {
+  int64 companyId = 1;   // 公司id
+  int64 userId = 2;     // 操作者ID
 }

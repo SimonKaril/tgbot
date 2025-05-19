@@ -217,3 +217,10 @@ func (p *tgBotMenusOprDao) UpdateMenus(ctx context.Context, menus *[]model.TgBot
 		return nil
 	})
 }
+
+func (p *tgBotMenusOprDao) UpdateBotTokenByCompanyId(ctx context.Context, companyId int64, botToken string, updateBy int64) error {
+	return p.GetSessionContext(ctx).Where("company_id = ?", companyId).Updates(map[string]interface{}{
+		"bot_token": botToken,
+		"update_by": updateBy,
+	}).Error
+}
