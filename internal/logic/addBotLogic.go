@@ -55,7 +55,7 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 	}
 	isCreate := false
 	// 已存在则修改
-	if botInfo.BotToken == "" {
+	if botInfo.BotToken == "" && botInfo.CompanyID == 0 {
 		l.Logger.Errorf("AddBot FindByCompanyID bot exited in(%+v)", in)
 		isCreate = true
 	}
@@ -78,6 +78,10 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 		result, updateErr := l.updateBot(in, botInfo, botName, isCreate)
 		if updateErr != nil {
 			return result, nil
+		}
+		updateErr = l.svcCtx.DBOperator.TgBotMenusDao.UpdateBotTokenByCompanyId(l.ctx, in.CompanyId, in.BotToken, in.UserId)
+		if updateErr != nil {
+			l.Logger.Errorf("AddBot UpdateBotTokenByCompanyId err in(%+v), err(%+v)", in, err)
 		}
 	}
 

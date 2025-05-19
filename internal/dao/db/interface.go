@@ -31,6 +31,7 @@ type TgBotTokensDao interface {
 	UpdateStatus(ctx context.Context, id int64, status int, updateBy int64) error
 	Delete(ctx context.Context, id int64) error
 	FindAllEnabled(ctx context.Context, offset int64, pageSize int) ([]*model.TgBotToken, error)
+	UpdateToken(ctx context.Context, data model.TgBotToken) error
 }
 
 // tgBot菜单信息
@@ -48,6 +49,7 @@ type TgBotMenusDao interface {
 	DeleteSubMenusRecursively(ctx context.Context, menuId int64) error
 
 	UpdateMenus(ctx context.Context, menus *[]model.TgBotMenu) error
+	UpdateBotTokenByCompanyId(ctx context.Context, companyId int64, botToken string, updateBy int64) error
 }
 
 // tgBot菜单内容

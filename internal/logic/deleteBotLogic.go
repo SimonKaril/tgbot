@@ -1,0 +1,96 @@
+package logic
+
+import (
+	"context"
+	"encoding/json"
+	"git.168tzi.com/cash/common/mq/mqLogic"
+	"git.168tzi.com/cash/common/mq/mqMsg"
+	"git.168tzi.com/cash/common/protocol/opsLog"
+	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/tgbot/internal/dao/model"
+	"github.com/pkg/errors"
+	"gorm.io/gorm"
+
+	"git.168tzi.com/cash/tgbot/internal/svc"
+	"git.168tzi.com/cash/tgbot/types/tgbot"
+
+	"github.com/zeromicro/go-zero/core/logx"
+)
+
+type DeleteBotLogic struct {
+	ctx    context.Context
+	svcCtx *svc.ServiceContext
+	logx.Logger
+}
+
+func NewDeleteBotLogic(ctx context.Context, svcCtx *svc.ServiceContext) *DeleteBotLogic {
+	return &DeleteBotLogic{
+		ctx:    ctx,
+		svcCtx: svcCtx,
+		Logger: logx.WithContext(ctx),
+	}
+}
+
+// 删除bot
+func (l *DeleteBotLogic) DeleteBot(in *tgbot.DeleteBotRequest) (*tgbot.BaseResponse, error) {
+	if in.CompanyId == 0 || in.UserId == 0 {
+		l.Logger.Errorf("AddBot param err in(%+v)", in)
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
+	}
+
+	// 先判断是否存在
+	botInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyID(l.ctx, in.CompanyId)
+	if err != nil && errors.Is(err, gorm.ErrRecordNotFound) {
+		l.Logger.Errorf("DeleteBotLogic.DeleteBot FindByCompanyID err in(%+v), err(%+v)", in, err)
+		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
+	}
+
+	if botInfo == nil || botInfo.BotToken == "" {
+		return packageBaseResponse(svcErr.Success, svcErr.SuccessTxt), nil
+	}
+
+	if err = l.svcCtx.BotManager.DeleteBot(l.ctx, botInfo.BotToken); err != nil {
+		l.Logger.Errorf("DeleteBot failed to delete xbot companyId(%d) token(%s) err(%+v)", in.CompanyId, botInfo.BotToken, err)
+		return packageBaseResponse(svcErr.SvcErrorTgBotStopBotErr, svcErr.ErrorTgBotStopBotErrTxt), nil
+	}
+
+	updateBotTokenInfo := *botInfo
+	updateBotTokenInfo.BotToken = ""
+	updateBotTokenInfo.UpdateBy = in.UserId
+
+	if err = l.svcCtx.DBOperator.TgBotTokensDao.UpdateToken(l.ctx, updateBotTokenInfo); err != nil {
+		l.Logger.Errorf("DeleteBotLogic.DeleteBot UpdateToken err in(%+v), err(%+v)", in, err)
+		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
+	}
+
+	go l.recordOperationLog(botInfo, &updateBotTokenInfo, in.UserId)
+
+	return packageBaseResponse(svcErr.Success, svcErr.SuccessTxt), nil
+}
+
+func (l *DeleteBotLogic) recordOperationLog(original, updated *model.TgBotToken, targetUserId int64) {
+	originalJson, _ := json.Marshal(original)
+	updatedJson, _ := json.Marshal(updated)
+
+	ori, udt, _ := FetchModelDiff(original, updated)
+
+	// 记录操作日志
+	params := &mqLogic.LogInfoParams{
+		Ctx:               l.ctx,
+		Bk:                l.svcCtx.Kafka,
+		FirstModule:       int32(opsLog.FirstModule_OPERATION),
+		SecondModule:      "飞机营销设置",
+		ActionType:        int32(opsLog.ActionType_DELETE),
+		ActionContent:     "删除Bot",
+		OriginJson:        ori,
+		UpdatedJson:       udt,
+		CrrRpcApi:         "tgbot.DeleteBot",
+		DownStreamRpcApis: nil,
+		OpsLogInfoExtra:   mqMsg.OpsLogInfoExtra{CompleteOriginal: originalJson, CompleteUpdated: updatedJson},
+	}
+
+	err := mqLogic.NewLogInfo(params).RecordOperationLog(targetUserId)
+	if err != nil {
+		l.Logger.Errorf("DeleteBotLogic.DeleteBot.RecordOperationLog err(%+v)", err)
+	}
+}

@@ -65,6 +65,14 @@ func (p *tgBotTokensDaoOpr) UpdateStatus(ctx context.Context, id int64, status i
 	}).Error
 }
 
+// UpdateToken 更新BotToken
+func (p *tgBotTokensDaoOpr) UpdateToken(ctx context.Context, data model.TgBotToken) error {
+	return p.GetSessionContext(ctx).Model(&model.TgBotToken{}).Where("company_id = ?", data.CompanyID).Updates(map[string]interface{}{
+		"bot_token": data.BotToken,
+		"update_by": data.UpdateBy,
+	}).Error
+}
+
 // Delete 删除记录
 func (p *tgBotTokensDaoOpr) Delete(ctx context.Context, id int64) error {
 	return p.GetSessionContext(ctx).Delete(&model.TgBotToken{}, id).Error
