@@ -53,11 +53,18 @@ func (l *AddOrUpdateMenuLogic) AddOrUpdateMenu(in *tgbot.AddOrUpdateMenuRequest)
 		l.Logger.Errorf("AddOrUpdateMenu failed to find xbot companyId(%d) err(%+v)", in.CompanyId, err)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
-	// 获取最后一个的排序
+	// 获取所有菜单
 	menus, err := l.svcCtx.DBOperator.TgBotMenusDao.FindByCompanyID(l.ctx, in.CompanyId)
 	if err != nil {
 		l.Logger.Errorf("AddOrUpdateMenu TgBotMenusDao.FindByCompanyID err companyId(%d) err(%+v)", in.CompanyId, err)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
+	}
+	for _, menu := range *menus {
+		// 同级菜单不能同名()
+		if in.ParentId == menu.ParentID && in.MenuName == menu.Name {
+			l.Logger.Errorf("AddOrUpdateMenu same name menu(%d) in(%d)", menu, in)
+			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
+		}
 	}
 	if in.MenuId <= 0 {
 		// 添加菜单
