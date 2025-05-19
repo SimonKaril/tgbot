@@ -392,7 +392,7 @@ func handleSubMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 
 	for _, backMenu := range backMenus {
 		var inlineButton models.InlineKeyboardButton
-		menusJSON, _ := json.Marshal(append(menu.Menus))
+		menusJSON, _ := json.Marshal(append(backMenu.Menus))
 		callBackData, err := base.Encrypt(string(menusJSON), strconv.FormatInt(tgUpdate.UserChatId, 10))
 		if err != nil {
 			logx.WithContext(ctx).Errorf("handleSubMenu failed to encrypt menus error(%+v) menusJSON(%+v)", err, menusJSON)
