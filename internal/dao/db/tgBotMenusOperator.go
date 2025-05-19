@@ -66,7 +66,24 @@ func (p *tgBotMenusOprDao) FindByParentId(ctx context.Context, id int64) (*[]mod
 }
 
 func (p *tgBotMenusOprDao) Create(ctx context.Context, menu *model.TgBotMenu) (int64, error) {
-	err := p.GetSessionContext(ctx).Create(menu).Error
+	err := p.GetSessionContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// 先创建菜单
+		if err := tx.Create(menu).Error; err != nil {
+			return err
+		}
+
+		// 如果创建成功，将新生成的ID添加到Menus字段中
+		if menu.ID > 0 {
+			// 获取当前Menus
+			menusSlice := []int64(menu.Menus)
+			// 添加自己的ID
+			menusSlice = append(menusSlice, menu.ID)
+			// 更新Menus字段
+			return tx.Model(menu).UpdateColumn("menus", menusSlice).Error
+		}
+		return nil
+	})
+
 	return menu.ID, err
 }
 

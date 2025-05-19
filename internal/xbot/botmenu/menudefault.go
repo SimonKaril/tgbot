@@ -62,6 +62,8 @@ func DefaultMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct,
 		currentMenuId = menusSlice[len(menusSlice)-1]
 	}
 
+	logx.WithContext(ctx).Infof("DefaultMenu userText(%+v) currentMenuId(%d)", userText, currentMenuId)
+
 	// 将用户输入的文本与菜单名称进行匹配
 	var matchedMenu *model.TgBotMenu
 	for _, menu := range *menus {
