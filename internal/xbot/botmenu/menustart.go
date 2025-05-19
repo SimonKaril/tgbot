@@ -146,7 +146,7 @@ func sendInlineButtons(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 
 	for _, menu := range backMenus {
 		var inlineButton models.InlineKeyboardButton
-		menusJSON, _ := json.Marshal(append(menu.Menus, menu.ID))
+		menusJSON, _ := json.Marshal(append(menu.Menus))
 		callBackData, err := base.Encrypt(string(menusJSON), strconv.FormatInt(tgUpdate.UserChatId, 10))
 		if err != nil {
 			logx.WithContext(ctx).Errorf("SendStartMenu failed to encrypt menus(%v) menusJSON(%+v)", err, menusJSON)
