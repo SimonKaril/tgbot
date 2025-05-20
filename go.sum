@@ -4,6 +4,8 @@ git.168tzi.com/cash/common v1.1.43-0.20250516095711-0c62ed5c43e0 h1:FsIxk68pgPjf
 git.168tzi.com/cash/common v1.1.43-0.20250516095711-0c62ed5c43e0/go.mod h1:184un5ce6iiVxN/vzNBFIHarIO4DB9Mp/m5HlrnA0fA=
 git.168tzi.com/cash/common v1.1.43-0.20250519035327-5766707047cf h1:boC+vv4jx+NZK0InqRuUcKmTzzhIT/L1jZM7FIIHDm0=
 git.168tzi.com/cash/common v1.1.43-0.20250519035327-5766707047cf/go.mod h1:184un5ce6iiVxN/vzNBFIHarIO4DB9Mp/m5HlrnA0fA=
+git.168tzi.com/cash/common v1.1.43-0.20250519093641-d6bdd11e01b5 h1:cC7FVZ69925B9xd0sWiyXnZRBhSsoOkGHuwsOFXA5DI=
+git.168tzi.com/cash/common v1.1.43-0.20250519093641-d6bdd11e01b5/go.mod h1:184un5ce6iiVxN/vzNBFIHarIO4DB9Mp/m5HlrnA0fA=
 github.com/BurntSushi/toml v1.4.0 h1:kuoIxZQy2WRRk1pttg9asf+WVv6tWQuBNVmK8+nqPr0=
 github.com/BurntSushi/toml v1.4.0/go.mod h1:ukJfTF/6rtPPRCnwkur4qwRxa8vTRFBF0uk2lLoLwho=
 github.com/HdrHistogram/hdrhistogram-go v1.1.2 h1:5IcZpTvzydCQeHzK4Ef/D5rrSqwxob0t8PQPMybUNFM=
