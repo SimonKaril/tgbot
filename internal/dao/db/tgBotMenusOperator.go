@@ -2,6 +2,7 @@ package db
 
 import (
 	"context"
+	"gorm.io/datatypes"
 
 	"git.168tzi.com/cash/common/database/mixin"
 	"git.168tzi.com/cash/tgbot/internal/base"
@@ -79,7 +80,7 @@ func (p *tgBotMenusOprDao) Create(ctx context.Context, menu *model.TgBotMenu) (i
 			// 添加自己的ID
 			menusSlice = append(menusSlice, menu.ID)
 			// 更新Menus字段
-			return tx.Model(menu).UpdateColumn("menus", menusSlice).Error
+			return tx.Model(menu).UpdateColumn("menus", datatypes.JSONSlice[int64](menusSlice)).Error
 		}
 		return nil
 	})
