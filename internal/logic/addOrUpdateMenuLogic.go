@@ -151,7 +151,7 @@ func (l *AddOrUpdateMenuLogic) addMenu(in *tgbot.AddOrUpdateMenuRequest, menus *
 	// 创建菜单记录并直接获取ID
 	menuID, err := l.svcCtx.DBOperator.TgBotMenusDao.Create(l.ctx, menu)
 	if err != nil {
-		l.Logger.Errorf("AddOrUpdateMenu addMenu TgBotMenusDao.Create err in(%+v), err(%+v)", in, err)
+		l.Logger.Errorf("AddOrUpdateMenu addMenu TgBotMenusDao.Create err menu(%+v), err(%+v)", menu, err)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
 	// 设置内容
