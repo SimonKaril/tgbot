@@ -60,10 +60,10 @@ func (l *AddOrUpdateMenuLogic) AddOrUpdateMenu(in *tgbot.AddOrUpdateMenuRequest)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
 	for _, menu := range *menus {
-		// 同级菜单不能同名()
+		// 同级菜单不能同名
 		if in.ParentId == menu.ParentID && in.MenuName == menu.Name {
 			l.Logger.Errorf("AddOrUpdateMenu same name menu(%d) in(%d)", menu, in)
-			return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
+			return packageBaseResponse(svcErr.SvcErrorTgBotSameName, svcErr.ErrorTgBotSameNameTxt), nil
 		}
 	}
 	if in.MenuId <= 0 {
