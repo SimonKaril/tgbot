@@ -113,8 +113,7 @@ func (l *AddOrUpdateMenuLogic) addMenu(in *tgbot.AddOrUpdateMenuRequest, menus *
 			}
 		}
 		*menus = filteredMenus
-		menusSlice = []int64(parentMenu.Menus)
-		menusSlice = append(menusSlice, in.ParentId)
+		menusSlice = parentMenu.Menus
 	} else {
 		filteredMenus := make([]model.TgBotMenu, 0)
 		for _, menu := range *menus {
