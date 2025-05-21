@@ -61,7 +61,7 @@ func (l *AddOrUpdateMenuLogic) AddOrUpdateMenu(in *tgbot.AddOrUpdateMenuRequest)
 	}
 	for _, menu := range *menus {
 		// 同级菜单不能同名
-		if in.ParentId == menu.ParentID && in.MenuName == menu.Name {
+		if in.ParentId == menu.ParentID && in.MenuName == menu.Name && in.MenuId != menu.ID {
 			l.Logger.Errorf("AddOrUpdateMenu same name menu(%d) in(%d)", menu, in)
 			return packageBaseResponse(svcErr.SvcErrorTgBotSameName, svcErr.ErrorTgBotSameNameTxt), nil
 		}
