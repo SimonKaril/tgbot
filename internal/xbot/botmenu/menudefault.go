@@ -75,7 +75,7 @@ func DefaultMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct,
 		// 匹配菜单
 		if tgUpdate.CallBackType == base.ChatCallBackTypeChatText {
 			// 聊天框消息需要完全匹配菜单名称
-			if menu.Name == userText {
+			if menu.Name == userText && menu.ParentID == 0 {
 				matchedMenu = &menu
 				break
 			}
