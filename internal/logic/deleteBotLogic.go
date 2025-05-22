@@ -56,6 +56,7 @@ func (l *DeleteBotLogic) DeleteBot(in *tgbot.DeleteBotRequest) (*tgbot.BaseRespo
 
 	updateBotTokenInfo := *botInfo
 	updateBotTokenInfo.BotToken = ""
+	updateBotTokenInfo.BotName = ""
 	updateBotTokenInfo.UpdateBy = in.UserId
 
 	if err = l.svcCtx.DBOperator.TgBotTokensDao.UpdateToken(l.ctx, updateBotTokenInfo); err != nil {

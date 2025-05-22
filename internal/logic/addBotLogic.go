@@ -47,6 +47,13 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 		}
 	}
 
+	existBot, ok := l.svcCtx.BotManager.GetBot(l.ctx, in.BotToken)
+	// 已存在、并且公司id不一样不允许添加
+	if ok && existBot.GetCompanyID() != in.CompanyId {
+		l.Logger.Errorf("AddBot bot exist in(%+v)", in)
+		return packageBaseResponse(svcErr.SvcErrorTgBotSameToken, svcErr.ErrorSvcErrorTgBotSameTokenTxt), nil
+	}
+
 	// 先判断是否存在
 	botInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyID(l.ctx, in.CompanyId)
 	if err != nil && errors.Is(err, gorm.ErrRecordNotFound) {
