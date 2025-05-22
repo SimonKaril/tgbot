@@ -3,6 +3,7 @@ package logic
 import (
 	"context"
 	"encoding/json"
+	"github.com/samber/lo"
 
 	"git.168tzi.com/cash/common/mq/mqLogic"
 	"git.168tzi.com/cash/common/mq/mqMsg"
@@ -59,17 +60,28 @@ func (l *AddOrUpdateMenuLogic) AddOrUpdateMenu(in *tgbot.AddOrUpdateMenuRequest)
 		l.Logger.Errorf("AddOrUpdateMenu TgBotMenusDao.FindByCompanyID err companyId(%d) err(%+v)", in.CompanyId, err)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
-	for _, menu := range *menus {
-		// 同级菜单不能同名
-		if in.ParentId == menu.ParentID && in.MenuName == menu.Name && in.MenuId != menu.ID {
-			l.Logger.Errorf("AddOrUpdateMenu same name menu(%d) in(%d)", menu, in)
-			return packageBaseResponse(svcErr.SvcErrorTgBotSameName, svcErr.ErrorTgBotSameNameTxt), nil
-		}
-	}
 	if in.MenuId <= 0 {
+		for _, menu := range *menus {
+			// 主菜单同级菜单不能同名
+			if in.ParentId == menu.ParentID && in.MenuName == menu.Name {
+				l.Logger.Errorf("AddOrUpdateMenu create same name menu(%d) in(%d)", menu, in)
+				return packageBaseResponse(svcErr.SvcErrorTgBotSameName, svcErr.ErrorTgBotSameNameTxt), nil
+			}
+		}
 		// 添加菜单
 		return l.addMenu(in, menus, botInfo)
 	} else {
+		// 先找出当前菜单（兜底，防止没传parentId）
+		exitMenu, _ := lo.Find(*menus, func(menu model.TgBotMenu) bool {
+			return menu.ID == in.MenuId
+		})
+		for _, menu := range *menus {
+			// 同级菜单不能同名
+			if exitMenu.ParentID == menu.ParentID && in.MenuName == menu.Name && in.MenuId != menu.ID {
+				l.Logger.Errorf("AddOrUpdateMenu update same name menu(%d) in(%d)", menu, in)
+				return packageBaseResponse(svcErr.SvcErrorTgBotSameName, svcErr.ErrorTgBotSameNameTxt), nil
+			}
+		}
 		// 修改菜单
 		return l.updateMenu(in)
 	}
