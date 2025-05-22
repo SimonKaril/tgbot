@@ -54,12 +54,12 @@ func DefaultMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct,
 	// 获取菜单层级
 	err = json.Unmarshal([]byte(userText), &menusSlice)
 	if err != nil {
+		// 不是[]int64
 		logx.WithContext(ctx).Errorf("DefaultMenu failed to unmarshal menus err(%v) userText(%+v)", err, userText)
-		return err
-	}
-	// 获取当前菜单
-	if len(menusSlice) > 0 {
-		currentMenuId = menusSlice[len(menusSlice)-1]
+	} else {
+		if len(menusSlice) > 0 {
+			currentMenuId = menusSlice[len(menusSlice)-1]
+		}
 	}
 
 	logx.WithContext(ctx).Infof("DefaultMenu userText(%+v) currentMenuId(%d)", userText, currentMenuId)
