@@ -212,8 +212,8 @@ func (m *BotManager) CreateToken(ctx context.Context, companyID int64, token, de
 func (m *BotManager) UpdateToken(ctx context.Context, companyID int64, oldToken, token, des string) error {
 	logx.WithContext(ctx).Debugf("UpdateToken companyID: %d, token: %s, oldToken: %s", companyID, token, oldToken)
 
-	if token != "" {
-		// 已存在需停止
+	if token != "" && oldToken != "" {
+		// 已存在需停止(删除了之后oldToken会有空的情况)
 		oldBot, ok := m.GetBot(ctx, oldToken)
 		if !ok {
 			return fmt.Errorf("UpdateToken failed to get bot token(%s)", oldToken)

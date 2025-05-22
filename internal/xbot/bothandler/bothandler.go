@@ -106,7 +106,7 @@ func handleDefault(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 
 	botInfo, err := dBOperator.TgBotTokensDao.FindByToken(ctx, b.Token())
 	if err != nil {
-		logx.WithContext(ctx).Errorf("handleStart error FindByToken : %v", err)
+		logx.WithContext(ctx).Errorf("handleDefault error FindByToken : %v", err)
 		return
 	}
 
