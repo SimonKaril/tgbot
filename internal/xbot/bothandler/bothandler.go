@@ -174,6 +174,10 @@ func getCompanyDomain(ctx context.Context, b *bot.Bot, update *base.TgUpdateStru
 	sysApiResp, err := system.NewSystemClient(rpc.SysCli.Conn()).ListSysLinkSettings(ctx, &system.ListSysLinkSettingsRequest{
 		CompanyId: companyId,
 		LoginType: int32(users.UserType_UserTypeMember),
+		Pagination: &system.Pagination{
+			Page:     1,
+			PageSize: 20,
+		},
 	})
 	if err != nil {
 		logx.WithContext(ctx).Errorf("getCompanyDomain ListSysLinkSettings error: %v, CompanyId(%d)", err, companyId)
