@@ -70,6 +70,7 @@ func (p *tgBotTokensDaoOpr) UpdateToken(ctx context.Context, data model.TgBotTok
 	return p.GetSessionContext(ctx).Model(&model.TgBotToken{}).Where("company_id = ?", data.CompanyID).Updates(map[string]interface{}{
 		"bot_token": data.BotToken,
 		"update_by": data.UpdateBy,
+		"bot_name":  data.BotName,
 	}).Error
 }
 
