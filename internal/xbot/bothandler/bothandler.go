@@ -170,14 +170,16 @@ func getCompanyDomain(ctx context.Context, b *bot.Bot, update *base.TgUpdateStru
 		return nil, errors.Errorf("getCompanyDomain userRegisterAndLogin get user info err: %s", account)
 	}
 
+	pagination := &system.Pagination{
+		Page:     1,
+		PageSize: 20,
+	}
+
 	// 获取公司域名
 	sysApiResp, err := system.NewSystemClient(rpc.SysCli.Conn()).ListSysLinkSettings(ctx, &system.ListSysLinkSettingsRequest{
-		CompanyId: companyId,
-		LoginType: int32(users.UserType_UserTypeMember),
-		Pagination: &system.Pagination{
-			Page:     1,
-			PageSize: 20,
-		},
+		CompanyId:  companyId,
+		LoginType:  int32(users.UserType_UserTypeMember),
+		Pagination: pagination,
 	})
 	if err != nil {
 		logx.WithContext(ctx).Errorf("getCompanyDomain ListSysLinkSettings error: %v, CompanyId(%d)", err, companyId)
