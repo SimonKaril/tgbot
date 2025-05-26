@@ -199,7 +199,7 @@ func (l *DeleteMenuLogic) handleSortByRearrangement(allMenus *[]model.TgBotMenu,
 	})
 
 	// 重新分配sortBy值，确保从0开始递增
-	for i := 0; i < len(menusToSort); i++ {
+	for i := 1; i < len(menusToSort)+1; i++ {
 		newSortBy := int32(i)
 		if menusToSort[i].SortBy != newSortBy {
 			menusToSort[i].SortBy = newSortBy
