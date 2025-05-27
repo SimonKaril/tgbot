@@ -10,22 +10,20 @@ import (
 )
 
 const (
-	NameTime = "cash:tgbot:name_time:%d"
+	NameTime = "cash:tgbot:name_time:%s"
 )
 
 type tgBotOpr struct {
 	rdsCli *redis.Redis
 }
 
-func (p *tgBotOpr) SetNameTime(ctx context.Context, companyId int64) error {
-	key := p.getNameTimeKey(companyId)
+func (p *tgBotOpr) SetNameTime(ctx context.Context, key string) error {
 	currentTime := time.Now().Format(base.TimeFormatLayout)
-	return p.rdsCli.SetexCtx(ctx, key, currentTime, base.GetNameExpire)
+	return p.rdsCli.SetexCtx(ctx, p.getNameTimeKey(key), currentTime, base.GetNameExpire)
 }
 
-func (p *tgBotOpr) GetNameTime(ctx context.Context, companyId int64) (string, error) {
-	key := p.getNameTimeKey(companyId)
-	rest, err := p.rdsCli.GetCtx(ctx, key)
+func (p *tgBotOpr) GetNameTime(ctx context.Context, key string) (string, error) {
+	rest, err := p.rdsCli.GetCtx(ctx, p.getNameTimeKey(key))
 	if err != nil {
 		return "", err
 	}
@@ -45,6 +43,6 @@ func NewTgBotOpr(cli *redis.Redis) TgBotCache {
 
 var _ TgBotCache = (*tgBotOpr)(nil)
 
-func (p *tgBotOpr) getNameTimeKey(companyId int64) string {
-	return fmt.Sprintf(NameTime, companyId)
+func (p *tgBotOpr) getNameTimeKey(key string) string {
+	return fmt.Sprintf(NameTime, key)
 }

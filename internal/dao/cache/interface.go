@@ -5,6 +5,6 @@ import (
 )
 
 type TgBotCache interface {
-	SetNameTime(ctx context.Context, companyId int64) error
-	GetNameTime(ctx context.Context, companyId int64) (string, error)
+	SetNameTime(ctx context.Context, key string) error
+	GetNameTime(ctx context.Context, key string) (string, error)
 }
