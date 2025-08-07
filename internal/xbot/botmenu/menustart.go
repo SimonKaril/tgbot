@@ -187,11 +187,11 @@ func sendInlineButtons(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 						for _, companyDomain := range companyUrls {
 							if companyDomain == urlStrs[0] {
 								url = HashUrl(tgUpdate.UserId, companyId, tgUpdate.UserName, tgUpdate.FirstName,
-									tgUpdate.LastName, tgUpdate.LangCode, tgUpdate.InitLangCode, companyDomain)
+									tgUpdate.LastName, tgUpdate.LangCode, tgUpdate.InitLangCode, companyDomain) + "/"
 
 								// 将urlStrs除第一个值外的所有值用/拼接到url后面
 								if len(urlStrs) > 1 {
-									url = url + "/" + strings.Join(urlStrs[1:], "/")
+									url = url + strings.Join(urlStrs[1:], "/")
 								}
 								logx.WithContext(ctx).Infof("SendStartMenu result url(%s)", url)
 								break
