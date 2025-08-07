@@ -185,7 +185,7 @@ func sendInlineButtons(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 					urlStrs := extractDomainByString(url)
 					if len(urlStrs) > 0 {
 						for _, companyDomain := range companyUrls {
-							if ("https://" + companyDomain) == urlStrs[0] {
+							if companyDomain == urlStrs[0] {
 								url = HashUrl(tgUpdate.UserId, companyId, tgUpdate.UserName, tgUpdate.FirstName,
 									tgUpdate.LastName, tgUpdate.LangCode, tgUpdate.InitLangCode, companyDomain)
 
@@ -193,7 +193,7 @@ func sendInlineButtons(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 								if len(urlStrs) > 1 {
 									url = url + "/" + strings.Join(urlStrs[1:], "/")
 								}
-
+								logx.WithContext(ctx).Infof("SendStartMenu result url(%s)", url)
 								break
 							}
 						}

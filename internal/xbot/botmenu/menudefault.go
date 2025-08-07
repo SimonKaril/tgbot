@@ -430,7 +430,7 @@ func handleSubMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 				urlStrs := extractDomainByString(url)
 				if len(urlStrs) > 0 {
 					for _, companyDomain := range companyUrls {
-						if ("https://" + companyDomain) == urlStrs[0] {
+						if companyDomain == urlStrs[0] {
 							url = HashUrl(tgUpdate.UserId, companyId, tgUpdate.UserName, tgUpdate.FirstName,
 								tgUpdate.LastName, tgUpdate.LangCode, tgUpdate.InitLangCode, companyDomain) + "/"
 							// 将urlStrs除第一个值外的所有值用/拼接到url后面
@@ -531,7 +531,7 @@ func handleWebLinkMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 	urlStrs := extractDomainByString(url)
 	if len(urlStrs) > 0 {
 		for _, companyDomain := range companyUrls {
-			if ("https://" + companyDomain) == urlStrs[0] {
+			if companyDomain == urlStrs[0] {
 				url = HashUrl(tgUpdate.UserId, companyId, tgUpdate.UserName, tgUpdate.FirstName,
 					tgUpdate.LastName, tgUpdate.LangCode, tgUpdate.InitLangCode, companyDomain) + "/"
 				// 将urlStrs除第一个值外的所有值用/拼接到url后面
