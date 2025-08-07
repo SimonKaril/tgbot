@@ -427,11 +427,18 @@ func handleSubMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 					}
 				}
 				logx.WithContext(ctx).Infof("handleSubMenu url: %s", url)
-				for _, companyDomain := range companyUrls {
-					if ("https://" + companyDomain) == url {
-						url = HashUrl(tgUpdate.UserId, companyId, tgUpdate.UserName, tgUpdate.FirstName,
-							tgUpdate.LastName, tgUpdate.LangCode, tgUpdate.InitLangCode, companyDomain)
-						break
+				urlStrs := extractDomainByString(url)
+				if len(urlStrs) > 0 {
+					for _, companyDomain := range companyUrls {
+						if ("https://" + companyDomain) == urlStrs[0] {
+							url = HashUrl(tgUpdate.UserId, companyId, tgUpdate.UserName, tgUpdate.FirstName,
+								tgUpdate.LastName, tgUpdate.LangCode, tgUpdate.InitLangCode, companyDomain) + "/"
+							// 将urlStrs除第一个值外的所有值用/拼接到url后面
+							if len(urlStrs) > 1 {
+								url = url + strings.Join(urlStrs[1:], "/")
+							}
+							break
+						}
 					}
 				}
 				logx.WithContext(ctx).Infof("handleSubMenu url(%s) companyUrls(%+v)", url, companyUrls)
@@ -521,13 +528,21 @@ func handleWebLinkMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 	clickButtonBelow := i18n.NewLocalizer(i18nBundle, userLang).MustLocalize(&i18n.LocalizeConfig{
 		MessageID: base.ClickButtonBelow,
 	})
-	for _, companyDomain := range companyUrls {
-		if ("https://" + companyDomain) == url {
-			url = HashUrl(tgUpdate.UserId, companyId, tgUpdate.UserName, tgUpdate.FirstName,
-				tgUpdate.LastName, tgUpdate.LangCode, tgUpdate.InitLangCode, companyDomain)
-			break
+	urlStrs := extractDomainByString(url)
+	if len(urlStrs) > 0 {
+		for _, companyDomain := range companyUrls {
+			if ("https://" + companyDomain) == urlStrs[0] {
+				url = HashUrl(tgUpdate.UserId, companyId, tgUpdate.UserName, tgUpdate.FirstName,
+					tgUpdate.LastName, tgUpdate.LangCode, tgUpdate.InitLangCode, companyDomain) + "/"
+				// 将urlStrs除第一个值外的所有值用/拼接到url后面
+				if len(urlStrs) > 1 {
+					url = url + strings.Join(urlStrs[1:], "/")
+				}
+				break
+			}
 		}
 	}
+
 	logx.WithContext(ctx).Infof("handleWebLinkMenu url(%s) companyUrls(%+v)", url, companyUrls)
 	// 发送带有网页链接的按钮给用户
 	params := &bot.SendMessageParams{
@@ -556,7 +571,19 @@ func HashUrl(userId, companyId int64, userName, firstName, lastName, userLang, i
 			lastName,
 			initLang},
 		len(userName))
-	companyUrl := fmt.Sprintf("https://%s/sso?id=%d&company_id=%d&user_name=%s&first_name=%s&last_name=%s&language_code=%s&hash=%s&lang=%s",
+	companyUrl := fmt.Sprintf("https://%s/sso?id=%d&company_id=%d&user_name=%s&first_name=%s&last_name=%s&language_code=%s&hash=%s&lang=%s&direct=", // 接后续url
 		companyDomain, userId, companyId, userName, firstName, lastName, initLang, hash, userLang)
 	return companyUrl
+}
+
+func extractDomainByString(urlStr string) []string {
+	// 移除协议部分
+	if strings.HasPrefix(urlStr, "https://") {
+		urlStr = strings.TrimPrefix(urlStr, "https://")
+	} else if strings.HasPrefix(urlStr, "http://") {
+		urlStr = strings.TrimPrefix(urlStr, "http://")
+	}
+
+	// 按斜杠切割
+	return strings.Split(urlStr, "/")
 }
