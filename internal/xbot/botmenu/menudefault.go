@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/shopspring/decimal"
+	netUrl "net/url"
 	"regexp"
 	"strconv"
 	"strings"
@@ -432,11 +433,15 @@ func handleSubMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 					for _, companyDomain := range companyUrls {
 						if companyDomain == urlStrs[0] {
 							url = HashUrl(tgUpdate.UserId, companyId, tgUpdate.UserName, tgUpdate.FirstName,
-								tgUpdate.LastName, tgUpdate.LangCode, tgUpdate.InitLangCode, companyDomain) + "/"
+								tgUpdate.LastName, tgUpdate.LangCode, tgUpdate.InitLangCode, companyDomain)
+							direct := "/"
 							// 将urlStrs除第一个值外的所有值用/拼接到url后面
 							if len(urlStrs) > 1 {
-								url = url + strings.Join(urlStrs[1:], "/")
+								direct = strings.Join(urlStrs[1:], "/")
+								direct = netUrl.QueryEscape(direct)
 							}
+							url = url + direct
+							logx.WithContext(ctx).Infof("SendStartMenu result url(%s)", url)
 							break
 						}
 					}
@@ -533,16 +538,19 @@ func handleWebLinkMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 		for _, companyDomain := range companyUrls {
 			if companyDomain == urlStrs[0] {
 				url = HashUrl(tgUpdate.UserId, companyId, tgUpdate.UserName, tgUpdate.FirstName,
-					tgUpdate.LastName, tgUpdate.LangCode, tgUpdate.InitLangCode, companyDomain) + "/"
+					tgUpdate.LastName, tgUpdate.LangCode, tgUpdate.InitLangCode, companyDomain)
+				direct := "/"
 				// 将urlStrs除第一个值外的所有值用/拼接到url后面
 				if len(urlStrs) > 1 {
-					url = url + strings.Join(urlStrs[1:], "/")
+					direct = strings.Join(urlStrs[1:], "/")
+					direct = netUrl.QueryEscape(direct)
 				}
+				url = url + direct
+				logx.WithContext(ctx).Infof("SendStartMenu result url(%s)", url)
 				break
 			}
 		}
 	}
-
 	logx.WithContext(ctx).Infof("handleWebLinkMenu url(%s) companyUrls(%+v)", url, companyUrls)
 	// 发送带有网页链接的按钮给用户
 	params := &bot.SendMessageParams{
