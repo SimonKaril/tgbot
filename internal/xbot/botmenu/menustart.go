@@ -4,14 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"strconv"
-
-	"git.168tzi.com/cash/tgbot/internal/dao/db"
-	"github.com/nicksnyder/go-i18n/v2/i18n"
+	"strings"
 
 	"git.168tzi.com/cash/tgbot/internal/base"
+	"git.168tzi.com/cash/tgbot/internal/dao/db"
 	"git.168tzi.com/cash/tgbot/internal/dao/model"
 	"github.com/go-telegram/bot"
 	"github.com/go-telegram/bot/models"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
@@ -182,11 +182,20 @@ func sendInlineButtons(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 				}
 
 				if url != "" {
-					for _, companyDomain := range companyUrls {
-						if ("https://" + companyDomain) == url {
-							url = HashUrl(tgUpdate.UserId, companyId, tgUpdate.UserName, tgUpdate.FirstName,
-								tgUpdate.LastName, tgUpdate.LangCode, tgUpdate.InitLangCode, companyDomain)
-							break
+					urlStrs := extractDomainByString(url)
+					if len(urlStrs) > 0 {
+						for _, companyDomain := range companyUrls {
+							if ("https://" + companyDomain) == urlStrs[0] {
+								url = HashUrl(tgUpdate.UserId, companyId, tgUpdate.UserName, tgUpdate.FirstName,
+									tgUpdate.LastName, tgUpdate.LangCode, tgUpdate.InitLangCode, companyDomain)
+
+								// 将urlStrs除第一个值外的所有值用/拼接到url后面
+								if len(urlStrs) > 1 {
+									url = url + "/" + strings.Join(urlStrs[1:], "/")
+								}
+
+								break
+							}
 						}
 					}
 					logx.WithContext(ctx).Infof("SendStartMenu url(%s) companyUrls(%+v)", url, companyUrls)
