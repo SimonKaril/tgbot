@@ -5,12 +5,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/shopspring/decimal"
 	netUrl "net/url"
 	"regexp"
 	"strconv"
 	"strings"
 	"text/template"
+
+	"github.com/shopspring/decimal"
 
 	"git.168tzi.com/cash/common/constant"
 
@@ -448,8 +449,8 @@ func handleSubMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 				}
 				logx.WithContext(ctx).Infof("handleSubMenu url(%s) companyUrls(%+v)", url, companyUrls)
 				inlineButton = models.InlineKeyboardButton{
-					Text:   backMenu.Name,
-					WebApp: &models.WebAppInfo{URL: url},
+					Text: backMenu.Name,
+					URL:  url,
 				}
 			}
 		}
@@ -558,7 +559,7 @@ func handleWebLinkMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 		Text:   clickButtonBelow,
 		ReplyMarkup: &models.InlineKeyboardMarkup{
 			InlineKeyboard: [][]models.InlineKeyboardButton{
-				{{Text: menu.Name, WebApp: &models.WebAppInfo{URL: url}}},
+				{{Text: menu.Name, URL: url}},
 			},
 		},
 	}
