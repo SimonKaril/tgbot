@@ -446,10 +446,18 @@ func handleSubMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 						}
 					}
 				}
+
 				logx.WithContext(ctx).Infof("handleSubMenu url(%s) companyUrls(%+v)", url, companyUrls)
-				inlineButton = models.InlineKeyboardButton{
-					Text:   backMenu.Name,
-					WebApp: &models.WebAppInfo{URL: url},
+				if strings.HasPrefix(url, "https://t.me/") {
+					inlineButton = models.InlineKeyboardButton{
+						Text: backMenu.Name,
+						URL:  url, // 内部链接
+					}
+				} else {
+					inlineButton = models.InlineKeyboardButton{
+						Text:   backMenu.Name,
+						WebApp: &models.WebAppInfo{URL: url}, // 外部链接
+					}
 				}
 			}
 		}
@@ -552,13 +560,25 @@ func handleWebLinkMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 		}
 	}
 	logx.WithContext(ctx).Infof("handleWebLinkMenu url(%s) companyUrls(%+v)", url, companyUrls)
+	var inlineButton models.InlineKeyboardButton
+	if strings.HasPrefix(url, "https://t.me/") {
+		inlineButton = models.InlineKeyboardButton{
+			Text: menu.Name,
+			URL:  url, // 内部链接
+		}
+	} else {
+		inlineButton = models.InlineKeyboardButton{
+			Text:   menu.Name,
+			WebApp: &models.WebAppInfo{URL: url}, // 外部链接
+		}
+	}
 	// 发送带有网页链接的按钮给用户
 	params := &bot.SendMessageParams{
 		ChatID: tgUpdate.UserChatId,
 		Text:   clickButtonBelow,
 		ReplyMarkup: &models.InlineKeyboardMarkup{
 			InlineKeyboard: [][]models.InlineKeyboardButton{
-				{{Text: menu.Name, WebApp: &models.WebAppInfo{URL: url}}},
+				{inlineButton},
 			},
 		},
 	}
