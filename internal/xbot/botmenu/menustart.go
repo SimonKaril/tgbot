@@ -202,9 +202,16 @@ func sendInlineButtons(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 						}
 					}
 					logx.WithContext(ctx).Infof("SendStartMenu url(%s) companyUrls(%+v)", url, companyUrls)
-					inlineButton = models.InlineKeyboardButton{
-						Text:   menu.Name,
-						WebApp: &models.WebAppInfo{URL: url},
+					if strings.HasPrefix(url, "https://t.me/") {
+						inlineButton = models.InlineKeyboardButton{
+							Text: menu.Name,
+							URL:  url, // 内部链接
+						}
+					} else {
+						inlineButton = models.InlineKeyboardButton{
+							Text:   menu.Name,
+							WebApp: &models.WebAppInfo{URL: url}, // 外部链接
+						}
 					}
 				} else {
 					// 如果没有URL，退回到使用回调数据
