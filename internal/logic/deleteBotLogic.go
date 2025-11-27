@@ -39,9 +39,9 @@ func (l *DeleteBotLogic) DeleteBot(in *tgbot.DeleteBotRequest) (*tgbot.BaseRespo
 	}
 
 	// 先判断是否存在
-	botInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyID(l.ctx, in.CompanyId)
+	botInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyIDAndAgentID(l.ctx, in.CompanyId, in.AgentId)
 	if err != nil && errors.Is(err, gorm.ErrRecordNotFound) {
-		l.Logger.Errorf("DeleteBotLogic.DeleteBot FindByCompanyID err in(%+v), err(%+v)", in, err)
+		l.Logger.Errorf("DeleteBotLogic.DeleteBot FindByCompanyIDAndAgentID err in(%+v), err(%+v)", in, err)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
 

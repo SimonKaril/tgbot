@@ -2,10 +2,11 @@ package logic
 
 import (
 	"context"
+	"sort"
+
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/tgbot/internal/base"
 	"git.168tzi.com/cash/tgbot/internal/dao/model"
-	"sort"
 
 	"git.168tzi.com/cash/tgbot/internal/svc"
 	"git.168tzi.com/cash/tgbot/types/tgbot"
@@ -50,8 +51,13 @@ func (l *GetBotSonMenuLogic) GetBotSonMenu(in *tgbot.GetSonMenuRequest) (*tgbot.
 	// 获取所有菜单id
 	menuIds := make([]int64, 0)
 	for _, v := range *menus {
+		// 验证菜单是否属于指定的 companyId 和 agentId
 		if v.CompanyID != in.CompanyId {
 			l.Logger.Errorf("GetBotSonMenu company id err in(%+v),menu(%+v)", in, v)
+			continue
+		}
+		if v.AgentID != in.AgentId {
+			l.Logger.Errorf("GetBotSonMenu agent id err in(%+v),menu(%+v)", in, v)
 			continue
 		}
 		// 获取当前菜单

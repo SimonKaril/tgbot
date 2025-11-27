@@ -23,6 +23,9 @@ type (
 	DeleteMenuRequest      = tgbot.DeleteMenuRequest
 	GetBotDetailRequest    = tgbot.GetBotDetailRequest
 	GetBotDetailResponse   = tgbot.GetBotDetailResponse
+	GetBotListInfo         = tgbot.GetBotListInfo
+	GetBotListRequest      = tgbot.GetBotListRequest
+	GetBotListResponse     = tgbot.GetBotListResponse
 	GetBotNameRequest      = tgbot.GetBotNameRequest
 	GetBotNameResponse     = tgbot.GetBotNameResponse
 	GetBotTokensRequest    = tgbot.GetBotTokensRequest
@@ -58,6 +61,8 @@ type (
 		GetBotMainMenu(ctx context.Context, in *GetMainMenuRequest, opts ...grpc.CallOption) (*GetMainMenuResponse, error)
 		// 删除bot
 		DeleteBot(ctx context.Context, in *DeleteBotRequest, opts ...grpc.CallOption) (*BaseResponse, error)
+		// 获取bot list
+		GetBotList(ctx context.Context, in *GetBotListRequest, opts ...grpc.CallOption) (*GetBotListResponse, error)
 	}
 
 	defaultTgBot struct {
@@ -135,4 +140,10 @@ func (m *defaultTgBot) GetBotMainMenu(ctx context.Context, in *GetMainMenuReques
 func (m *defaultTgBot) DeleteBot(ctx context.Context, in *DeleteBotRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
 	client := tgbot.NewTgBotClient(m.cli.Conn())
 	return client.DeleteBot(ctx, in, opts...)
+}
+
+// 获取bot list
+func (m *defaultTgBot) GetBotList(ctx context.Context, in *GetBotListRequest, opts ...grpc.CallOption) (*GetBotListResponse, error) {
+	client := tgbot.NewTgBotClient(m.cli.Conn())
+	return client.GetBotList(ctx, in, opts...)
 }

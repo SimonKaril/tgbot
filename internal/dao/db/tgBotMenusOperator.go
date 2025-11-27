@@ -56,6 +56,26 @@ func (p *tgBotMenusOprDao) FindByCompanyID(ctx context.Context, companyId int64)
 	return &result, nil
 }
 
+// FindByCompanyIDAndAgentID 根据公司ID和代理ID查找记录（如果agentID为0则只按公司ID查）
+func (p *tgBotMenusOprDao) FindByCompanyIDAndAgentID(ctx context.Context, companyId int64, agentId int64) (*[]model.TgBotMenu, error) {
+	var result []model.TgBotMenu
+	query := p.GetSessionContext(ctx).Where("company_id = ?", companyId)
+
+	if agentId > 0 {
+		// 有代理ID，查询代理数据
+		query = query.Where("agent_id = ? AND owner_type = ?", agentId, model.OwnerTypeAgent)
+	} else {
+		// 没有代理ID，查询公司数据
+		query = query.Where("agent_id = 0 AND owner_type = ?", model.OwnerTypeCompany)
+	}
+
+	err := query.Order("sort_order asc").Order("sort_by asc").Find(&result).Error
+	if err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
 func (p *tgBotMenusOprDao) FindByIDAndParentId(ctx context.Context, id int64) (*[]model.TgBotMenu, error) {
 	var result []model.TgBotMenu
 	return &result, p.GetSessionContext(ctx).Where("parent_id = ?", id).Or("id = ?", id).Find(&result).Error
@@ -113,6 +133,26 @@ func (p *tgBotMenusOprDao) UpdateSortOrderAndEnabledAndSortByByID(ctx context.Co
 func (p *tgBotMenusOprDao) FindByCompanyIDAndParentId(ctx context.Context, companyId int64, parentId int64) (*[]model.TgBotMenu, error) {
 	var result []model.TgBotMenu
 	err := p.GetSessionContext(ctx).Where("company_id = ? and parent_id = ?", companyId, parentId).Order("sort_order asc").Order("sort_by asc").Find(&result).Error
+	if err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// FindByCompanyIDAndAgentIDAndParentId 根据公司ID、代理ID和父菜单ID查找记录
+func (p *tgBotMenusOprDao) FindByCompanyIDAndAgentIDAndParentId(ctx context.Context, companyId int64, agentId int64, parentId int64) (*[]model.TgBotMenu, error) {
+	var result []model.TgBotMenu
+	query := p.GetSessionContext(ctx).Where("company_id = ? and parent_id = ?", companyId, parentId)
+
+	if agentId > 0 {
+		// 有代理ID，查询代理数据
+		query = query.Where("agent_id = ? AND owner_type = ?", agentId, model.OwnerTypeAgent)
+	} else {
+		// 没有代理ID，查询公司数据
+		query = query.Where("agent_id = 0 AND owner_type = ?", model.OwnerTypeCompany)
+	}
+
+	err := query.Order("sort_order asc").Order("sort_by asc").Find(&result).Error
 	if err != nil {
 		return nil, err
 	}

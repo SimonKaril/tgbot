@@ -3,6 +3,7 @@ package logic
 import (
 	"context"
 	"encoding/json"
+
 	"git.168tzi.com/cash/common/mq/mqLogic"
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/protocol/opsLog"
@@ -54,10 +55,10 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 		return packageBaseResponse(svcErr.SvcErrorTgBotSameToken, svcErr.ErrorSvcErrorTgBotSameTokenTxt), nil
 	}
 
-	// 先判断是否存在
-	botInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyID(l.ctx, in.CompanyId)
+	// 先判断是否存在（根据 agentID 判断查询公司还是代理）
+	botInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyIDAndAgentID(l.ctx, in.CompanyId, in.AgentId)
 	if err != nil && errors.Is(err, gorm.ErrRecordNotFound) {
-		l.Logger.Errorf("AddBot FindByCompanyID err in(%+v), err(%+v)", in, err)
+		l.Logger.Errorf("AddBot FindByCompanyIDAndAgentID err in(%+v), err(%+v)", in, err)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
 	isCreate := false
@@ -116,8 +117,16 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 
 // 创建bot
 func (l *AddBotLogic) createBot(in *tgbot.AddBotRequest, botInfo *model.TgBotToken, botName string, isCreate bool) (*tgbot.BaseResponse, error) {
+	// 判断所有者类型
+	ownerType := model.OwnerTypeCompany
+	if in.AgentId > 0 {
+		ownerType = model.OwnerTypeAgent
+	}
+
 	newBotToken := model.TgBotToken{
 		CompanyID:      in.CompanyId,
+		AgentID:        in.AgentId,
+		OwnerType:      ownerType,
 		BotName:        botName,
 		BotToken:       in.BotToken,
 		Description:    in.Des,
@@ -126,6 +135,7 @@ func (l *AddBotLogic) createBot(in *tgbot.AddBotRequest, botInfo *model.TgBotTok
 		MainMenuSwitch: in.MenuSwitch,
 		WelcomeContent: l.toSlice(in.WelcCont),
 		Status:         base.Switch_On,
+		OperatorID:     in.UserId,
 		CreateBy:       in.UserId,
 		UpdateBy:       in.UserId,
 	}
@@ -146,9 +156,17 @@ func (l *AddBotLogic) createBot(in *tgbot.AddBotRequest, botInfo *model.TgBotTok
 }
 
 func (l *AddBotLogic) updateBot(in *tgbot.AddBotRequest, botInfo *model.TgBotToken, botName string, isCreate bool) (*tgbot.BaseResponse, error) {
+	// 判断所有者类型
+	ownerType := model.OwnerTypeCompany
+	if in.AgentId > 0 {
+		ownerType = model.OwnerTypeAgent
+	}
+
 	tgBotTokenToUpdate := model.TgBotToken{
 		ID:             botInfo.ID,
 		CompanyID:      in.CompanyId,
+		AgentID:        in.AgentId,
+		OwnerType:      ownerType,
 		BotName:        botName,
 		BotToken:       in.BotToken,
 		Description:    in.Des,
@@ -157,6 +175,7 @@ func (l *AddBotLogic) updateBot(in *tgbot.AddBotRequest, botInfo *model.TgBotTok
 		MainMenuSwitch: in.MenuSwitch,
 		WelcomeContent: l.toSlice(in.WelcCont),
 		Status:         base.Switch_On,
+		OperatorID:     in.UserId,
 		UpdateBy:       in.UserId,
 	}
 

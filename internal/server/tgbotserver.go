@@ -87,3 +87,9 @@ func (s *TgBotServer) DeleteBot(ctx context.Context, in *tgbot.DeleteBotRequest)
 	l := logic.NewDeleteBotLogic(ctx, s.svcCtx)
 	return l.DeleteBot(in)
 }
+
+// 获取bot list
+func (s *TgBotServer) GetBotList(ctx context.Context, in *tgbot.GetBotListRequest) (*tgbot.GetBotListResponse, error) {
+	l := logic.NewGetBotListLogic(ctx, s.svcCtx)
+	return l.GetBotList(in)
+}

@@ -2,6 +2,7 @@ package logic
 
 import (
 	"context"
+
 	"git.168tzi.com/cash/common/svcErr"
 
 	"git.168tzi.com/cash/tgbot/internal/svc"
@@ -30,10 +31,10 @@ func (l *UpdateTokenLogic) UpdateToken(in *tgbot.UpdateTokenRequest) (*tgbot.Bas
 		l.Logger.Errorf("UpdateToken param err in(%+v)", in)
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
 	}
-	// 先判断是否存在
-	botInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyID(l.ctx, in.CompanyId)
+	// 先判断是否存在（根据 agentID 判断查询公司还是代理）
+	botInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyIDAndAgentID(l.ctx, in.CompanyId, in.AgentId)
 	if err != nil {
-		l.Logger.Errorf("UpdateToken FindByCompanyID err in(%+v), err(%+v)", in, err)
+		l.Logger.Errorf("UpdateToken FindByCompanyIDAndAgentID err in(%+v), err(%+v)", in, err)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
 

@@ -34,9 +34,9 @@ func (l *GetBotMainMenuLogic) GetBotMainMenu(in *tgbot.GetMainMenuRequest) (*tgb
 	}
 	if in.CompanyId > 0 {
 		// 获取所有菜单
-		menus, err := l.svcCtx.DBOperator.TgBotMenusDao.FindByCompanyIDAndParentId(l.ctx, in.CompanyId, 0)
+		menus, err := l.svcCtx.DBOperator.TgBotMenusDao.FindByCompanyIDAndAgentIDAndParentId(l.ctx, in.CompanyId, in.AgentId, 0)
 		if err != nil || menus == nil {
-			l.Logger.Errorf("GetBotMainMenu failed to find menus companyId(%d) err(%+v)", in.CompanyId, err)
+			l.Logger.Errorf("GetBotMainMenu failed to find menus companyId(%d) agentId(%d) err(%+v)", in.CompanyId, in.AgentId, err)
 			return &tgbot.GetMainMenuResponse{
 				BaseResponse: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt),
 			}, nil
