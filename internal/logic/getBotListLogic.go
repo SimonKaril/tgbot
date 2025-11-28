@@ -2,9 +2,9 @@ package logic
 
 import (
 	"context"
-	"fmt"
 	"time"
 
+	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/tgbot/internal/svc"
 	"git.168tzi.com/cash/tgbot/types/tgbot"
@@ -91,26 +91,74 @@ func (l *GetBotListLogic) GetBotList(in *tgbot.GetBotListRequest) (*tgbot.GetBot
 		}, nil
 	}
 
+	// 收集所有需要查询的用户ID（companyId和agentId）避免重复
+	userIDSet := make(map[int64]bool)
+	for _, bot := range botList {
+		if bot.CompanyID > 0 {
+			userIDSet[bot.CompanyID] = true
+		}
+		if bot.AgentID > 0 {
+			userIDSet[bot.AgentID] = true
+		}
+	}
+
+	// 将map转换为切片
+	userIDs := make([]int64, 0, len(userIDSet))
+	for userID := range userIDSet {
+		userIDs = append(userIDs, userID)
+	}
+
+	// 调用users服务获取用户信息
+	userInfoMap := make(map[int64]*users.User)
+	if len(userIDs) > 0 {
+		userResp, err := users.NewUsersClient(l.svcCtx.RpcCli.UsersCli.Conn()).ListUser(l.ctx, &users.ListUserRequest{
+			UserId: userIDs,
+		})
+		if err != nil || userResp.BaseResp.Code != svcErr.Success {
+			l.Logger.Errorf("GetBotList ListUser err, userIDs(%+v), err(%+v)", userIDs, err)
+			return &tgbot.GetBotListResponse{
+				BaseResponse: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorNoRecordTxt),
+			}, nil
+		} else {
+			// 构建用户ID到用户信息的映射
+			for _, user := range userResp.UserList {
+				if user != nil {
+					userInfoMap[user.Id] = user
+				}
+			}
+		}
+	}
+
 	// 组装响应数据
 	list := make([]*tgbot.GetBotListInfo, 0, len(botList))
 	for _, bot := range botList {
 		updateTime := time.UnixMilli(bot.UpdatedAt).Format("2006-01-02 15:04:05")
 
-		// 转换 BotType 为字符串标签
-		botTag := l.getBotTypeTag(int32(bot.BotType))
+		// 获取公司名称和代理名称
+		var companyName, agentName string
+		if companyUser, ok := userInfoMap[bot.CompanyID]; ok {
+			companyName = companyUser.Account
+			if companyUser.NickName != "" {
+				companyName = companyUser.NickName
+			}
+		}
+		if agentUser, ok := userInfoMap[bot.AgentID]; ok {
+			agentName = agentUser.Account
+			if agentUser.NickName != "" {
+				agentName = agentUser.NickName
+			}
+		}
 
 		item := &tgbot.GetBotListInfo{
-			Status:     bot.Status,
-			BotName:    bot.BotName,
-			BotTag:     botTag,
-			DefLang:    bot.DefLang,
-			UpdateTime: updateTime,
-			Des:        bot.Description,
-			// CompanyName 和 AgentName 需要关联查询其他表获取，暂时留空
-			// OperatorName 需要关联用户表通过 bot.OperatorID 获取，暂时留空
-			CompanyName:  "",
-			AgentName:    "",
-			OperatorName: "",
+			CompanyName:  companyName,
+			AgentName:    agentName,
+			Status:       bot.Status,
+			BotName:      bot.BotName,
+			BotTag:       int32(bot.BotType),
+			DefLang:      bot.DefLang,
+			UpdateTime:   updateTime,
+			OperatorName: "", // OperatorName 需要关联用户表通过 bot.OperatorID 获取，权限有问题，需要暂时留空
+			Des:          bot.Description,
 		}
 		list = append(list, item)
 	}
@@ -120,18 +168,4 @@ func (l *GetBotListLogic) GetBotList(in *tgbot.GetBotListRequest) (*tgbot.GetBot
 		List:         list,
 		Total:        total,
 	}, nil
-}
-
-// getBotTypeTag 将 BotType 转换为字符串标签
-func (l *GetBotListLogic) getBotTypeTag(botType int32) string {
-	switch botType {
-	case 1:
-		return "公告"
-	case 2:
-		return "客服"
-	case 99:
-		return "其他"
-	default:
-		return fmt.Sprintf("未知(%d)", botType)
-	}
 }

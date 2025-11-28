@@ -38,7 +38,7 @@ func (l *UpdateTokenLogic) UpdateToken(in *tgbot.UpdateTokenRequest) (*tgbot.Bas
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
 
-	err = l.svcCtx.BotManager.UpdateToken(l.ctx, in.CompanyId, botInfo.BotToken, in.BotToken, "")
+	err = l.svcCtx.BotManager.UpdateToken(l.ctx, in.CompanyId, in.AgentId, botInfo.BotToken, in.BotToken, "")
 	if err != nil {
 		l.Logger.Errorf("UpdateToken UpdateToken err=%+v", err)
 		return nil, err

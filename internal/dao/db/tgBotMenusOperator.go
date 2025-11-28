@@ -40,13 +40,13 @@ func (p *tgBotMenusOprDao) Delete(ctx context.Context, id int64) error {
 }
 
 // FindByCompanyID 根据公司ID查找记录
-func (p *tgBotMenusOprDao) FindByCompanyID(ctx context.Context, companyId int64) (*[]model.TgBotMenu, error) {
+func (p *tgBotMenusOprDao) FindByCompanyIdAndAgentId(ctx context.Context, companyId, agentId int64) (*[]model.TgBotMenu, error) {
 	var result []model.TgBotMenu
 	query := p.GetSessionContext(ctx)
 
 	// 如果companyId为0，查询所有菜单
 	if companyId > 0 {
-		query = query.Where("company_id = ?", companyId)
+		query = query.Where("company_id = ? and agent_id = ?", companyId, agentId)
 	}
 
 	err := query.Order("sort_order asc").Order("sort_by asc").Find(&result).Error
@@ -130,9 +130,9 @@ func (p *tgBotMenusOprDao) UpdateSortOrderAndEnabledAndSortByByID(ctx context.Co
 	})
 }
 
-func (p *tgBotMenusOprDao) FindByCompanyIDAndParentId(ctx context.Context, companyId int64, parentId int64) (*[]model.TgBotMenu, error) {
+func (p *tgBotMenusOprDao) FindByCompanyIDAndParentIdAndAgentId(ctx context.Context, companyId, parentId, agentId int64) (*[]model.TgBotMenu, error) {
 	var result []model.TgBotMenu
-	err := p.GetSessionContext(ctx).Where("company_id = ? and parent_id = ?", companyId, parentId).Order("sort_order asc").Order("sort_by asc").Find(&result).Error
+	err := p.GetSessionContext(ctx).Where("company_id = ? and parent_id = ? and agent_id = ?", companyId, parentId, agentId).Order("sort_order asc").Order("sort_by asc").Find(&result).Error
 	if err != nil {
 		return nil, err
 	}

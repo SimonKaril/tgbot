@@ -1621,7 +1621,7 @@ type GetBotListInfo struct {
 	AgentName     string                 `protobuf:"bytes,2,opt,name=agentName,proto3" json:"agentName,omitempty"`       // 代理名称
 	Status        int32                  `protobuf:"varint,3,opt,name=status,proto3" json:"status,omitempty"`            // 状态 1=启用 2=禁用
 	BotName       string                 `protobuf:"bytes,4,opt,name=botName,proto3" json:"botName,omitempty"`           // bot名称
-	BotTag        string                 `protobuf:"bytes,5,opt,name=botTag,proto3" json:"botTag,omitempty"`             // bot标签
+	BotTag        int32                  `protobuf:"varint,5,opt,name=botTag,proto3" json:"botTag,omitempty"`            // bot标签
 	DefLang       string                 `protobuf:"bytes,6,opt,name=defLang,proto3" json:"defLang,omitempty"`           // 默认语言
 	UpdateTime    string                 `protobuf:"bytes,7,opt,name=updateTime,proto3" json:"updateTime,omitempty"`     // 修改时间
 	OperatorName  string                 `protobuf:"bytes,8,opt,name=operatorName,proto3" json:"operatorName,omitempty"` // 操作者名称
@@ -1688,11 +1688,11 @@ func (x *GetBotListInfo) GetBotName() string {
 	return ""
 }
 
-func (x *GetBotListInfo) GetBotTag() string {
+func (x *GetBotListInfo) GetBotTag() int32 {
 	if x != nil {
 		return x.BotTag
 	}
-	return ""
+	return 0
 }
 
 func (x *GetBotListInfo) GetDefLang() string {
@@ -1921,7 +1921,7 @@ const file_tgbot_proto_rawDesc = "" +
 	"\tagentName\x18\x02 \x01(\tR\tagentName\x12\x16\n" +
 	"\x06status\x18\x03 \x01(\x05R\x06status\x12\x18\n" +
 	"\abotName\x18\x04 \x01(\tR\abotName\x12\x16\n" +
-	"\x06botTag\x18\x05 \x01(\tR\x06botTag\x12\x18\n" +
+	"\x06botTag\x18\x05 \x01(\x05R\x06botTag\x12\x18\n" +
 	"\adefLang\x18\x06 \x01(\tR\adefLang\x12\x1e\n" +
 	"\n" +
 	"updateTime\x18\a \x01(\tR\n" +

@@ -21,7 +21,7 @@ type BotType int32
 
 const (
 	BotTypeAnnouncement    BotType = 1  // 公告
-	BotTypeCustomerService BotType = 2  // 客服
+	BotTypeCustomerService BotType = 2  // 推广
 	BotTypeOther           BotType = 99 // 其他
 )
 

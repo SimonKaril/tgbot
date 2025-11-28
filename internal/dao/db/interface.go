@@ -42,12 +42,12 @@ type TgBotMenusDao interface {
 	Update(ctx context.Context, menu model.TgBotMenu) error
 	FindOne(ctx context.Context, id int64) (*model.TgBotMenu, error)
 	Delete(ctx context.Context, id int64) error
-	FindByCompanyID(ctx context.Context, companyId int64) (*[]model.TgBotMenu, error)
+	FindByCompanyIdAndAgentId(ctx context.Context, companyId, agentId int64) (*[]model.TgBotMenu, error)
 	FindByCompanyIDAndAgentID(ctx context.Context, companyId int64, agentId int64) (*[]model.TgBotMenu, error)
 	FindByIDAndParentId(ctx context.Context, id int64) (*[]model.TgBotMenu, error)
 	FindByParentId(ctx context.Context, id int64) (*[]model.TgBotMenu, error)
 	UpdateSortOrderAndEnabledAndSortByByID(ctx context.Context, menus []model.TgBotMenu) error
-	FindByCompanyIDAndParentId(ctx context.Context, companyId int64, parentId int64) (*[]model.TgBotMenu, error)
+	FindByCompanyIDAndParentIdAndAgentId(ctx context.Context, companyId, parentId, agentId int64) (*[]model.TgBotMenu, error)
 	FindByCompanyIDAndAgentIDAndParentId(ctx context.Context, companyId int64, agentId int64, parentId int64) (*[]model.TgBotMenu, error)
 	// 开事务删除所有子订单
 	DeleteSubMenusRecursively(ctx context.Context, menuId int64) error

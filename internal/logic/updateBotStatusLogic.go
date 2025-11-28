@@ -65,7 +65,7 @@ func (l *UpdateBotStatusLogic) UpdateBotStatus(in *tgbot.UpdateBotStatusRequest)
 		}
 	} else {
 		// 启动bot
-		err = l.svcCtx.BotManager.AddBot(l.ctx, in.CompanyId, tokenInfo.BotToken)
+		err = l.svcCtx.BotManager.AddBot(l.ctx, in.CompanyId, in.AgentId, tokenInfo.BotToken)
 		if err != nil {
 			l.Logger.Errorf("UpdateBotStatus failed to add xbot companyId(%d) token(%s) err(%+v)", in.CompanyId, tokenInfo.BotToken, err)
 			return packageBaseResponse(svcErr.SvcErrorTgBotStartBotErr, svcErr.ErrorTgBotStartBotErrTxt), nil

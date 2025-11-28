@@ -108,41 +108,41 @@ func (p *tgBotTokensDaoOpr) FindAllEnabled(ctx context.Context, offset int64, pa
 }
 
 // SearchBotList 搜索 Bot 列表（支持分页）
+// companyID 必填，其他参数可选
 func (p *tgBotTokensDaoOpr) SearchBotList(ctx context.Context, companyID int64, agentID int64, status int32, botType int32, defLang string, startTime, endTime int64, searchTimeType int32, page, pageSize int32) ([]*model.TgBotToken, int64, error) {
 	var result []*model.TgBotToken
 	var total int64
 
 	query := p.GetSessionContext(ctx)
 
-	// 公司 ID 和代理 ID 过滤
-	if companyID > 0 {
-		query = query.Where("company_id = ?", companyID)
-	}
+	// 公司 ID 必填，始终添加此条件
+	query = query.Where("company_id = ?", companyID)
 
+	// 代理 ID 过滤（可选）
 	if agentID > 0 {
 		// 查询代理数据
 		query = query.Where("agent_id = ? AND owner_type = ?", agentID, model.OwnerTypeAgent)
-	} else if companyID > 0 {
-		// 查询公司数据（agentID = 0 时）
+	} else {
+		// 未指定代理ID时，查询公司数据（agentID = 0）
 		query = query.Where("agent_id = 0 AND owner_type = ?", model.OwnerTypeCompany)
 	}
 
-	// 状态过滤
+	// 状态过滤（可选）
 	if status > 0 {
 		query = query.Where("status = ?", status)
 	}
 
-	// Bot 类型过滤
+	// Bot 类型过滤（可选）
 	if botType > 0 {
 		query = query.Where("bot_type = ?", botType)
 	}
 
-	// 默认语言过滤
+	// 默认语言过滤（可选）
 	if defLang != "" {
 		query = query.Where("def_lang = ?", defLang)
 	}
 
-	// 时间范围过滤
+	// 时间范围过滤（可选，需要同时提供开始和结束时间）
 	if startTime > 0 && endTime > 0 {
 		if searchTimeType == 1 {
 			// 按创建时间搜索

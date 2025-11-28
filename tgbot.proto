@@ -203,7 +203,7 @@ message GetBotListInfo {
   string agentName = 2;   // 代理名称
   int32 status = 3;       // 状态 1=启用 2=禁用
   string botName = 4;     // bot名称
-  string botTag = 5;      // bot标签
+  int32 botTag = 5;      // bot标签 1=公告 2=推广
   string defLang = 6;     // 默认语言
   string updateTime = 7;  // 修改时间
   string operatorName = 8; // 操作者名称

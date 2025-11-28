@@ -92,7 +92,7 @@ func handleStart(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct,
 
 	langCode := botInfo.DefLang
 
-	if err = botmenu.SendStartMenu(ctx, b, tgUpdate, i18nBundle, dBOperator, exitBot.GetCompanyID(), botInfo, companyUrls, langCode); err != nil {
+	if err = botmenu.SendStartMenu(ctx, b, tgUpdate, i18nBundle, dBOperator, exitBot.GetCompanyID(), exitBot.GetAgentID(), botInfo, companyUrls, langCode); err != nil {
 		logx.WithContext(ctx).Errorf("handleStart error sending default message: %v", err)
 	}
 
@@ -117,7 +117,7 @@ func handleDefault(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 	//}
 	exitBot, _ := botGetter.GetBot(ctx, b.Token())
 
-	if err = botmenu.DefaultMenu(ctx, b, tgUpdate, userLang, exitBot.GetCompanyID(), dBOperator, rpc, i18nBundle, companyUrls); err != nil {
+	if err = botmenu.DefaultMenu(ctx, b, tgUpdate, userLang, exitBot.GetCompanyID(), exitBot.GetAgentID(), dBOperator, rpc, i18nBundle, companyUrls); err != nil {
 		logx.WithContext(ctx).Errorf("HandleDefault error sending default message: %v", err)
 	}
 	return
@@ -133,6 +133,7 @@ func getCompanyDomain(ctx context.Context, b *bot.Bot, update *base.TgUpdateStru
 	}
 
 	companyId := botInfo.GetCompanyID()
+	agentId := botInfo.GetAgentID()
 
 	// 屏蔽 用户注册并登录
 	//account := "tg" + strconv.FormatInt(update.UserChatId, 10)
@@ -177,11 +178,17 @@ func getCompanyDomain(ctx context.Context, b *bot.Bot, update *base.TgUpdateStru
 		PageSize: 20,
 	}
 
+	// 需要区分会员
+	memberType := int32(system.MemberType_MtDIRECT)
+	if agentId > 0 {
+		memberType = int32(system.MemberType_MtAGENT)
+	}
 	// 获取公司域名
 	sysApiResp, err := system.NewSystemClient(rpc.SysCli.Conn()).ListSysLinkSettings(ctx, &system.ListSysLinkSettingsRequest{
 		CompanyId:  companyId,
 		LoginType:  int32(users.UserType_UserTypeMember),
 		Pagination: pagination,
+		MemberType: memberType,
 	})
 	if err != nil {
 		logx.WithContext(ctx).Errorf("getCompanyDomain ListSysLinkSettings error: %v, CompanyId(%d)", err, companyId)
@@ -196,6 +203,10 @@ func getCompanyDomain(ctx context.Context, b *bot.Bot, update *base.TgUpdateStru
 		if setting.LoginType == int32(users.UserType_UserTypeMember) && setting.IsWebChange == int32(system.SwitchStatus_ON) {
 			companyUrls = append(companyUrls, setting.Url)
 		}
+	}
+	if len(companyUrls) == 0 {
+		logx.WithContext(ctx).Errorf("getCompanyDomain companyID(%d) no companyUrls", companyId)
+		return nil, errors.Errorf("getCompanyDomain companyID(%d) no companyUrls", companyId)
 	}
 	logx.WithContext(ctx).Infof("getCompanyDomain companyUrls: %+v", companyUrls)
 	return companyUrls, nil

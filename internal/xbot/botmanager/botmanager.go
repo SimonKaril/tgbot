@@ -65,7 +65,7 @@ func (m *BotManager) LoadBot(ctx context.Context) error {
 
 		for _, botToken := range botTokens {
 
-			b, newErr := xbot.NewBot(botToken.CompanyID, botToken.BotToken, m.webhookUrl, m.botHandlerFunc, ctx)
+			b, newErr := xbot.NewBot(botToken.CompanyID, botToken.AgentID, botToken.BotToken, m.webhookUrl, m.botHandlerFunc, ctx)
 			if newErr != nil {
 				logx.WithContext(ctx).Errorf("LoadBot failed to create bot %s: %v", botToken.BotToken, err)
 				continue
@@ -126,7 +126,7 @@ func (m *BotManager) GetName(ctx context.Context, token string) (string, error) 
 	if !ok {
 		logx.WithContext(ctx).Infof("GetName Bot with token %s not found in cache, creating temporary instance", token)
 		// 如果缓存中没有，临时创建一个bot实例
-		tgBot, err = xbot.NewBot(0, token, "", nil, ctx) // 使用零值作为companyID，不需要webhook和handler
+		tgBot, err = xbot.NewBot(0, 0, token, "", nil, ctx) // 使用零值作为companyID，不需要webhook和handler
 		if err != nil {
 			logx.WithContext(ctx).Errorf("GetName failed to create temporary bot instance: %v", err)
 			return "", nil
@@ -141,7 +141,7 @@ func (m *BotManager) GetName(ctx context.Context, token string) (string, error) 
 	return botUser.Username, nil
 }
 
-func (m *BotManager) CreateToken(ctx context.Context, companyID int64, token, des string) error {
+func (m *BotManager) CreateToken(ctx context.Context, companyID, agentId int64, token, des string) error {
 	logx.WithContext(ctx).Debugf("CreateToken companyID: %d, token: %s", companyID, token)
 
 	if token != "" {
@@ -160,7 +160,7 @@ func (m *BotManager) CreateToken(ctx context.Context, companyID int64, token, de
 		return errors.New("token is empty")
 	}
 
-	newBot, err := xbot.NewBot(companyID, token, m.webhookUrl, m.botHandlerFunc, ctx)
+	newBot, err := xbot.NewBot(companyID, agentId, token, m.webhookUrl, m.botHandlerFunc, ctx)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("CreateToken failed to create bot %s: %v", token, err)
 		return err
@@ -209,7 +209,7 @@ func (m *BotManager) CreateToken(ctx context.Context, companyID int64, token, de
 	return nil
 }
 
-func (m *BotManager) UpdateToken(ctx context.Context, companyID int64, oldToken, token, des string) error {
+func (m *BotManager) UpdateToken(ctx context.Context, companyID, agentId int64, oldToken, token, des string) error {
 	logx.WithContext(ctx).Debugf("UpdateToken companyID: %d, token: %s, oldToken: %s", companyID, token, oldToken)
 
 	if token != "" && oldToken != "" {
@@ -226,7 +226,7 @@ func (m *BotManager) UpdateToken(ctx context.Context, companyID int64, oldToken,
 		}
 	}
 
-	newBot, err := xbot.NewBot(companyID, token, m.webhookUrl, m.botHandlerFunc, ctx)
+	newBot, err := xbot.NewBot(companyID, agentId, token, m.webhookUrl, m.botHandlerFunc, ctx)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("UpdateToken failed to create bot %s: %v", token, err)
 		return err
@@ -288,7 +288,7 @@ func (m *BotManager) DeleteBot(ctx context.Context, token string) error {
 }
 
 // AddBot 添加单个Bot到管理器中
-func (m *BotManager) AddBot(ctx context.Context, companyID int64, token string) error {
+func (m *BotManager) AddBot(ctx context.Context, companyID, agentId int64, token string) error {
 	logx.WithContext(ctx).Debugf("AddBot companyID: %d, token: %s", companyID, token)
 
 	// 检查token是否已存在
@@ -303,7 +303,7 @@ func (m *BotManager) AddBot(ctx context.Context, companyID int64, token string) 
 	}
 
 	// 创建新的Bot实例
-	b, err := xbot.NewBot(companyID, token, m.webhookUrl, m.botHandlerFunc, ctx)
+	b, err := xbot.NewBot(companyID, agentId, token, m.webhookUrl, m.botHandlerFunc, ctx)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("AddBot failed to create bot: %v", err)
 		return err
