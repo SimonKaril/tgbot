@@ -1621,7 +1621,7 @@ type GetBotListInfo struct {
 	AgentName     string                 `protobuf:"bytes,2,opt,name=agentName,proto3" json:"agentName,omitempty"`       // 代理名称
 	Status        int32                  `protobuf:"varint,3,opt,name=status,proto3" json:"status,omitempty"`            // 状态 1=启用 2=禁用
 	BotName       string                 `protobuf:"bytes,4,opt,name=botName,proto3" json:"botName,omitempty"`           // bot名称
-	BotTag        int32                  `protobuf:"varint,5,opt,name=botTag,proto3" json:"botTag,omitempty"`            // bot标签
+	BotTag        int32                  `protobuf:"varint,5,opt,name=botTag,proto3" json:"botTag,omitempty"`            // bot标签 1=公告 2=推广
 	DefLang       string                 `protobuf:"bytes,6,opt,name=defLang,proto3" json:"defLang,omitempty"`           // 默认语言
 	UpdateTime    string                 `protobuf:"bytes,7,opt,name=updateTime,proto3" json:"updateTime,omitempty"`     // 修改时间
 	OperatorName  string                 `protobuf:"bytes,8,opt,name=operatorName,proto3" json:"operatorName,omitempty"` // 操作者名称
