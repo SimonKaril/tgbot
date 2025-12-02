@@ -28,6 +28,10 @@ service TgBot {
   rpc GetBotMainMenu(GetMainMenuRequest) returns (GetMainMenuResponse);
   // 删除bot
   rpc DeleteBot(DeleteBotRequest) returns (BaseResponse);
+  // 获取bot list
+  rpc GetBotList(GetBotListRequest) returns (GetBotListResponse);
+  // 获取bot list
+  rpc CheckAddBot(CheckAddBotRequest) returns (CheckAddBotResponse);
 }
 
 message BaseResponse {
@@ -45,10 +49,12 @@ message MenuLocation{
 message UpdateTokenRequest {
   int64 companyId = 1;
   string botToken = 2;
+  int64 agentId = 3;
 }
 
 message GetBotTokensRequest {
   int64 companyId = 1;
+  int64 agentId = 2;
 }
 
 message BotToken {
@@ -56,12 +62,14 @@ message BotToken {
   int64 companyId = 2;
   string botToken = 3;
   int32 status = 4;
+  int64 agentId = 5;
 }
 
 message UpdateBotStatusRequest {
   int64 companyId = 1;
   int32 status = 2;
   int64 userId = 3; // 操作者ID
+  int64 agentId = 4;
 }
 
 message AddBotRequest {
@@ -73,7 +81,9 @@ message AddBotRequest {
   int32 menuSwitch = 6;                     // 主菜单开关
   repeated ContentDetail welcCont = 7;      // 欢迎语
   repeated MenuLocation menuLocations = 8;  // 菜单位置、开关
-  int64 userId = 9;                        // 操作者ID
+  int64 userId = 9;                         // 操作者ID
+  int64 agentId = 10;
+  int64 botTag = 11;
 }
 
 message BotCallbackRequest {
@@ -90,18 +100,21 @@ message AddOrUpdateMenuRequest {
   int64 parentId = 6;                       // 上级菜单id(子菜单需要有)
   repeated MenuLocation menuLocations = 7;  // 菜单位置、开关
   int64 userId = 8;                        // 操作者ID
+  int64 agentId = 9;
 }
 
 message DeleteMenuRequest {
   int64 menuId = 1;      // 菜单ID
   int64 companyId = 2;   // 公司id
   int64 userId = 3;     // 操作者ID
+  int64 agentId = 4;
 }
 
 message GetBotNameRequest {
   string bot_token = 1;
   int64 companyId = 2;
   int64 userId = 3;
+  int64 agentId = 4;
 }
 
 message GetBotNameResponse {
@@ -118,6 +131,7 @@ message ContentDetail {
 message GetSonMenuRequest {
   int64 menuId = 1;      // 菜单ID
   int64 companyId = 2;   // 公司id
+  int64 agentId = 3;
 }
 
 message GetSonMenuResponse {
@@ -130,6 +144,7 @@ message GetSonMenuResponse {
 
 message GetBotDetailRequest {
   int64 companyId = 1;
+  int64 agentId = 2;
 }
 
 message GetBotDetailResponse {
@@ -158,6 +173,7 @@ message SonMenuData{
 message GetMainMenuRequest {
   string token = 1;      // bot token
   int64 companyId = 2;   // 公司id
+  int64 agentId = 3;
 }
 
 message GetMainMenuResponse {
@@ -168,4 +184,47 @@ message GetMainMenuResponse {
 message DeleteBotRequest {
   int64 companyId = 1;   // 公司id
   int64 userId = 2;     // 操作者ID
+  int64 agentId = 3;
+}
+
+message GetBotListRequest {
+  int64 companyId = 1;   // 公司id
+  int64 agentId = 2;    // 代理id
+  int32 status = 3;     // 状态
+  int32 botTag = 4;     // bot标签
+  string defLang = 5;  // 默认语言
+  string startTime = 6; // 开始时间
+  string endTime = 7;    // 结束时间
+  int32 searchTimeType = 8; // 搜索时间类型 1=创建时间 2=更新时间
+  string operatorName = 9; // 操作者名称
+  int32 page = 10;      // 页码
+  int32 pageSize = 11;  // 每页数量
+}
+
+message GetBotListInfo {
+  string companyName = 1; // 公司名称
+  string agentName = 2;   // 代理名称
+  int32 status = 3;       // 状态 1=启用 2=禁用
+  string botName = 4;     // bot名称
+  int32 botTag = 5;      // bot标签 1=公告 2=推广
+  string defLang = 6;     // 默认语言
+  string updateTime = 7;  // 修改时间
+  string operatorName = 8; // 操作者名称
+  string des = 9;          // 描述
+}
+
+message GetBotListResponse {
+  BaseResponse baseResponse = 1;
+  repeated GetBotListInfo list = 2;
+  int64 total = 3;
+}
+
+message CheckAddBotRequest {
+  int64 companyId = 1;
+  int64 agentId = 2;
+}
+
+message CheckAddBotResponse {
+  BaseResponse baseResponse = 1;
+  bool hasPermission = 2;
 }

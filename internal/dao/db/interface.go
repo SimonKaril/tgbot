@@ -26,12 +26,14 @@ type TgBotTokensDao interface {
 	Create(ctx context.Context, tgBotToken ...model.TgBotToken) error
 	FindOne(ctx context.Context, id int64) (*model.TgBotToken, error)
 	FindByCompanyID(ctx context.Context, companyID int64) (*model.TgBotToken, error)
+	FindByCompanyIDAndAgentID(ctx context.Context, companyID int64, agentID int64) (*model.TgBotToken, error)
 	FindByToken(ctx context.Context, token string) (*model.TgBotToken, error)
 	Update(ctx context.Context, data model.TgBotToken) error
 	UpdateStatus(ctx context.Context, id int64, status int, updateBy int64) error
 	Delete(ctx context.Context, id int64) error
 	FindAllEnabled(ctx context.Context, offset int64, pageSize int) ([]*model.TgBotToken, error)
 	UpdateToken(ctx context.Context, data model.TgBotToken) error
+	SearchBotList(ctx context.Context, companyID int64, agentID int64, status int32, botType int32, defLang string, updateByList []int64, startTime, endTime int64, searchTimeType int32, page, pageSize int32) ([]*model.TgBotToken, int64, error)
 }
 
 // tgBot菜单信息
@@ -40,11 +42,13 @@ type TgBotMenusDao interface {
 	Update(ctx context.Context, menu model.TgBotMenu) error
 	FindOne(ctx context.Context, id int64) (*model.TgBotMenu, error)
 	Delete(ctx context.Context, id int64) error
-	FindByCompanyID(ctx context.Context, companyId int64) (*[]model.TgBotMenu, error)
+	FindByCompanyIdAndAgentId(ctx context.Context, companyId, agentId int64) (*[]model.TgBotMenu, error)
+	FindByCompanyIDAndAgentID(ctx context.Context, companyId int64, agentId int64) (*[]model.TgBotMenu, error)
 	FindByIDAndParentId(ctx context.Context, id int64) (*[]model.TgBotMenu, error)
 	FindByParentId(ctx context.Context, id int64) (*[]model.TgBotMenu, error)
 	UpdateSortOrderAndEnabledAndSortByByID(ctx context.Context, menus []model.TgBotMenu) error
-	FindByCompanyIDAndParentId(ctx context.Context, companyId int64, parentId int64) (*[]model.TgBotMenu, error)
+	FindByCompanyIDAndParentIdAndAgentId(ctx context.Context, companyId, parentId, agentId int64) (*[]model.TgBotMenu, error)
+	FindByCompanyIDAndAgentIDAndParentId(ctx context.Context, companyId int64, agentId int64, parentId int64) (*[]model.TgBotMenu, error)
 	// 开事务删除所有子订单
 	DeleteSubMenusRecursively(ctx context.Context, menuId int64) error
 

@@ -48,16 +48,16 @@ func (l *AddOrUpdateMenuLogic) AddOrUpdateMenu(in *tgbot.AddOrUpdateMenuRequest)
 		}
 	}
 
-	botInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyID(l.ctx, in.CompanyId)
+	botInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyIDAndAgentID(l.ctx, in.CompanyId, in.AgentId)
 	// 判断是否不存在该bot
 	if err != nil || botInfo == nil {
-		l.Logger.Errorf("AddOrUpdateMenu failed to find xbot companyId(%d) err(%+v)", in.CompanyId, err)
+		l.Logger.Errorf("AddOrUpdateMenu failed to find xbot companyId(%d) agentId(%d) err(%+v)", in.CompanyId, in.AgentId, err)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
 	// 获取所有菜单
-	menus, err := l.svcCtx.DBOperator.TgBotMenusDao.FindByCompanyID(l.ctx, in.CompanyId)
+	menus, err := l.svcCtx.DBOperator.TgBotMenusDao.FindByCompanyIDAndAgentID(l.ctx, in.CompanyId, in.AgentId)
 	if err != nil {
-		l.Logger.Errorf("AddOrUpdateMenu TgBotMenusDao.FindByCompanyID err companyId(%d) err(%+v)", in.CompanyId, err)
+		l.Logger.Errorf("AddOrUpdateMenu TgBotMenusDao.FindByCompanyIDAndAgentID err companyId(%d) agentId(%d) err(%+v)", in.CompanyId, in.AgentId, err)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
 	if in.MenuId <= 0 {
@@ -144,6 +144,12 @@ func (l *AddOrUpdateMenuLogic) addMenu(in *tgbot.AddOrUpdateMenuRequest, menus *
 		sortOrder = (*menus)[len(*menus)-1].SortOrder + 1
 		sortBy = int32(len(*menus)) + 1
 	}
+	// 判断所有者类型
+	ownerType := model.OwnerTypeCompany
+	if in.AgentId > 0 {
+		ownerType = model.OwnerTypeAgent
+	}
+
 	// 组装menu
 	menu := &model.TgBotMenu{
 		Name:      in.MenuName,
@@ -155,6 +161,8 @@ func (l *AddOrUpdateMenuLogic) addMenu(in *tgbot.AddOrUpdateMenuRequest, menus *
 		Enabled:   base.Switch_On,
 		BotToken:  botInfo.BotToken,
 		CompanyID: in.CompanyId,
+		AgentID:   in.AgentId,
+		OwnerType: ownerType,
 		Menus:     datatypes.JSONSlice[int64](menusSlice),
 		CreateBy:  in.UserId,
 		UpdateBy:  in.UserId,

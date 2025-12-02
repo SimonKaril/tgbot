@@ -36,9 +36,9 @@ func (l *UpdateBotStatusLogic) UpdateBotStatus(in *tgbot.UpdateBotStatusRequest)
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
 	}
 
-	tokenInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyID(l.ctx, in.CompanyId)
+	tokenInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyIDAndAgentID(l.ctx, in.CompanyId, in.AgentId)
 	if err != nil || tokenInfo == nil {
-		l.Logger.Errorf("UpdateBotStatus failed to find xbot companyId(%d) err(%+v)", in.CompanyId, err)
+		l.Logger.Errorf("UpdateBotStatus failed to find xbot companyId(%d) agentId(%d) err(%+v)", in.CompanyId, in.AgentId, err)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
 
@@ -65,7 +65,7 @@ func (l *UpdateBotStatusLogic) UpdateBotStatus(in *tgbot.UpdateBotStatusRequest)
 		}
 	} else {
 		// 启动bot
-		err = l.svcCtx.BotManager.AddBot(l.ctx, in.CompanyId, tokenInfo.BotToken)
+		err = l.svcCtx.BotManager.AddBot(l.ctx, in.CompanyId, in.AgentId, tokenInfo.BotToken)
 		if err != nil {
 			l.Logger.Errorf("UpdateBotStatus failed to add xbot companyId(%d) token(%s) err(%+v)", in.CompanyId, tokenInfo.BotToken, err)
 			return packageBaseResponse(svcErr.SvcErrorTgBotStartBotErr, svcErr.ErrorTgBotStartBotErrTxt), nil

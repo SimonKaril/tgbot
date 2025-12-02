@@ -32,6 +32,8 @@ const (
 	TgBot_GetBotSonMenu_FullMethodName   = "/tgbot.TgBot/GetBotSonMenu"
 	TgBot_GetBotMainMenu_FullMethodName  = "/tgbot.TgBot/GetBotMainMenu"
 	TgBot_DeleteBot_FullMethodName       = "/tgbot.TgBot/DeleteBot"
+	TgBot_GetBotList_FullMethodName      = "/tgbot.TgBot/GetBotList"
+	TgBot_CheckAddBot_FullMethodName     = "/tgbot.TgBot/CheckAddBot"
 )
 
 // TgBotClient is the client API for TgBot service.
@@ -60,6 +62,10 @@ type TgBotClient interface {
 	GetBotMainMenu(ctx context.Context, in *GetMainMenuRequest, opts ...grpc.CallOption) (*GetMainMenuResponse, error)
 	// 删除bot
 	DeleteBot(ctx context.Context, in *DeleteBotRequest, opts ...grpc.CallOption) (*BaseResponse, error)
+	// 获取bot list
+	GetBotList(ctx context.Context, in *GetBotListRequest, opts ...grpc.CallOption) (*GetBotListResponse, error)
+	// 获取bot list
+	CheckAddBot(ctx context.Context, in *CheckAddBotRequest, opts ...grpc.CallOption) (*CheckAddBotResponse, error)
 }
 
 type tgBotClient struct {
@@ -169,6 +175,24 @@ func (c *tgBotClient) DeleteBot(ctx context.Context, in *DeleteBotRequest, opts 
 	return out, nil
 }
 
+func (c *tgBotClient) GetBotList(ctx context.Context, in *GetBotListRequest, opts ...grpc.CallOption) (*GetBotListResponse, error) {
+	out := new(GetBotListResponse)
+	err := c.cc.Invoke(ctx, TgBot_GetBotList_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *tgBotClient) CheckAddBot(ctx context.Context, in *CheckAddBotRequest, opts ...grpc.CallOption) (*CheckAddBotResponse, error) {
+	out := new(CheckAddBotResponse)
+	err := c.cc.Invoke(ctx, TgBot_CheckAddBot_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // TgBotServer is the server API for TgBot service.
 // All implementations must embed UnimplementedTgBotServer
 // for forward compatibility
@@ -195,6 +219,10 @@ type TgBotServer interface {
 	GetBotMainMenu(context.Context, *GetMainMenuRequest) (*GetMainMenuResponse, error)
 	// 删除bot
 	DeleteBot(context.Context, *DeleteBotRequest) (*BaseResponse, error)
+	// 获取bot list
+	GetBotList(context.Context, *GetBotListRequest) (*GetBotListResponse, error)
+	// 获取bot list
+	CheckAddBot(context.Context, *CheckAddBotRequest) (*CheckAddBotResponse, error)
 	mustEmbedUnimplementedTgBotServer()
 }
 
@@ -234,6 +262,12 @@ func (UnimplementedTgBotServer) GetBotMainMenu(context.Context, *GetMainMenuRequ
 }
 func (UnimplementedTgBotServer) DeleteBot(context.Context, *DeleteBotRequest) (*BaseResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method DeleteBot not implemented")
+}
+func (UnimplementedTgBotServer) GetBotList(context.Context, *GetBotListRequest) (*GetBotListResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetBotList not implemented")
+}
+func (UnimplementedTgBotServer) CheckAddBot(context.Context, *CheckAddBotRequest) (*CheckAddBotResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CheckAddBot not implemented")
 }
 func (UnimplementedTgBotServer) mustEmbedUnimplementedTgBotServer() {}
 
@@ -446,6 +480,42 @@ func _TgBot_DeleteBot_Handler(srv interface{}, ctx context.Context, dec func(int
 	return interceptor(ctx, in, info, handler)
 }
 
+func _TgBot_GetBotList_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetBotListRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TgBotServer).GetBotList(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TgBot_GetBotList_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TgBotServer).GetBotList(ctx, req.(*GetBotListRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TgBot_CheckAddBot_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CheckAddBotRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TgBotServer).CheckAddBot(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TgBot_CheckAddBot_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TgBotServer).CheckAddBot(ctx, req.(*CheckAddBotRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // TgBot_ServiceDesc is the grpc.ServiceDesc for TgBot service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -496,6 +566,14 @@ var TgBot_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteBot",
 			Handler:    _TgBot_DeleteBot_Handler,
+		},
+		{
+			MethodName: "GetBotList",
+			Handler:    _TgBot_GetBotList_Handler,
+		},
+		{
+			MethodName: "CheckAddBot",
+			Handler:    _TgBot_CheckAddBot_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

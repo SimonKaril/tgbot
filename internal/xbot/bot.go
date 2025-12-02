@@ -13,6 +13,7 @@ import (
 type Bot struct {
 	token       string
 	companyID   int64
+	agentID     int64
 	client      *bot.Bot
 	running     bool
 	mutex       sync.Mutex
@@ -21,7 +22,7 @@ type Bot struct {
 }
 
 // NewBot 创建一个新的Bot
-func NewBot(companyID int64, token, webhookUrl string, handlerFunc bot.HandlerFunc, ctx context.Context) (*Bot, error) {
+func NewBot(companyID, agentID int64, token, webhookUrl string, handlerFunc bot.HandlerFunc, ctx context.Context) (*Bot, error) {
 
 	client, err := bot.New(token)
 	if err != nil {
@@ -32,6 +33,7 @@ func NewBot(companyID int64, token, webhookUrl string, handlerFunc bot.HandlerFu
 	return &Bot{
 		token:       token,
 		companyID:   companyID,
+		agentID:     agentID,
 		client:      client,
 		handlerFunc: handlerFunc,
 		running:     false,
@@ -122,6 +124,10 @@ func (b *Bot) GetToken() string {
 // GetCompanyID 获取Bot的公司ID
 func (b *Bot) GetCompanyID() int64 {
 	return b.companyID
+}
+
+func (b *Bot) GetAgentID() int64 {
+	return b.agentID
 }
 
 // IsRunning 检查Bot是否正在运行

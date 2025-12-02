@@ -33,14 +33,14 @@ import (
 )
 
 // DefaultMenu 处理用户发送的消息，实现菜单功能
-func DefaultMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string, companyId int64,
+func DefaultMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string, companyId, agentId int64,
 	dBOperator *db.DBOperator, rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle, companyUrls []string) error {
 
 	// 获取用户输入的文本
 	userText := tgUpdate.Text
 
 	// 根据公司ID获取该公司配置的所有菜单
-	menus, err := dBOperator.TgBotMenusDao.FindByCompanyID(ctx, companyId)
+	menus, err := dBOperator.TgBotMenusDao.FindByCompanyIdAndAgentId(ctx, companyId, agentId)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("DefaultMenu failed to get menus: %v", err)
 		return err
@@ -103,10 +103,10 @@ func DefaultMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct,
 		return handleInformationMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, rpc, i18nBundle)
 	case base.MenuTypeSubMenu:
 		// 子菜单类型，获取并发送子菜单
-		return handleSubMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, i18nBundle, companyUrls, companyId)
+		return handleSubMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, i18nBundle, companyUrls, companyId, agentId)
 	case base.MenuTypeWebLink:
 		// 网页链接类型，发送带有网页链接的按钮
-		return handleWebLinkMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, i18nBundle, companyUrls, companyId)
+		return handleWebLinkMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, i18nBundle, companyUrls, companyId, agentId)
 	default:
 		return nil
 	}
@@ -332,10 +332,10 @@ func createTemplateFunctions(ctx context.Context, companyID int64, account strin
 // 处理子菜单类型
 // 这类菜单会展示下一级菜单的所有选项供用户选择
 func handleSubMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string, dBOperator *db.DBOperator,
-	menu *model.TgBotMenu, i18nBundle *i18n.Bundle, companyUrls []string, companyId int64) error {
+	menu *model.TgBotMenu, i18nBundle *i18n.Bundle, companyUrls []string, companyId, agentId int64) error {
 	// 获取子菜单
 	// 根据公司ID和当前菜单ID获取所有子菜单
-	subMenus, err := dBOperator.TgBotMenusDao.FindByCompanyIDAndParentId(ctx, menu.CompanyID, menu.ID)
+	subMenus, err := dBOperator.TgBotMenusDao.FindByCompanyIDAndParentIdAndAgentId(ctx, menu.CompanyID, menu.ID, agentId)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("handleSubMenu failed to get sub menus: %v", err)
 		return err
@@ -433,7 +433,7 @@ func handleSubMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 				if len(urlStrs) > 0 {
 					for _, companyDomain := range companyUrls {
 						if companyDomain == urlStrs[0] {
-							url = HashUrl(tgUpdate.UserId, companyId, tgUpdate.UserName, tgUpdate.FirstName,
+							url = HashUrl(tgUpdate.UserId, companyId, agentId, tgUpdate.UserName, tgUpdate.FirstName,
 								tgUpdate.LastName, tgUpdate.LangCode, tgUpdate.InitLangCode, companyDomain)
 							direct := "/"
 							// 将urlStrs除第一个值外的所有值用/拼接到url后面
@@ -503,7 +503,7 @@ func handleSubMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 
 // 处理网页链接类型菜单
 func handleWebLinkMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string,
-	dBOperator *db.DBOperator, menu *model.TgBotMenu, i18nBundle *i18n.Bundle, companyUrls []string, companyId int64) error {
+	dBOperator *db.DBOperator, menu *model.TgBotMenu, i18nBundle *i18n.Bundle, companyUrls []string, companyId, agentId int64) error {
 	// 从数据库获取该菜单ID对应的内容记录
 	menuContent, err := dBOperator.TgBotMenuContentsDao.FindByMenuID(ctx, menu.ID)
 	if err != nil {
@@ -546,7 +546,7 @@ func handleWebLinkMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 	if len(urlStrs) > 0 {
 		for _, companyDomain := range companyUrls {
 			if companyDomain == urlStrs[0] {
-				url = HashUrl(tgUpdate.UserId, companyId, tgUpdate.UserName, tgUpdate.FirstName,
+				url = HashUrl(tgUpdate.UserId, companyId, agentId, tgUpdate.UserName, tgUpdate.FirstName,
 					tgUpdate.LastName, tgUpdate.LangCode, tgUpdate.InitLangCode, companyDomain)
 				direct := "/"
 				// 将urlStrs除第一个值外的所有值用/拼接到url后面
@@ -592,7 +592,7 @@ func handleWebLinkMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 	return nil
 }
 
-func HashUrl(userId, companyId int64, userName, firstName, lastName, userLang, initLang, companyDomain string) string {
+func HashUrl(userId, companyId, agentId int64, userName, firstName, lastName, userLang, initLang, companyDomain string) string {
 	hash := constant.HashWithSalt([]int64{userId,
 		companyId},
 		[]string{userName,
@@ -600,8 +600,8 @@ func HashUrl(userId, companyId int64, userName, firstName, lastName, userLang, i
 			lastName,
 			initLang},
 		len(userName))
-	companyUrl := fmt.Sprintf("https://%s/sso?id=%d&company_id=%d&user_name=%s&first_name=%s&last_name=%s&language_code=%s&hash=%s&lang=%s&direct=", // 接后续url
-		companyDomain, userId, companyId, userName, firstName, lastName, initLang, hash, userLang)
+	companyUrl := fmt.Sprintf("https://%s/sso?id=%d&company_id=%d&user_name=%s&first_name=%s&last_name=%s&language_code=%s&hash=%s&lang=%s&agent_id=%s&direct=", // 接后续url
+		companyDomain, userId, companyId, userName, firstName, lastName, initLang, hash, userLang, agentId)
 	return companyUrl
 }
 

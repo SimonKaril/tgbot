@@ -41,16 +41,16 @@ func (l *DeleteMenuLogic) DeleteMenu(in *tgbot.DeleteMenuRequest) (*tgbot.BaseRe
 	}
 
 	// 判断tgbot是否存在
-	_, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyID(l.ctx, in.CompanyId)
+	_, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyIDAndAgentID(l.ctx, in.CompanyId, in.AgentId)
 	if err != nil {
-		l.Logger.Errorf("DeleteMenuLogic.DeleteMenu failed to find xbot companyId(%d) err(%+v)", in.CompanyId, err)
+		l.Logger.Errorf("DeleteMenuLogic.DeleteMenu failed to find xbot companyId(%d) agentId(%d) err(%+v)", in.CompanyId, in.AgentId, err)
 		return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
 	}
 
 	// 获取所有菜单
-	allMenus, err := l.svcCtx.DBOperator.TgBotMenusDao.FindByCompanyID(l.ctx, in.CompanyId)
+	allMenus, err := l.svcCtx.DBOperator.TgBotMenusDao.FindByCompanyIDAndAgentID(l.ctx, in.CompanyId, in.AgentId)
 	if err != nil {
-		l.Logger.Errorf("DeleteMenuLogic.DeleteMenu failed to find menu(%d) err(%+v)", in.MenuId, err)
+		l.Logger.Errorf("DeleteMenuLogic.DeleteMenu failed to find menu companyId(%d) agentId(%d) err(%+v)", in.CompanyId, in.AgentId, err)
 		return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
 	}
 

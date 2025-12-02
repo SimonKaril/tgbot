@@ -18,9 +18,9 @@ import (
 
 // 处理菜单按钮消息
 func SendStartMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, i18nBundle *i18n.Bundle,
-	dBOperator *db.DBOperator, companyId int64, botInfo *model.TgBotToken, companyUrls []string, langCode string) error {
+	dBOperator *db.DBOperator, companyId, agentId int64, botInfo *model.TgBotToken, companyUrls []string, langCode string) error {
 	// 获取公司主菜单
-	menus, err := dBOperator.TgBotMenusDao.FindByCompanyIDAndParentId(ctx, companyId, 0)
+	menus, err := dBOperator.TgBotMenusDao.FindByCompanyIDAndParentIdAndAgentId(ctx, companyId, 0, agentId)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("SendStartMenu failed to get menus: %v", err)
 		return err
@@ -88,7 +88,7 @@ func SendStartMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 		return nil
 	}
 
-	return sendInlineButtons(ctx, b, tgUpdate, i18nBundle, backMenus, menuContentMap, maxRow, companyUrls, companyId, langCode)
+	return sendInlineButtons(ctx, b, tgUpdate, i18nBundle, backMenus, menuContentMap, maxRow, companyUrls, companyId, agentId, langCode)
 }
 
 func sendReplyKeyboard(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, i18nBundle *i18n.Bundle,
@@ -138,7 +138,7 @@ func sendReplyKeyboard(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 
 // 发送内联按钮
 func sendInlineButtons(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, i18nBundle *i18n.Bundle, backMenus []model.TgBotMenu,
-	menuContentMap map[int64]model.TgBotMenuContent, maxRow int32, companyUrls []string, companyId int64, langCode string) error {
+	menuContentMap map[int64]model.TgBotMenuContent, maxRow int32, companyUrls []string, companyId, agentId int64, langCode string) error {
 	// 创建内联键盘按钮，根据菜单类型处理
 	inlineButtons := make([][]models.InlineKeyboardButton, 0)
 
@@ -187,7 +187,7 @@ func sendInlineButtons(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 					if len(urlStrs) > 0 {
 						for _, companyDomain := range companyUrls {
 							if companyDomain == urlStrs[0] {
-								url = HashUrl(tgUpdate.UserId, companyId, tgUpdate.UserName, tgUpdate.FirstName,
+								url = HashUrl(tgUpdate.UserId, companyId, agentId, tgUpdate.UserName, tgUpdate.FirstName,
 									tgUpdate.LastName, tgUpdate.LangCode, tgUpdate.InitLangCode, companyDomain)
 								direct := "/"
 								// 将urlStrs除第一个值外的所有值用/拼接到url后面

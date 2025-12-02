@@ -30,11 +30,11 @@ func NewGetBotNameLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetBot
 }
 
 const (
-	RedisBotNameKey = "user_id:%d&company_id:%d"
+	RedisBotNameKey = "user_id:%d&company_id:%d&agent_id:%d"
 )
 
-func (l *GetBotNameLogic) getKey(userId, companyID int64) string {
-	return fmt.Sprintf(RedisBotNameKey, userId, companyID)
+func (l *GetBotNameLogic) getKey(userId, companyID, agentID int64) string {
+	return fmt.Sprintf(RedisBotNameKey, userId, companyID, agentID)
 }
 
 // 获取bot name
@@ -47,7 +47,7 @@ func (l *GetBotNameLogic) GetBotName(in *tgbot.GetBotNameRequest) (*tgbot.GetBot
 	}
 
 	// 从redis获取上次获取时间
-	lastGetTimeStr, err := l.svcCtx.CacheOperator.TgBotCache.GetNameTime(l.ctx, l.getKey(in.UserId, in.CompanyId))
+	lastGetTimeStr, err := l.svcCtx.CacheOperator.TgBotCache.GetNameTime(l.ctx, l.getKey(in.UserId, in.CompanyId, in.AgentId))
 	if err != nil && !errors.Is(err, redis.Nil) {
 		l.Logger.Errorf("GetBotName GetNameTime fail to get name time in cache, in(%+v) err(%+v)", in, err)
 		return &tgbot.GetBotNameResponse{
@@ -86,7 +86,7 @@ func (l *GetBotNameLogic) GetBotName(in *tgbot.GetBotNameRequest) (*tgbot.GetBot
 		}, nil
 	}
 
-	if err = l.svcCtx.CacheOperator.TgBotCache.SetNameTime(l.ctx, l.getKey(in.UserId, in.CompanyId)); err != nil {
+	if err = l.svcCtx.CacheOperator.TgBotCache.SetNameTime(l.ctx, l.getKey(in.UserId, in.CompanyId, in.AgentId)); err != nil {
 		l.Logger.Errorf("GetBotName SetNameTime fail to set name time in cache, in(%+v) err(%+v)", in, err)
 		return &tgbot.GetBotNameResponse{
 			BaseResponse: packageBaseResponse(svcErr.SvcErrorRedis, svcErr.ErrorRedisTxt),
