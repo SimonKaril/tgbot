@@ -76,10 +76,11 @@ func (p *tgBotTokensDaoOpr) Update(ctx context.Context, data model.TgBotToken) e
 }
 
 // UpdateStatus 更新状态
-func (p *tgBotTokensDaoOpr) UpdateStatus(ctx context.Context, id int64, status int, updateBy int64) error {
+func (p *tgBotTokensDaoOpr) UpdateStatus(ctx context.Context, id int64, status int, updateBy int64, updateByAccount string) error {
 	return p.GetSessionContext(ctx).Model(&model.TgBotToken{}).Where("id = ?", id).Updates(map[string]interface{}{
-		"status":    status,
-		"update_by": updateBy,
+		"status":            status,
+		"update_by":         updateBy,
+		"update_by_account": updateByAccount,
 	}).Error
 }
 
