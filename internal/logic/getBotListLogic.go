@@ -78,7 +78,7 @@ func (l *GetBotListLogic) GetBotList(in *tgbot.GetBotListRequest) (*tgbot.GetBot
 		in.Status,
 		in.BotTag, // BotTag 映射为 BotType
 		in.DefLang,
-		[]int64{0},
+		in.OperatorName,
 		startTime,
 		endTime,
 		in.SearchTimeType,
