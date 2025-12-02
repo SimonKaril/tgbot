@@ -27,24 +27,24 @@ const (
 
 // TgBotToken 公司/代理 tg bot token 表
 type TgBotToken struct {
-	ID             int64                              `gorm:"column:id;primaryKey;autoIncrement:true;comment:id" json:"id"`                                // id
-	CompanyID      int64                              `gorm:"column:company_id;not null;comment:公司 id" json:"company_id"`                                  // 公司 id
-	AgentID        int64                              `gorm:"column:agent_id;not null;default:0;comment:代理 id" json:"agent_id"`                            // 代理 id
-	OwnerType      OwnerType                          `gorm:"column:owner_type;not null;default:1;comment:所有者类型: 1=公司 2=代理" json:"owner_type"`             // 所有者类型: 1=公司 2=代理
-	BotType        BotType                            `gorm:"column:bot_type;not null;default:1;comment:Bot类型: 1=公告 2=客服 99=其他" json:"bot_type"`           // Bot类型: 1=公告 2=客服 99=其他
-	BotName        string                             `gorm:"column:bot_name;not null;comment:bot 名称" json:"bot_name"`                                     // bot 名称
-	BotToken       string                             `gorm:"column:bot_token;not null;comment:bot token" json:"bot_token"`                                // bot token
-	Description    string                             `gorm:"column:description;not null;comment:tgBot描述" json:"description"`                              // tgBot描述
-	DefLang        string                             `gorm:"column:def_lang;not null;default:zh;comment:默认语言" json:"def_lang"`                            // 默认语言
-	WelcomeSwitch  int32                              `gorm:"column:welcome_switch;not null;default:1;comment:欢迎语开关: 1=启用 2=禁用" json:"welcome_switch"`     // 欢迎语开关: 1=启用 2=禁用
-	MainMenuSwitch int32                              `gorm:"column:main_menu_switch;not null;default:1;comment:主菜单开关: 1=启用 2=禁用" json:"main_menu_switch"` // 主菜单开关: 1=启用 2=禁用
-	WelcomeContent datatypes.JSONSlice[ContentDetail] `gorm:"column:welcome_content;default:json_array();comment:欢迎语" json:"welcome_content"`              // 欢迎语
-	Status         int32                              `gorm:"column:status;not null;default:1;comment:状态: 1=启用 2=禁用" json:"status"`                        // 状态: 1=启用 2=禁用
-	OperatorID     int64                              `gorm:"column:operator_id;not null;default:0;comment:操作者 id" json:"operator_id"`                     // 操作者 id
-	CreatedAt      int64                              `gorm:"column:created_at;not null;autoCreateTime:milli;comment:创建时间" json:"created_at"`              // 创建时间
-	UpdatedAt      int64                              `gorm:"column:updated_at;not null;autoUpdateTime:milli;comment:更新时间" json:"updated_at"`              // 更新时间
-	CreateBy       int64                              `gorm:"column:create_by;comment:创建者" json:"create_by"`                                               // 创建者
-	UpdateBy       int64                              `gorm:"column:update_by;comment:更新者" json:"update_by"`                                               // 更新者
+	ID              int64                              `gorm:"column:id;primaryKey;autoIncrement:true;comment:id" json:"id"`                                // id
+	CompanyID       int64                              `gorm:"column:company_id;not null;comment:公司 id" json:"company_id"`                                  // 公司 id
+	AgentID         int64                              `gorm:"column:agent_id;not null;default:0;comment:代理 id" json:"agent_id"`                            // 代理 id
+	OwnerType       OwnerType                          `gorm:"column:owner_type;not null;default:1;comment:所有者类型: 1=公司 2=代理" json:"owner_type"`             // 所有者类型: 1=公司 2=代理
+	BotType         BotType                            `gorm:"column:bot_type;not null;default:1;comment:Bot类型: 1=公告 2=客服 99=其他" json:"bot_type"`           // Bot类型: 1=公告 2=客服 99=其他
+	BotName         string                             `gorm:"column:bot_name;not null;comment:bot 名称" json:"bot_name"`                                     // bot 名称
+	BotToken        string                             `gorm:"column:bot_token;not null;comment:bot token" json:"bot_token"`                                // bot token
+	Description     string                             `gorm:"column:description;not null;comment:tgBot描述" json:"description"`                              // tgBot描述
+	DefLang         string                             `gorm:"column:def_lang;not null;default:zh;comment:默认语言" json:"def_lang"`                            // 默认语言
+	WelcomeSwitch   int32                              `gorm:"column:welcome_switch;not null;default:1;comment:欢迎语开关: 1=启用 2=禁用" json:"welcome_switch"`     // 欢迎语开关: 1=启用 2=禁用
+	MainMenuSwitch  int32                              `gorm:"column:main_menu_switch;not null;default:1;comment:主菜单开关: 1=启用 2=禁用" json:"main_menu_switch"` // 主菜单开关: 1=启用 2=禁用
+	WelcomeContent  datatypes.JSONSlice[ContentDetail] `gorm:"column:welcome_content;default:json_array();comment:欢迎语" json:"welcome_content"`              // 欢迎语
+	Status          int32                              `gorm:"column:status;not null;default:1;comment:状态: 1=启用 2=禁用" json:"status"`                        // 状态: 1=启用 2=禁用
+	UpdateByAccount string                             `gorm:"column:update_by_account;not null;comment:更新者名称" json:"update_by_account"`                    // 更新者名称
+	CreatedAt       int64                              `gorm:"column:created_at;not null;autoCreateTime:milli;comment:创建时间" json:"created_at"`              // 创建时间
+	UpdatedAt       int64                              `gorm:"column:updated_at;not null;autoUpdateTime:milli;comment:更新时间" json:"updated_at"`              // 更新时间
+	CreateBy        int64                              `gorm:"column:create_by;comment:创建者" json:"create_by"`                                               // 创建者
+	UpdateBy        int64                              `gorm:"column:update_by;comment:更新者" json:"update_by"`                                               // 更新者
 }
 
 // TableName TgBotToken's table name

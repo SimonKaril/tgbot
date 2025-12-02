@@ -78,6 +78,7 @@ func (l *GetBotListLogic) GetBotList(in *tgbot.GetBotListRequest) (*tgbot.GetBot
 		in.Status,
 		in.BotTag, // BotTag 映射为 BotType
 		in.DefLang,
+		[]int64{0},
 		startTime,
 		endTime,
 		in.SearchTimeType,
@@ -99,6 +100,9 @@ func (l *GetBotListLogic) GetBotList(in *tgbot.GetBotListRequest) (*tgbot.GetBot
 		}
 		if bot.AgentID > 0 {
 			userIDSet[bot.AgentID] = true
+		}
+		if bot.UpdateBy > 0 {
+			userIDSet[bot.UpdateBy] = true
 		}
 	}
 
@@ -135,7 +139,7 @@ func (l *GetBotListLogic) GetBotList(in *tgbot.GetBotListRequest) (*tgbot.GetBot
 		updateTime := time.UnixMilli(bot.UpdatedAt).Format("2006-01-02 15:04:05")
 
 		// 获取公司名称和代理名称
-		var companyName, agentName string
+		var companyName, agentName, updateByName string
 		if companyUser, ok := userInfoMap[bot.CompanyID]; ok {
 			companyName = companyUser.Account
 			if companyUser.NickName != "" {
@@ -148,6 +152,12 @@ func (l *GetBotListLogic) GetBotList(in *tgbot.GetBotListRequest) (*tgbot.GetBot
 				agentName = agentUser.NickName
 			}
 		}
+		if updateBy, ok := userInfoMap[bot.UpdateBy]; ok {
+			updateByName = updateBy.Account
+			if updateBy.NickName != "" {
+				updateByName = updateBy.NickName
+			}
+		}
 
 		item := &tgbot.GetBotListInfo{
 			CompanyName:  companyName,
@@ -157,7 +167,7 @@ func (l *GetBotListLogic) GetBotList(in *tgbot.GetBotListRequest) (*tgbot.GetBot
 			BotTag:       int32(bot.BotType),
 			DefLang:      bot.DefLang,
 			UpdateTime:   updateTime,
-			OperatorName: "", // OperatorName 需要关联用户表通过 bot.OperatorID 获取，权限有问题，需要暂时留空
+			OperatorName: updateByName,
 			Des:          bot.Description,
 		}
 		list = append(list, item)

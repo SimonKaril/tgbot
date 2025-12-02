@@ -30,6 +30,8 @@ service TgBot {
   rpc DeleteBot(DeleteBotRequest) returns (BaseResponse);
   // 获取bot list
   rpc GetBotList(GetBotListRequest) returns (GetBotListResponse);
+  // 获取bot list
+  rpc CheckAddBot(CheckAddBotRequest) returns (CheckAddBotResponse);
 }
 
 message BaseResponse {
@@ -79,8 +81,9 @@ message AddBotRequest {
   int32 menuSwitch = 6;                     // 主菜单开关
   repeated ContentDetail welcCont = 7;      // 欢迎语
   repeated MenuLocation menuLocations = 8;  // 菜单位置、开关
-  int64 userId = 9;                        // 操作者ID
+  int64 userId = 9;                         // 操作者ID
   int64 agentId = 10;
+  int64 botTag = 11;
 }
 
 message BotCallbackRequest {
@@ -214,4 +217,14 @@ message GetBotListResponse {
   BaseResponse baseResponse = 1;
   repeated GetBotListInfo list = 2;
   int64 total = 3;
+}
+
+message CheckAddBotRequest {
+  int64 companyId = 1;
+  int64 agentId = 2;
+}
+
+message CheckAddBotResponse {
+  BaseResponse baseResponse = 1;
+  bool hasPermission = 2;
 }

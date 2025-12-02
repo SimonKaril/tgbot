@@ -411,6 +411,7 @@ type AddBotRequest struct {
 	MenuLocations []*MenuLocation        `protobuf:"bytes,8,rep,name=menuLocations,proto3" json:"menuLocations,omitempty"` // 菜单位置、开关
 	UserId        int64                  `protobuf:"varint,9,opt,name=userId,proto3" json:"userId,omitempty"`              // 操作者ID
 	AgentId       int64                  `protobuf:"varint,10,opt,name=agentId,proto3" json:"agentId,omitempty"`
+	BotTag        int64                  `protobuf:"varint,11,opt,name=botTag,proto3" json:"botTag,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -511,6 +512,13 @@ func (x *AddBotRequest) GetUserId() int64 {
 func (x *AddBotRequest) GetAgentId() int64 {
 	if x != nil {
 		return x.AgentId
+	}
+	return 0
+}
+
+func (x *AddBotRequest) GetBotTag() int64 {
+	if x != nil {
+		return x.BotTag
 	}
 	return 0
 }
@@ -1783,6 +1791,110 @@ func (x *GetBotListResponse) GetTotal() int64 {
 	return 0
 }
 
+type CheckAddBotRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CompanyId     int64                  `protobuf:"varint,1,opt,name=companyId,proto3" json:"companyId,omitempty"`
+	AgentId       int64                  `protobuf:"varint,2,opt,name=agentId,proto3" json:"agentId,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CheckAddBotRequest) Reset() {
+	*x = CheckAddBotRequest{}
+	mi := &file_tgbot_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CheckAddBotRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CheckAddBotRequest) ProtoMessage() {}
+
+func (x *CheckAddBotRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tgbot_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CheckAddBotRequest.ProtoReflect.Descriptor instead.
+func (*CheckAddBotRequest) Descriptor() ([]byte, []int) {
+	return file_tgbot_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *CheckAddBotRequest) GetCompanyId() int64 {
+	if x != nil {
+		return x.CompanyId
+	}
+	return 0
+}
+
+func (x *CheckAddBotRequest) GetAgentId() int64 {
+	if x != nil {
+		return x.AgentId
+	}
+	return 0
+}
+
+type CheckAddBotResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	BaseResponse  *BaseResponse          `protobuf:"bytes,1,opt,name=baseResponse,proto3" json:"baseResponse,omitempty"`
+	HasPermission bool                   `protobuf:"varint,2,opt,name=hasPermission,proto3" json:"hasPermission,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CheckAddBotResponse) Reset() {
+	*x = CheckAddBotResponse{}
+	mi := &file_tgbot_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CheckAddBotResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CheckAddBotResponse) ProtoMessage() {}
+
+func (x *CheckAddBotResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tgbot_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CheckAddBotResponse.ProtoReflect.Descriptor instead.
+func (*CheckAddBotResponse) Descriptor() ([]byte, []int) {
+	return file_tgbot_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *CheckAddBotResponse) GetBaseResponse() *BaseResponse {
+	if x != nil {
+		return x.BaseResponse
+	}
+	return nil
+}
+
+func (x *CheckAddBotResponse) GetHasPermission() bool {
+	if x != nil {
+		return x.HasPermission
+	}
+	return false
+}
+
 var File_tgbot_proto protoreflect.FileDescriptor
 
 const file_tgbot_proto_rawDesc = "" +
@@ -1813,7 +1925,7 @@ const file_tgbot_proto_rawDesc = "" +
 	"\tcompanyId\x18\x01 \x01(\x03R\tcompanyId\x12\x16\n" +
 	"\x06status\x18\x02 \x01(\x05R\x06status\x12\x16\n" +
 	"\x06userId\x18\x03 \x01(\x03R\x06userId\x12\x18\n" +
-	"\aagentId\x18\x04 \x01(\x03R\aagentId\"\xd2\x02\n" +
+	"\aagentId\x18\x04 \x01(\x03R\aagentId\"\xea\x02\n" +
 	"\rAddBotRequest\x12\x1c\n" +
 	"\tcompanyId\x18\x01 \x01(\x03R\tcompanyId\x12\x1a\n" +
 	"\bbotToken\x18\x02 \x01(\tR\bbotToken\x12\x10\n" +
@@ -1827,7 +1939,8 @@ const file_tgbot_proto_rawDesc = "" +
 	"\rmenuLocations\x18\b \x03(\v2\x13.tgbot.MenuLocationR\rmenuLocations\x12\x16\n" +
 	"\x06userId\x18\t \x01(\x03R\x06userId\x12\x18\n" +
 	"\aagentId\x18\n" +
-	" \x01(\x03R\aagentId\">\n" +
+	" \x01(\x03R\aagentId\x12\x16\n" +
+	"\x06botTag\x18\v \x01(\x03R\x06botTag\">\n" +
 	"\x12BotCallbackRequest\x12\x12\n" +
 	"\x04body\x18\x01 \x01(\tR\x04body\x12\x14\n" +
 	"\x05token\x18\x02 \x01(\tR\x05token\"\xb7\x02\n" +
@@ -1931,7 +2044,13 @@ const file_tgbot_proto_rawDesc = "" +
 	"\x12GetBotListResponse\x127\n" +
 	"\fbaseResponse\x18\x01 \x01(\v2\x13.tgbot.BaseResponseR\fbaseResponse\x12)\n" +
 	"\x04list\x18\x02 \x03(\v2\x15.tgbot.GetBotListInfoR\x04list\x12\x14\n" +
-	"\x05total\x18\x03 \x01(\x03R\x05total2\x9e\x06\n" +
+	"\x05total\x18\x03 \x01(\x03R\x05total\"L\n" +
+	"\x12CheckAddBotRequest\x12\x1c\n" +
+	"\tcompanyId\x18\x01 \x01(\x03R\tcompanyId\x12\x18\n" +
+	"\aagentId\x18\x02 \x01(\x03R\aagentId\"t\n" +
+	"\x13CheckAddBotResponse\x127\n" +
+	"\fbaseResponse\x18\x01 \x01(\v2\x13.tgbot.BaseResponseR\fbaseResponse\x12$\n" +
+	"\rhasPermission\x18\x02 \x01(\bR\rhasPermission2\xe4\x06\n" +
 	"\x05TgBot\x12=\n" +
 	"\vUpdateToken\x12\x19.tgbot.UpdateTokenRequest\x1a\x13.tgbot.BaseResponse\x12E\n" +
 	"\x0fUpdateBotStatus\x12\x1d.tgbot.UpdateBotStatusRequest\x1a\x13.tgbot.BaseResponse\x123\n" +
@@ -1947,7 +2066,8 @@ const file_tgbot_proto_rawDesc = "" +
 	"\x0eGetBotMainMenu\x12\x19.tgbot.GetMainMenuRequest\x1a\x1a.tgbot.GetMainMenuResponse\x129\n" +
 	"\tDeleteBot\x12\x17.tgbot.DeleteBotRequest\x1a\x13.tgbot.BaseResponse\x12A\n" +
 	"\n" +
-	"GetBotList\x12\x18.tgbot.GetBotListRequest\x1a\x19.tgbot.GetBotListResponseB\tZ\a./tgbotb\x06proto3"
+	"GetBotList\x12\x18.tgbot.GetBotListRequest\x1a\x19.tgbot.GetBotListResponse\x12D\n" +
+	"\vCheckAddBot\x12\x19.tgbot.CheckAddBotRequest\x1a\x1a.tgbot.CheckAddBotResponseB\tZ\a./tgbotb\x06proto3"
 
 var (
 	file_tgbot_proto_rawDescOnce sync.Once
@@ -1961,7 +2081,7 @@ func file_tgbot_proto_rawDescGZIP() []byte {
 	return file_tgbot_proto_rawDescData
 }
 
-var file_tgbot_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
+var file_tgbot_proto_msgTypes = make([]protoimpl.MessageInfo, 26)
 var file_tgbot_proto_goTypes = []any{
 	(*BaseResponse)(nil),           // 0: tgbot.BaseResponse
 	(*MenuLocation)(nil),           // 1: tgbot.MenuLocation
@@ -1987,6 +2107,8 @@ var file_tgbot_proto_goTypes = []any{
 	(*GetBotListRequest)(nil),      // 21: tgbot.GetBotListRequest
 	(*GetBotListInfo)(nil),         // 22: tgbot.GetBotListInfo
 	(*GetBotListResponse)(nil),     // 23: tgbot.GetBotListResponse
+	(*CheckAddBotRequest)(nil),     // 24: tgbot.CheckAddBotRequest
+	(*CheckAddBotResponse)(nil),    // 25: tgbot.CheckAddBotResponse
 }
 var file_tgbot_proto_depIdxs = []int32{
 	12, // 0: tgbot.AddBotRequest.welcCont:type_name -> tgbot.ContentDetail
@@ -2005,35 +2127,38 @@ var file_tgbot_proto_depIdxs = []int32{
 	17, // 13: tgbot.GetMainMenuResponse.mainMenus:type_name -> tgbot.SonMenuData
 	0,  // 14: tgbot.GetBotListResponse.baseResponse:type_name -> tgbot.BaseResponse
 	22, // 15: tgbot.GetBotListResponse.list:type_name -> tgbot.GetBotListInfo
-	2,  // 16: tgbot.TgBot.UpdateToken:input_type -> tgbot.UpdateTokenRequest
-	5,  // 17: tgbot.TgBot.UpdateBotStatus:input_type -> tgbot.UpdateBotStatusRequest
-	6,  // 18: tgbot.TgBot.AddBot:input_type -> tgbot.AddBotRequest
-	7,  // 19: tgbot.TgBot.BotCallback:input_type -> tgbot.BotCallbackRequest
-	8,  // 20: tgbot.TgBot.AddOrUpdateMenu:input_type -> tgbot.AddOrUpdateMenuRequest
-	9,  // 21: tgbot.TgBot.DeleteMenu:input_type -> tgbot.DeleteMenuRequest
-	10, // 22: tgbot.TgBot.GetBotName:input_type -> tgbot.GetBotNameRequest
-	15, // 23: tgbot.TgBot.GetBotDetail:input_type -> tgbot.GetBotDetailRequest
-	13, // 24: tgbot.TgBot.GetBotSonMenu:input_type -> tgbot.GetSonMenuRequest
-	18, // 25: tgbot.TgBot.GetBotMainMenu:input_type -> tgbot.GetMainMenuRequest
-	20, // 26: tgbot.TgBot.DeleteBot:input_type -> tgbot.DeleteBotRequest
-	21, // 27: tgbot.TgBot.GetBotList:input_type -> tgbot.GetBotListRequest
-	0,  // 28: tgbot.TgBot.UpdateToken:output_type -> tgbot.BaseResponse
-	0,  // 29: tgbot.TgBot.UpdateBotStatus:output_type -> tgbot.BaseResponse
-	0,  // 30: tgbot.TgBot.AddBot:output_type -> tgbot.BaseResponse
-	0,  // 31: tgbot.TgBot.BotCallback:output_type -> tgbot.BaseResponse
-	0,  // 32: tgbot.TgBot.AddOrUpdateMenu:output_type -> tgbot.BaseResponse
-	0,  // 33: tgbot.TgBot.DeleteMenu:output_type -> tgbot.BaseResponse
-	11, // 34: tgbot.TgBot.GetBotName:output_type -> tgbot.GetBotNameResponse
-	16, // 35: tgbot.TgBot.GetBotDetail:output_type -> tgbot.GetBotDetailResponse
-	14, // 36: tgbot.TgBot.GetBotSonMenu:output_type -> tgbot.GetSonMenuResponse
-	19, // 37: tgbot.TgBot.GetBotMainMenu:output_type -> tgbot.GetMainMenuResponse
-	0,  // 38: tgbot.TgBot.DeleteBot:output_type -> tgbot.BaseResponse
-	23, // 39: tgbot.TgBot.GetBotList:output_type -> tgbot.GetBotListResponse
-	28, // [28:40] is the sub-list for method output_type
-	16, // [16:28] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	0,  // 16: tgbot.CheckAddBotResponse.baseResponse:type_name -> tgbot.BaseResponse
+	2,  // 17: tgbot.TgBot.UpdateToken:input_type -> tgbot.UpdateTokenRequest
+	5,  // 18: tgbot.TgBot.UpdateBotStatus:input_type -> tgbot.UpdateBotStatusRequest
+	6,  // 19: tgbot.TgBot.AddBot:input_type -> tgbot.AddBotRequest
+	7,  // 20: tgbot.TgBot.BotCallback:input_type -> tgbot.BotCallbackRequest
+	8,  // 21: tgbot.TgBot.AddOrUpdateMenu:input_type -> tgbot.AddOrUpdateMenuRequest
+	9,  // 22: tgbot.TgBot.DeleteMenu:input_type -> tgbot.DeleteMenuRequest
+	10, // 23: tgbot.TgBot.GetBotName:input_type -> tgbot.GetBotNameRequest
+	15, // 24: tgbot.TgBot.GetBotDetail:input_type -> tgbot.GetBotDetailRequest
+	13, // 25: tgbot.TgBot.GetBotSonMenu:input_type -> tgbot.GetSonMenuRequest
+	18, // 26: tgbot.TgBot.GetBotMainMenu:input_type -> tgbot.GetMainMenuRequest
+	20, // 27: tgbot.TgBot.DeleteBot:input_type -> tgbot.DeleteBotRequest
+	21, // 28: tgbot.TgBot.GetBotList:input_type -> tgbot.GetBotListRequest
+	24, // 29: tgbot.TgBot.CheckAddBot:input_type -> tgbot.CheckAddBotRequest
+	0,  // 30: tgbot.TgBot.UpdateToken:output_type -> tgbot.BaseResponse
+	0,  // 31: tgbot.TgBot.UpdateBotStatus:output_type -> tgbot.BaseResponse
+	0,  // 32: tgbot.TgBot.AddBot:output_type -> tgbot.BaseResponse
+	0,  // 33: tgbot.TgBot.BotCallback:output_type -> tgbot.BaseResponse
+	0,  // 34: tgbot.TgBot.AddOrUpdateMenu:output_type -> tgbot.BaseResponse
+	0,  // 35: tgbot.TgBot.DeleteMenu:output_type -> tgbot.BaseResponse
+	11, // 36: tgbot.TgBot.GetBotName:output_type -> tgbot.GetBotNameResponse
+	16, // 37: tgbot.TgBot.GetBotDetail:output_type -> tgbot.GetBotDetailResponse
+	14, // 38: tgbot.TgBot.GetBotSonMenu:output_type -> tgbot.GetSonMenuResponse
+	19, // 39: tgbot.TgBot.GetBotMainMenu:output_type -> tgbot.GetMainMenuResponse
+	0,  // 40: tgbot.TgBot.DeleteBot:output_type -> tgbot.BaseResponse
+	23, // 41: tgbot.TgBot.GetBotList:output_type -> tgbot.GetBotListResponse
+	25, // 42: tgbot.TgBot.CheckAddBot:output_type -> tgbot.CheckAddBotResponse
+	30, // [30:43] is the sub-list for method output_type
+	17, // [17:30] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_tgbot_proto_init() }
@@ -2047,7 +2172,7 @@ func file_tgbot_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tgbot_proto_rawDesc), len(file_tgbot_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   24,
+			NumMessages:   26,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

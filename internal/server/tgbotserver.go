@@ -93,3 +93,9 @@ func (s *TgBotServer) GetBotList(ctx context.Context, in *tgbot.GetBotListReques
 	l := logic.NewGetBotListLogic(ctx, s.svcCtx)
 	return l.GetBotList(in)
 }
+
+// 获取bot list
+func (s *TgBotServer) CheckAddBot(ctx context.Context, in *tgbot.CheckAddBotRequest) (*tgbot.CheckAddBotResponse, error) {
+	l := logic.NewCheckAddBotLogic(ctx, s.svcCtx)
+	return l.CheckAddBot(in)
+}

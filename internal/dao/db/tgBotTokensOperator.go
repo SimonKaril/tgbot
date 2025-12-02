@@ -2,6 +2,7 @@ package db
 
 import (
 	"context"
+
 	"git.168tzi.com/cash/common/database/mixin"
 	"git.168tzi.com/cash/tgbot/internal/dao/model"
 	"gorm.io/gorm"
@@ -109,7 +110,7 @@ func (p *tgBotTokensDaoOpr) FindAllEnabled(ctx context.Context, offset int64, pa
 
 // SearchBotList 搜索 Bot 列表（支持分页）
 // companyID 必填，其他参数可选
-func (p *tgBotTokensDaoOpr) SearchBotList(ctx context.Context, companyID int64, agentID int64, status int32, botType int32, defLang string, startTime, endTime int64, searchTimeType int32, page, pageSize int32) ([]*model.TgBotToken, int64, error) {
+func (p *tgBotTokensDaoOpr) SearchBotList(ctx context.Context, companyID int64, agentID int64, status int32, botType int32, defLang string, updateByList []int64, startTime, endTime int64, searchTimeType int32, page, pageSize int32) ([]*model.TgBotToken, int64, error) {
 	var result []*model.TgBotToken
 	var total int64
 
@@ -140,6 +141,19 @@ func (p *tgBotTokensDaoOpr) SearchBotList(ctx context.Context, companyID int64, 
 	// 默认语言过滤（可选）
 	if defLang != "" {
 		query = query.Where("def_lang = ?", defLang)
+	}
+
+	// 更新者过滤（可选，支持多个更新者ID，过滤掉ID为0的数据）
+	if len(updateByList) > 0 {
+		var validIDs []int64
+		for _, id := range updateByList {
+			if id > 0 {
+				validIDs = append(validIDs, id)
+			}
+		}
+		if len(validIDs) > 0 {
+			query = query.Where("update_by IN ?", validIDs)
+		}
 	}
 
 	// 时间范围过滤（可选，需要同时提供开始和结束时间）

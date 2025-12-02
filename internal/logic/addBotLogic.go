@@ -3,6 +3,7 @@ package logic
 import (
 	"context"
 	"encoding/json"
+	"git.168tzi.com/cash/common/protocol/users"
 
 	"git.168tzi.com/cash/common/mq/mqLogic"
 	"git.168tzi.com/cash/common/mq/mqMsg"
@@ -55,6 +56,12 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 		return packageBaseResponse(svcErr.SvcErrorTgBotSameToken, svcErr.ErrorSvcErrorTgBotSameTokenTxt), nil
 	}
 
+	userInfo, err := users.NewUsersClient(l.svcCtx.RpcCli.UsersCli.Conn()).GetUserInfoByUserId(l.ctx, &users.GetUserInfoByUserIdRequest{UserId: in.UserId})
+	if err == nil || userInfo == nil {
+		logx.WithContext(l.ctx).Errorf("AddBot userRegisterAndLogin get user info err: %+v", err)
+		return nil, err
+	}
+
 	// 先判断是否存在（根据 agentID 判断查询公司还是代理）
 	botInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyIDAndAgentID(l.ctx, in.CompanyId, in.AgentId)
 	if err != nil && errors.Is(err, gorm.ErrRecordNotFound) {
@@ -78,12 +85,12 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 
 	if isCreate {
 		// 创建
-		result, createErr := l.createBot(in, botInfo, botName, isCreate)
+		result, createErr := l.createBot(in, botInfo, botName, userInfo.User.Account, isCreate)
 		if createErr != nil {
 			return result, nil
 		}
 	} else {
-		result, updateErr := l.updateBot(in, botInfo, botName, isCreate)
+		result, updateErr := l.updateBot(in, botInfo, botName, userInfo.User.Account, isCreate)
 		if updateErr != nil {
 			return result, nil
 		}
@@ -116,28 +123,34 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 }
 
 // 创建bot
-func (l *AddBotLogic) createBot(in *tgbot.AddBotRequest, botInfo *model.TgBotToken, botName string, isCreate bool) (*tgbot.BaseResponse, error) {
+func (l *AddBotLogic) createBot(in *tgbot.AddBotRequest, botInfo *model.TgBotToken, botName, updateByAccount string, isCreate bool) (*tgbot.BaseResponse, error) {
 	// 判断所有者类型
 	ownerType := model.OwnerTypeCompany
 	if in.AgentId > 0 {
 		ownerType = model.OwnerTypeAgent
 	}
 
+	botType := model.BotTypeCustomerService
+	if in.BotTag > 0 {
+		botType = model.BotType(in.BotTag)
+	}
+
 	newBotToken := model.TgBotToken{
-		CompanyID:      in.CompanyId,
-		AgentID:        in.AgentId,
-		OwnerType:      ownerType,
-		BotName:        botName,
-		BotToken:       in.BotToken,
-		Description:    in.Des,
-		DefLang:        in.DefLang,
-		WelcomeSwitch:  in.WelSwitch,
-		MainMenuSwitch: in.MenuSwitch,
-		WelcomeContent: l.toSlice(in.WelcCont),
-		Status:         base.Switch_On,
-		OperatorID:     in.UserId,
-		CreateBy:       in.UserId,
-		UpdateBy:       in.UserId,
+		CompanyID:       in.CompanyId,
+		AgentID:         in.AgentId,
+		OwnerType:       ownerType,
+		BotName:         botName,
+		BotToken:        in.BotToken,
+		Description:     in.Des,
+		DefLang:         in.DefLang,
+		WelcomeSwitch:   in.WelSwitch,
+		MainMenuSwitch:  in.MenuSwitch,
+		WelcomeContent:  l.toSlice(in.WelcCont),
+		Status:          base.Switch_On,
+		CreateBy:        in.UserId,
+		UpdateBy:        in.UserId,
+		BotType:         botType,
+		UpdateByAccount: updateByAccount,
 	}
 	err := l.svcCtx.DBOperator.TgBotTokensDao.Create(l.ctx, newBotToken)
 	if err != nil {
@@ -155,7 +168,7 @@ func (l *AddBotLogic) createBot(in *tgbot.AddBotRequest, botInfo *model.TgBotTok
 	return nil, nil
 }
 
-func (l *AddBotLogic) updateBot(in *tgbot.AddBotRequest, botInfo *model.TgBotToken, botName string, isCreate bool) (*tgbot.BaseResponse, error) {
+func (l *AddBotLogic) updateBot(in *tgbot.AddBotRequest, botInfo *model.TgBotToken, botName, updateByAccount string, isCreate bool) (*tgbot.BaseResponse, error) {
 	// 判断所有者类型
 	ownerType := model.OwnerTypeCompany
 	if in.AgentId > 0 {
@@ -163,20 +176,20 @@ func (l *AddBotLogic) updateBot(in *tgbot.AddBotRequest, botInfo *model.TgBotTok
 	}
 
 	tgBotTokenToUpdate := model.TgBotToken{
-		ID:             botInfo.ID,
-		CompanyID:      in.CompanyId,
-		AgentID:        in.AgentId,
-		OwnerType:      ownerType,
-		BotName:        botName,
-		BotToken:       in.BotToken,
-		Description:    in.Des,
-		DefLang:        in.DefLang,
-		WelcomeSwitch:  in.WelSwitch,
-		MainMenuSwitch: in.MenuSwitch,
-		WelcomeContent: l.toSlice(in.WelcCont),
-		Status:         base.Switch_On,
-		OperatorID:     in.UserId,
-		UpdateBy:       in.UserId,
+		ID:              botInfo.ID,
+		CompanyID:       in.CompanyId,
+		AgentID:         in.AgentId,
+		OwnerType:       ownerType,
+		BotName:         botName,
+		BotToken:        in.BotToken,
+		Description:     in.Des,
+		DefLang:         in.DefLang,
+		WelcomeSwitch:   in.WelSwitch,
+		MainMenuSwitch:  in.MenuSwitch,
+		WelcomeContent:  l.toSlice(in.WelcCont),
+		Status:          base.Switch_On,
+		UpdateBy:        in.UserId,
+		UpdateByAccount: updateByAccount,
 	}
 
 	err := l.svcCtx.DBOperator.TgBotTokensDao.Update(l.ctx, tgBotTokenToUpdate)
