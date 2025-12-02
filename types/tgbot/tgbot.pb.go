@@ -1512,6 +1512,7 @@ type GetBotListRequest struct {
 	OperatorName   string                 `protobuf:"bytes,9,opt,name=operatorName,proto3" json:"operatorName,omitempty"`      // 操作者名称
 	Page           int32                  `protobuf:"varint,10,opt,name=page,proto3" json:"page,omitempty"`                    // 页码
 	PageSize       int32                  `protobuf:"varint,11,opt,name=pageSize,proto3" json:"pageSize,omitempty"`            // 每页数量
+	UserId         int64                  `protobuf:"varint,12,opt,name=userId,proto3" json:"userId,omitempty"`                // 操作者Id
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -1619,6 +1620,13 @@ func (x *GetBotListRequest) GetPage() int32 {
 func (x *GetBotListRequest) GetPageSize() int32 {
 	if x != nil {
 		return x.PageSize
+	}
+	return 0
+}
+
+func (x *GetBotListRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
 	}
 	return 0
 }
@@ -2015,7 +2023,7 @@ const file_tgbot_proto_rawDesc = "" +
 	"\x10DeleteBotRequest\x12\x1c\n" +
 	"\tcompanyId\x18\x01 \x01(\x03R\tcompanyId\x12\x16\n" +
 	"\x06userId\x18\x02 \x01(\x03R\x06userId\x12\x18\n" +
-	"\aagentId\x18\x03 \x01(\x03R\aagentId\"\xc9\x02\n" +
+	"\aagentId\x18\x03 \x01(\x03R\aagentId\"\xe1\x02\n" +
 	"\x11GetBotListRequest\x12\x1c\n" +
 	"\tcompanyId\x18\x01 \x01(\x03R\tcompanyId\x12\x18\n" +
 	"\aagentId\x18\x02 \x01(\x03R\aagentId\x12\x16\n" +
@@ -2028,7 +2036,8 @@ const file_tgbot_proto_rawDesc = "" +
 	"\foperatorName\x18\t \x01(\tR\foperatorName\x12\x12\n" +
 	"\x04page\x18\n" +
 	" \x01(\x05R\x04page\x12\x1a\n" +
-	"\bpageSize\x18\v \x01(\x05R\bpageSize\"\x8a\x02\n" +
+	"\bpageSize\x18\v \x01(\x05R\bpageSize\x12\x16\n" +
+	"\x06userId\x18\f \x01(\x03R\x06userId\"\x8a\x02\n" +
 	"\x0eGetBotListInfo\x12 \n" +
 	"\vcompanyName\x18\x01 \x01(\tR\vcompanyName\x12\x1c\n" +
 	"\tagentName\x18\x02 \x01(\tR\tagentName\x12\x16\n" +
