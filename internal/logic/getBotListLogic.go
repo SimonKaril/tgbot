@@ -38,7 +38,7 @@ func (l *GetBotListLogic) GetBotList(in *tgbot.GetBotListRequest) (*tgbot.GetBot
 	logx.WithContext(l.ctx).Infof("GetBotList param: %+v", in)
 
 	userInfo, err := users.NewUsersClient(l.svcCtx.RpcCli.UsersCli.Conn()).GetUserInfoByUserId(l.ctx, &users.GetUserInfoByUserIdRequest{UserId: in.UserId})
-	if err == nil || userInfo == nil {
+	if err != nil || userInfo == nil {
 		logx.WithContext(l.ctx).Errorf("GetBotList userRegisterAndLogin get user info err: %+v", err)
 		return nil, err
 	}
