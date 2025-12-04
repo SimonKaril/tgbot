@@ -36,6 +36,12 @@ func (l *GetBotListLogic) GetBotList(in *tgbot.GetBotListRequest) (*tgbot.GetBot
 		}, nil
 	}
 
+	userInfo, err := users.NewUsersClient(l.svcCtx.RpcCli.UsersCli.Conn()).GetUserInfoByUserId(l.ctx, &users.GetUserInfoByUserIdRequest{UserId: in.UserId})
+	if err == nil || userInfo == nil {
+		logx.WithContext(l.ctx).Errorf("GetBotList userRegisterAndLogin get user info err: %+v", err)
+		return nil, err
+	}
+
 	// 解析时间参数
 	var startTime, endTime int64
 	if in.StartTime != "" && in.EndTime != "" {
@@ -157,6 +163,25 @@ func (l *GetBotListLogic) GetBotList(in *tgbot.GetBotListRequest) (*tgbot.GetBot
 			if updateBy.NickName != "" {
 				updateByName = updateBy.NickName
 			}
+			// 当userInfo是代理时，需要判断UpdateBy的用户权限
+			if userInfo.User.UserType == int32(users.UserType_UserTypeAgent) { // 代理
+				// 如果UpdateBy是超管或公司，则显示admin
+				if updateBy.UserType == int32(users.UserType_UserTypeAdmin) || updateBy.UserType == int32(users.UserType_UserTypeCompany) {
+					updateByName = "admin"
+				} else {
+					// 检查UpdateBy的Agents是否包含userInfo的UserId
+					containsUser := false
+					for _, agentId := range updateBy.Agents {
+						if agentId == userInfo.User.Id {
+							containsUser = true
+							break
+						}
+					}
+					if !containsUser {
+						updateByName = "admin"
+					}
+				}
+			}
 		}
 
 		item := &tgbot.GetBotListInfo{
@@ -169,6 +194,8 @@ func (l *GetBotListLogic) GetBotList(in *tgbot.GetBotListRequest) (*tgbot.GetBot
 			UpdateTime:   updateTime,
 			OperatorName: updateByName,
 			Des:          bot.Description,
+			CompanyId:    bot.CompanyID,
+			AgentId:      bot.AgentID,
 		}
 		list = append(list, item)
 	}

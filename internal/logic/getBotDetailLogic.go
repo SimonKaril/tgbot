@@ -115,5 +115,6 @@ func (l *GetBotDetailLogic) GetBotDetail(in *tgbot.GetBotDetailRequest) (*tgbot.
 		MenuSwitch:   info.MainMenuSwitch,
 		WelcConts:    welcConts,
 		Menus:        parentMenus,
+		BotTag:       int32(info.BotType),
 	}, nil
 }

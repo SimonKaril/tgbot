@@ -1130,6 +1130,7 @@ type GetBotDetailResponse struct {
 	MenuSwitch    int32                  `protobuf:"varint,7,opt,name=menuSwitch,proto3" json:"menuSwitch,omitempty"`
 	WelcConts     []*ContentDetail       `protobuf:"bytes,8,rep,name=welcConts,proto3" json:"welcConts,omitempty"`
 	Menus         []*SonMenuData         `protobuf:"bytes,9,rep,name=Menus,proto3" json:"Menus,omitempty"`
+	BotTag        int32                  `protobuf:"varint,10,opt,name=botTag,proto3" json:"botTag,omitempty"` // bot标签 1=公告 2=推广
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1225,6 +1226,13 @@ func (x *GetBotDetailResponse) GetMenus() []*SonMenuData {
 		return x.Menus
 	}
 	return nil
+}
+
+func (x *GetBotDetailResponse) GetBotTag() int32 {
+	if x != nil {
+		return x.BotTag
+	}
+	return 0
 }
 
 type SonMenuData struct {
@@ -1512,6 +1520,7 @@ type GetBotListRequest struct {
 	OperatorName   string                 `protobuf:"bytes,9,opt,name=operatorName,proto3" json:"operatorName,omitempty"`      // 操作者名称
 	Page           int32                  `protobuf:"varint,10,opt,name=page,proto3" json:"page,omitempty"`                    // 页码
 	PageSize       int32                  `protobuf:"varint,11,opt,name=pageSize,proto3" json:"pageSize,omitempty"`            // 每页数量
+	UserId         int64                  `protobuf:"varint,12,opt,name=userId,proto3" json:"userId,omitempty"`                // 操作者Id
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -1623,6 +1632,13 @@ func (x *GetBotListRequest) GetPageSize() int32 {
 	return 0
 }
 
+func (x *GetBotListRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
 type GetBotListInfo struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	CompanyName   string                 `protobuf:"bytes,1,opt,name=companyName,proto3" json:"companyName,omitempty"`   // 公司名称
@@ -1634,6 +1650,8 @@ type GetBotListInfo struct {
 	UpdateTime    string                 `protobuf:"bytes,7,opt,name=updateTime,proto3" json:"updateTime,omitempty"`     // 修改时间
 	OperatorName  string                 `protobuf:"bytes,8,opt,name=operatorName,proto3" json:"operatorName,omitempty"` // 操作者名称
 	Des           string                 `protobuf:"bytes,9,opt,name=des,proto3" json:"des,omitempty"`                   // 描述
+	CompanyId     int64                  `protobuf:"varint,10,opt,name=companyId,proto3" json:"companyId,omitempty"`     // 公司id
+	AgentId       int64                  `protobuf:"varint,11,opt,name=agentId,proto3" json:"agentId,omitempty"`         // 代理id
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1729,6 +1747,20 @@ func (x *GetBotListInfo) GetDes() string {
 		return x.Des
 	}
 	return ""
+}
+
+func (x *GetBotListInfo) GetCompanyId() int64 {
+	if x != nil {
+		return x.CompanyId
+	}
+	return 0
+}
+
+func (x *GetBotListInfo) GetAgentId() int64 {
+	if x != nil {
+		return x.AgentId
+	}
+	return 0
 }
 
 type GetBotListResponse struct {
@@ -1983,7 +2015,7 @@ const file_tgbot_proto_rawDesc = "" +
 	"\bsonMenus\x18\x05 \x03(\v2\x12.tgbot.SonMenuDataR\bsonMenus\"M\n" +
 	"\x13GetBotDetailRequest\x12\x1c\n" +
 	"\tcompanyId\x18\x01 \x01(\x03R\tcompanyId\x12\x18\n" +
-	"\aagentId\x18\x02 \x01(\x03R\aagentId\"\xcf\x02\n" +
+	"\aagentId\x18\x02 \x01(\x03R\aagentId\"\xe7\x02\n" +
 	"\x14GetBotDetailResponse\x127\n" +
 	"\fbaseResponse\x18\x01 \x01(\v2\x13.tgbot.BaseResponseR\fbaseResponse\x12\x18\n" +
 	"\abotName\x18\x02 \x01(\tR\abotName\x12\x1a\n" +
@@ -1995,7 +2027,9 @@ const file_tgbot_proto_rawDesc = "" +
 	"menuSwitch\x18\a \x01(\x05R\n" +
 	"menuSwitch\x122\n" +
 	"\twelcConts\x18\b \x03(\v2\x14.tgbot.ContentDetailR\twelcConts\x12(\n" +
-	"\x05Menus\x18\t \x03(\v2\x12.tgbot.SonMenuDataR\x05Menus\"\xe7\x01\n" +
+	"\x05Menus\x18\t \x03(\v2\x12.tgbot.SonMenuDataR\x05Menus\x12\x16\n" +
+	"\x06botTag\x18\n" +
+	" \x01(\x05R\x06botTag\"\xe7\x01\n" +
 	"\vSonMenuData\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1a\n" +
 	"\bmenuName\x18\x02 \x01(\tR\bmenuName\x12\x12\n" +
@@ -2015,7 +2049,7 @@ const file_tgbot_proto_rawDesc = "" +
 	"\x10DeleteBotRequest\x12\x1c\n" +
 	"\tcompanyId\x18\x01 \x01(\x03R\tcompanyId\x12\x16\n" +
 	"\x06userId\x18\x02 \x01(\x03R\x06userId\x12\x18\n" +
-	"\aagentId\x18\x03 \x01(\x03R\aagentId\"\xc9\x02\n" +
+	"\aagentId\x18\x03 \x01(\x03R\aagentId\"\xe1\x02\n" +
 	"\x11GetBotListRequest\x12\x1c\n" +
 	"\tcompanyId\x18\x01 \x01(\x03R\tcompanyId\x12\x18\n" +
 	"\aagentId\x18\x02 \x01(\x03R\aagentId\x12\x16\n" +
@@ -2028,7 +2062,8 @@ const file_tgbot_proto_rawDesc = "" +
 	"\foperatorName\x18\t \x01(\tR\foperatorName\x12\x12\n" +
 	"\x04page\x18\n" +
 	" \x01(\x05R\x04page\x12\x1a\n" +
-	"\bpageSize\x18\v \x01(\x05R\bpageSize\"\x8a\x02\n" +
+	"\bpageSize\x18\v \x01(\x05R\bpageSize\x12\x16\n" +
+	"\x06userId\x18\f \x01(\x03R\x06userId\"\xc2\x02\n" +
 	"\x0eGetBotListInfo\x12 \n" +
 	"\vcompanyName\x18\x01 \x01(\tR\vcompanyName\x12\x1c\n" +
 	"\tagentName\x18\x02 \x01(\tR\tagentName\x12\x16\n" +
@@ -2040,7 +2075,10 @@ const file_tgbot_proto_rawDesc = "" +
 	"updateTime\x18\a \x01(\tR\n" +
 	"updateTime\x12\"\n" +
 	"\foperatorName\x18\b \x01(\tR\foperatorName\x12\x10\n" +
-	"\x03des\x18\t \x01(\tR\x03des\"\x8e\x01\n" +
+	"\x03des\x18\t \x01(\tR\x03des\x12\x1c\n" +
+	"\tcompanyId\x18\n" +
+	" \x01(\x03R\tcompanyId\x12\x18\n" +
+	"\aagentId\x18\v \x01(\x03R\aagentId\"\x8e\x01\n" +
 	"\x12GetBotListResponse\x127\n" +
 	"\fbaseResponse\x18\x01 \x01(\v2\x13.tgbot.BaseResponseR\fbaseResponse\x12)\n" +
 	"\x04list\x18\x02 \x03(\v2\x15.tgbot.GetBotListInfoR\x04list\x12\x14\n" +
