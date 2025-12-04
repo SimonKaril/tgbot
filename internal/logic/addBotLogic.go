@@ -57,7 +57,7 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 	}
 
 	userInfo, err := users.NewUsersClient(l.svcCtx.RpcCli.UsersCli.Conn()).GetUserInfoByUserId(l.ctx, &users.GetUserInfoByUserIdRequest{UserId: in.UserId})
-	if err == nil || userInfo == nil {
+	if err != nil || userInfo == nil {
 		logx.WithContext(l.ctx).Errorf("AddBot userRegisterAndLogin get user info err: %+v", err)
 		return nil, err
 	}
