@@ -25,7 +25,6 @@ type JoinQueryDao interface {
 type TgBotTokensDao interface {
 	Create(ctx context.Context, tgBotToken ...model.TgBotToken) error
 	FindOne(ctx context.Context, id int64) (*model.TgBotToken, error)
-	FindByCompanyID(ctx context.Context, companyID int64) (*model.TgBotToken, error)
 	FindByCompanyIDAndAgentID(ctx context.Context, companyID int64, agentID int64) (*model.TgBotToken, error)
 	FindByToken(ctx context.Context, token string) (*model.TgBotToken, error)
 	Update(ctx context.Context, data model.TgBotToken) error
@@ -33,7 +32,7 @@ type TgBotTokensDao interface {
 	Delete(ctx context.Context, id int64) error
 	FindAllEnabled(ctx context.Context, offset int64, pageSize int) ([]*model.TgBotToken, error)
 	UpdateToken(ctx context.Context, data model.TgBotToken) error
-	SearchBotList(ctx context.Context, companyID int64, agentID int64, status int32, botType int32, defLang string, updateByAccount string, startTime, endTime int64, searchTimeType int32, page, pageSize int32) ([]*model.TgBotToken, int64, error)
+	SearchBotList(ctx context.Context, companyID, agentID, userID int64, status []int32, botType []int32, defLang []string, updateByAccount string, startTime, endTime int64, searchTimeType int32, page, pageSize int32) ([]*model.TgBotToken, int64, error)
 }
 
 // tgBot菜单信息

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"github.com/samber/lo"
+	"time"
 
 	"git.168tzi.com/cash/common/mq/mqLogic"
 	"git.168tzi.com/cash/common/mq/mqMsg"
@@ -39,6 +40,9 @@ func (l *AddOrUpdateMenuLogic) AddOrUpdateMenu(in *tgbot.AddOrUpdateMenuRequest)
 	if in.CompanyId == 0 || in.MenuName == "" || in.Type == 0 || in.UserId == 0 {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
 	}
+	if in.AgentId < 0 {
+		in.AgentId = 0
+	}
 
 	// 检查MenuLocations是否符合要求
 	if in.MenuLocations != nil && len(in.MenuLocations) > 0 {
@@ -60,6 +64,7 @@ func (l *AddOrUpdateMenuLogic) AddOrUpdateMenu(in *tgbot.AddOrUpdateMenuRequest)
 		l.Logger.Errorf("AddOrUpdateMenu TgBotMenusDao.FindByCompanyIDAndAgentID err companyId(%d) agentId(%d) err(%+v)", in.CompanyId, in.AgentId, err)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
+	resp := new(tgbot.BaseResponse)
 	if in.MenuId <= 0 {
 		for _, menu := range *menus {
 			// 主菜单同级菜单不能同名
@@ -68,8 +73,18 @@ func (l *AddOrUpdateMenuLogic) AddOrUpdateMenu(in *tgbot.AddOrUpdateMenuRequest)
 				return packageBaseResponse(svcErr.SvcErrorTgBotSameName, svcErr.ErrorTgBotSameNameTxt), nil
 			}
 		}
-		// 添加菜单
-		return l.addMenu(in, menus, botInfo)
+		resp, err = l.addMenu(in, menus, botInfo)
+		if err != nil {
+			l.Logger.Errorf("AddOrUpdateMenu TgBotMenusDao.Create err companyId(%d) agentId(%d) err(%+v)", in.CompanyId, in.AgentId, err)
+			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
+		}
+		botInfo.UpdateBy = in.UserId
+		botInfo.UpdatedAt = time.Now().UnixMilli()
+		err = l.svcCtx.DBOperator.TgBotTokensDao.Update(l.ctx, *botInfo)
+		if err != nil {
+			l.Logger.Errorf("AddOrUpdateMenu TgBotTokensDao.Update err companyId(%d) agentId(%d) err(%+v)", in.CompanyId, in.AgentId, err)
+			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
+		}
 	} else {
 		// 先找出当前菜单（兜底，防止没传parentId）
 		exitMenu, _ := lo.Find(*menus, func(menu model.TgBotMenu) bool {
@@ -83,8 +98,21 @@ func (l *AddOrUpdateMenuLogic) AddOrUpdateMenu(in *tgbot.AddOrUpdateMenuRequest)
 			}
 		}
 		// 修改菜单
-		return l.updateMenu(in)
+		resp, err = l.updateMenu(in)
+		if err != nil {
+			l.Logger.Errorf("AddOrUpdateMenu TgBotMenusDao.Update err companyId(%d) agentId(%d) err(%+v)", in.CompanyId, in.AgentId, err)
+			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
+		}
+		botInfo.UpdateBy = in.UserId
+		botInfo.UpdatedAt = time.Now().UnixMilli()
+		err = l.svcCtx.DBOperator.TgBotTokensDao.Update(l.ctx, *botInfo)
+		if err != nil {
+			l.Logger.Errorf("AddOrUpdateMenu TgBotTokensDao.Update err companyId(%d) agentId(%d) err(%+v)", in.CompanyId, in.AgentId, err)
+			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
+		}
+
 	}
+	return resp, err
 }
 
 func (l *AddOrUpdateMenuLogic) addMenu(in *tgbot.AddOrUpdateMenuRequest, menus *[]model.TgBotMenu, botInfo *model.TgBotToken) (*tgbot.BaseResponse, error) {

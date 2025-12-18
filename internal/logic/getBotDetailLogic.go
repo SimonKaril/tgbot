@@ -33,6 +33,9 @@ func (l *GetBotDetailLogic) GetBotDetail(in *tgbot.GetBotDetailRequest) (*tgbot.
 			BaseResponse: packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt),
 		}, nil
 	}
+	if in.AgentId < 0 {
+		in.AgentId = 0
+	}
 	// 获取tgbot详情
 	info, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyIDAndAgentID(l.ctx, in.CompanyId, in.AgentId)
 	if err != nil || info == nil {

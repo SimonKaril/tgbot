@@ -43,25 +43,48 @@ func (l *GetBotListLogic) GetBotList(in *tgbot.GetBotListRequest) (*tgbot.GetBot
 		return nil, err
 	}
 
+	companyInfo, err := users.NewUsersClient(l.svcCtx.RpcCli.UsersCli.Conn()).GetUserInfoByUserId(l.ctx, &users.GetUserInfoByUserIdRequest{UserId: in.CompanyId})
+	if err != nil || companyInfo == nil {
+		logx.WithContext(l.ctx).Errorf("GetBotList userRegisterAndLogin get company info err: %+v", err)
+		return nil, err
+	}
+	if in.SearchTimeType == 0 {
+		in.SearchTimeType = 2
+	}
+
 	// 解析时间参数
 	var startTime, endTime int64
 	if in.StartTime != "" && in.EndTime != "" {
-		startTimeParsed, err := time.Parse("2006-01-02 15:04:05", in.StartTime)
+		// 加载公司时区
+		loc, err := time.LoadLocation(companyInfo.CompanyExtra.Timezone)
+		if err != nil {
+			l.Logger.Errorf("GetBotList load timezone err, timezone(%s), err(%+v)", companyInfo.CompanyExtra.Timezone, err)
+			// 时区加载失败时使用 UTC
+			loc = time.UTC
+		}
+
+		// 在公司时区下解析时间字符串
+		startTimeParsed, err := time.ParseInLocation("2006-01-02 15:04:05", in.StartTime, loc)
 		if err != nil {
 			l.Logger.Errorf("GetBotList parse startTime err, in(%+v), err(%+v)", in, err)
 			return &tgbot.GetBotListResponse{
 				BaseResponse: packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt),
 			}, nil
 		}
-		endTimeParsed, err := time.Parse("2006-01-02 15:04:05", in.EndTime)
+		endTimeParsed, err := time.ParseInLocation("2006-01-02 15:04:05", in.EndTime, loc)
 		if err != nil {
 			l.Logger.Errorf("GetBotList parse endTime err, in(%+v), err(%+v)", in, err)
 			return &tgbot.GetBotListResponse{
 				BaseResponse: packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt),
 			}, nil
 		}
-		startTime = startTimeParsed.UnixMilli()
-		endTime = endTimeParsed.UnixMilli()
+
+		// 转换为 UTC+0 时区的时间戳（毫秒）
+		startTime = startTimeParsed.UTC().UnixMilli()
+		endTime = endTimeParsed.UTC().UnixMilli()
+
+		logx.WithContext(l.ctx).Infof("GetBotList time conversion: timezone(%s), startTime(%s->%d), endTime(%s->%d)",
+			companyInfo.CompanyExtra.Timezone, in.StartTime, startTime, in.EndTime, endTime)
 	}
 
 	// 设置默认分页参数
@@ -82,6 +105,7 @@ func (l *GetBotListLogic) GetBotList(in *tgbot.GetBotListRequest) (*tgbot.GetBot
 		l.ctx,
 		in.CompanyId,
 		in.AgentId,
+		in.UserId,
 		in.Status,
 		in.BotTag, // BotTag 映射为 BotType
 		in.DefLang,
@@ -139,31 +163,61 @@ func (l *GetBotListLogic) GetBotList(in *tgbot.GetBotListRequest) (*tgbot.GetBot
 			}
 		}
 	}
+	logx.WithContext(l.ctx).Infof("GetBotList userInfoMap: %+v", userInfoMap)
 
 	// 组装响应数据
 	list := make([]*tgbot.GetBotListInfo, 0, len(botList))
 	for _, bot := range botList {
-		updateTime := time.UnixMilli(bot.UpdatedAt).Format("2006-01-02 15:04:05")
+		// 如果userInfo是代理，只能看到包含在User.Agents里的数据
+		if userInfo.User.UserType == int32(users.UserType_UserTypeAgent) {
+			if bot.AgentID == 0 {
+				// 公司的agent代理不允许查看
+				continue
+			}
+			// 检查代理是否是该bot的主人上级
+			isAllowed := false
+			if bot.AgentID == userInfo.User.Id {
+				isAllowed = true
+			}
+			curUser, ok := userInfoMap[bot.AgentID]
+			if ok && !isAllowed {
+				for _, agentId := range curUser.Agents {
+					if agentId == userInfo.User.Id {
+						isAllowed = true
+						break
+					}
+				}
+			}
+			// 如果不在允许的列表中，跳过这个bot
+			if !isAllowed {
+				continue
+			}
+		}
+
+		var updateTime string
+		if companyInfo.CompanyExtra != nil && companyInfo.CompanyExtra.Timezone != "" {
+			// 解析公司时区
+			loc, err := time.LoadLocation(companyInfo.CompanyExtra.Timezone)
+			if err != nil {
+				// 如果时区解析失败，使用默认UTC时区
+				updateTime = time.UnixMilli(bot.UpdatedAt).Format("2006-01-02 15:04:05")
+			} else {
+				// 应用公司时区偏移
+				updateTime = time.UnixMilli(bot.UpdatedAt).In(loc).Format("2006-01-02 15:04:05")
+			}
+		}
 
 		// 获取公司名称和代理名称
 		var companyName, agentName, updateByName string
 		if companyUser, ok := userInfoMap[bot.CompanyID]; ok {
 			companyName = companyUser.Account
-			if companyUser.NickName != "" {
-				companyName = companyUser.NickName
-			}
 		}
 		if agentUser, ok := userInfoMap[bot.AgentID]; ok {
 			agentName = agentUser.Account
-			if agentUser.NickName != "" {
-				agentName = agentUser.NickName
-			}
 		}
 		if updateBy, ok := userInfoMap[bot.UpdateBy]; ok {
+			logx.WithContext(l.ctx).Infof("GetBotList updateBy(%+v) userInfo(%+v)", updateBy, userInfo)
 			updateByName = updateBy.Account
-			if updateBy.NickName != "" {
-				updateByName = updateBy.NickName
-			}
 			// 当userInfo是代理时，需要判断UpdateBy的用户权限
 			if userInfo.User.UserType == int32(users.UserType_UserTypeAgent) { // 代理
 				// 如果UpdateBy是超管或公司，则显示admin
@@ -172,10 +226,14 @@ func (l *GetBotListLogic) GetBotList(in *tgbot.GetBotListRequest) (*tgbot.GetBot
 				} else {
 					// 检查UpdateBy的Agents是否包含userInfo的UserId
 					containsUser := false
-					for _, agentId := range updateBy.Agents {
-						if agentId == userInfo.User.Id {
-							containsUser = true
-							break
+					if bot.AgentID == userInfo.User.Id {
+						containsUser = true
+					} else {
+						for _, agentId := range updateBy.Agents {
+							if agentId == userInfo.User.Id {
+								containsUser = true
+								break
+							}
 						}
 					}
 					if !containsUser {

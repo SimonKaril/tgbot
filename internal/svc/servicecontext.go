@@ -2,6 +2,8 @@ package svc
 
 import (
 	"encoding/json"
+
+	"git.168tzi.com/cash/common/database/gorm"
 	"git.168tzi.com/cash/common/mq/kafka"
 	"git.168tzi.com/cash/common/plugin/mq/broker"
 	"git.168tzi.com/cash/tgbot/internal/base"
@@ -16,8 +18,6 @@ import (
 	"github.com/zeromicro/go-zero/core/stores/redis"
 	"github.com/zeromicro/go-zero/zrpc"
 	"golang.org/x/text/language"
-	"gorm.io/driver/mysql"
-	"gorm.io/gorm"
 )
 
 var langFile = "etc/lang/"
@@ -44,9 +44,10 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	base.NaturalLangInit()
 
 	// 初始化数据库连接
-	_conn, err := gorm.Open(mysql.Open(c.DB.DataSource[0]), &gorm.Config{})
+	_conn, err := gorm.Connect(&c.DB)
 	if err != nil {
-		panic(err)
+		logx.Errorf("db connection err(%+v)", err)
+		panic(0)
 	}
 
 	redisCli, err := redis.NewRedis(c.Redis.RedisConf)
@@ -77,7 +78,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	}
 
 	// 初始化Bot管理器
-	botManager := botmanager.NewBotManager(dBOperator, c.Webhook.Url)
+	botManager := botmanager.NewBotManager(dBOperator, c.Webhook.Url, redisCli)
 
 	i18nBundle := loadI18nBundle()
 	botManager.SetBotHandlerFunc(bothandler.NewBotHandlerFunc(rpcCli, botManager, i18nBundle, dBOperator))

@@ -412,6 +412,7 @@ type AddBotRequest struct {
 	UserId        int64                  `protobuf:"varint,9,opt,name=userId,proto3" json:"userId,omitempty"`              // 操作者ID
 	AgentId       int64                  `protobuf:"varint,10,opt,name=agentId,proto3" json:"agentId,omitempty"`
 	BotTag        int64                  `protobuf:"varint,11,opt,name=botTag,proto3" json:"botTag,omitempty"`
+	IsAdd         int32                  `protobuf:"varint,12,opt,name=isAdd,proto3" json:"isAdd,omitempty"` // 1=添加 2=修改
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -519,6 +520,13 @@ func (x *AddBotRequest) GetAgentId() int64 {
 func (x *AddBotRequest) GetBotTag() int64 {
 	if x != nil {
 		return x.BotTag
+	}
+	return 0
+}
+
+func (x *AddBotRequest) GetIsAdd() int32 {
+	if x != nil {
+		return x.IsAdd
 	}
 	return 0
 }
@@ -1511,9 +1519,9 @@ type GetBotListRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	CompanyId      int64                  `protobuf:"varint,1,opt,name=companyId,proto3" json:"companyId,omitempty"`           // 公司id
 	AgentId        int64                  `protobuf:"varint,2,opt,name=agentId,proto3" json:"agentId,omitempty"`               // 代理id
-	Status         int32                  `protobuf:"varint,3,opt,name=status,proto3" json:"status,omitempty"`                 // 状态
-	BotTag         int32                  `protobuf:"varint,4,opt,name=botTag,proto3" json:"botTag,omitempty"`                 // bot标签
-	DefLang        string                 `protobuf:"bytes,5,opt,name=defLang,proto3" json:"defLang,omitempty"`                // 默认语言
+	Status         []int32                `protobuf:"varint,3,rep,packed,name=status,proto3" json:"status,omitempty"`          // 状态
+	BotTag         []int32                `protobuf:"varint,4,rep,packed,name=botTag,proto3" json:"botTag,omitempty"`          // bot标签
+	DefLang        []string               `protobuf:"bytes,5,rep,name=defLang,proto3" json:"defLang,omitempty"`                // 默认语言
 	StartTime      string                 `protobuf:"bytes,6,opt,name=startTime,proto3" json:"startTime,omitempty"`            // 开始时间
 	EndTime        string                 `protobuf:"bytes,7,opt,name=endTime,proto3" json:"endTime,omitempty"`                // 结束时间
 	SearchTimeType int32                  `protobuf:"varint,8,opt,name=searchTimeType,proto3" json:"searchTimeType,omitempty"` // 搜索时间类型 1=创建时间 2=更新时间
@@ -1569,25 +1577,25 @@ func (x *GetBotListRequest) GetAgentId() int64 {
 	return 0
 }
 
-func (x *GetBotListRequest) GetStatus() int32 {
+func (x *GetBotListRequest) GetStatus() []int32 {
 	if x != nil {
 		return x.Status
 	}
-	return 0
+	return nil
 }
 
-func (x *GetBotListRequest) GetBotTag() int32 {
+func (x *GetBotListRequest) GetBotTag() []int32 {
 	if x != nil {
 		return x.BotTag
 	}
-	return 0
+	return nil
 }
 
-func (x *GetBotListRequest) GetDefLang() string {
+func (x *GetBotListRequest) GetDefLang() []string {
 	if x != nil {
 		return x.DefLang
 	}
-	return ""
+	return nil
 }
 
 func (x *GetBotListRequest) GetStartTime() string {
@@ -1957,7 +1965,7 @@ const file_tgbot_proto_rawDesc = "" +
 	"\tcompanyId\x18\x01 \x01(\x03R\tcompanyId\x12\x16\n" +
 	"\x06status\x18\x02 \x01(\x05R\x06status\x12\x16\n" +
 	"\x06userId\x18\x03 \x01(\x03R\x06userId\x12\x18\n" +
-	"\aagentId\x18\x04 \x01(\x03R\aagentId\"\xea\x02\n" +
+	"\aagentId\x18\x04 \x01(\x03R\aagentId\"\x80\x03\n" +
 	"\rAddBotRequest\x12\x1c\n" +
 	"\tcompanyId\x18\x01 \x01(\x03R\tcompanyId\x12\x1a\n" +
 	"\bbotToken\x18\x02 \x01(\tR\bbotToken\x12\x10\n" +
@@ -1972,7 +1980,8 @@ const file_tgbot_proto_rawDesc = "" +
 	"\x06userId\x18\t \x01(\x03R\x06userId\x12\x18\n" +
 	"\aagentId\x18\n" +
 	" \x01(\x03R\aagentId\x12\x16\n" +
-	"\x06botTag\x18\v \x01(\x03R\x06botTag\">\n" +
+	"\x06botTag\x18\v \x01(\x03R\x06botTag\x12\x14\n" +
+	"\x05isAdd\x18\f \x01(\x05R\x05isAdd\">\n" +
 	"\x12BotCallbackRequest\x12\x12\n" +
 	"\x04body\x18\x01 \x01(\tR\x04body\x12\x14\n" +
 	"\x05token\x18\x02 \x01(\tR\x05token\"\xb7\x02\n" +
@@ -2053,9 +2062,9 @@ const file_tgbot_proto_rawDesc = "" +
 	"\x11GetBotListRequest\x12\x1c\n" +
 	"\tcompanyId\x18\x01 \x01(\x03R\tcompanyId\x12\x18\n" +
 	"\aagentId\x18\x02 \x01(\x03R\aagentId\x12\x16\n" +
-	"\x06status\x18\x03 \x01(\x05R\x06status\x12\x16\n" +
-	"\x06botTag\x18\x04 \x01(\x05R\x06botTag\x12\x18\n" +
-	"\adefLang\x18\x05 \x01(\tR\adefLang\x12\x1c\n" +
+	"\x06status\x18\x03 \x03(\x05R\x06status\x12\x16\n" +
+	"\x06botTag\x18\x04 \x03(\x05R\x06botTag\x12\x18\n" +
+	"\adefLang\x18\x05 \x03(\tR\adefLang\x12\x1c\n" +
 	"\tstartTime\x18\x06 \x01(\tR\tstartTime\x12\x18\n" +
 	"\aendTime\x18\a \x01(\tR\aendTime\x12&\n" +
 	"\x0esearchTimeType\x18\b \x01(\x05R\x0esearchTimeType\x12\"\n" +

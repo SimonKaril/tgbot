@@ -36,13 +36,6 @@ func (p *tgBotTokensDaoOpr) FindOne(ctx context.Context, id int64) (*model.TgBot
 	return &result, nil
 }
 
-// FindByCompanyID 根据公司ID查找记录
-func (p *tgBotTokensDaoOpr) FindByCompanyID(ctx context.Context, companyID int64) (*model.TgBotToken, error) {
-	var result model.TgBotToken
-	err := p.GetSessionContext(ctx).Where("company_id = ?", companyID).Find(&result).Error
-	return &result, err
-}
-
 // FindByCompanyIDAndAgentID 根据公司ID和代理ID查找记录（如果agentID为0则只按公司ID查）
 func (p *tgBotTokensDaoOpr) FindByCompanyIDAndAgentID(ctx context.Context, companyID int64, agentID int64) (*model.TgBotToken, error) {
 	var result model.TgBotToken
@@ -86,7 +79,7 @@ func (p *tgBotTokensDaoOpr) UpdateStatus(ctx context.Context, id int64, status i
 
 // UpdateToken 更新BotToken
 func (p *tgBotTokensDaoOpr) UpdateToken(ctx context.Context, data model.TgBotToken) error {
-	return p.GetSessionContext(ctx).Model(&model.TgBotToken{}).Where("company_id = ?", data.CompanyID).Updates(map[string]interface{}{
+	return p.GetSessionContext(ctx).Model(&model.TgBotToken{}).Where("company_id = ?", data.CompanyID).Where("agent_id = ?", data.AgentID).Updates(map[string]interface{}{
 		"bot_token": data.BotToken,
 		"update_by": data.UpdateBy,
 		"bot_name":  data.BotName,
@@ -111,7 +104,7 @@ func (p *tgBotTokensDaoOpr) FindAllEnabled(ctx context.Context, offset int64, pa
 
 // SearchBotList 搜索 Bot 列表（支持分页）
 // companyID 必填，其他参数可选
-func (p *tgBotTokensDaoOpr) SearchBotList(ctx context.Context, companyID int64, agentID int64, status int32, botType int32, defLang string, updateByAccount string, startTime, endTime int64, searchTimeType int32, page, pageSize int32) ([]*model.TgBotToken, int64, error) {
+func (p *tgBotTokensDaoOpr) SearchBotList(ctx context.Context, companyID, agentID, userID int64, status []int32, botType []int32, defLang []string, updateByAccount string, startTime, endTime int64, searchTimeType int32, page, pageSize int32) ([]*model.TgBotToken, int64, error) {
 	var result []*model.TgBotToken
 	var total int64
 
@@ -121,27 +114,32 @@ func (p *tgBotTokensDaoOpr) SearchBotList(ctx context.Context, companyID int64, 
 	query = query.Where("company_id = ?", companyID)
 
 	// 代理 ID 过滤（可选）
-	if agentID > 0 {
+	// agentID = -1 时不根据 agentId 过滤，查询所有数据
+	if agentID == 0 {
+		// 不添加 agent_id 过滤条件
+	} else if agentID > 0 {
 		// 查询代理数据
 		query = query.Where("agent_id = ? AND owner_type = ?", agentID, model.OwnerTypeAgent)
+	} else if agentID == -1 {
+		query = query.Where("agent_id = ? AND owner_type = ?", userID, model.OwnerTypeAgent)
 	} else {
 		// 未指定代理ID时，查询公司数据（agentID = 0）
 		query = query.Where("agent_id = 0 AND owner_type = ?", model.OwnerTypeCompany)
 	}
 
 	// 状态过滤（可选）
-	if status > 0 {
-		query = query.Where("status = ?", status)
+	if len(status) > 0 {
+		query = query.Where("status IN ?", status)
 	}
 
 	// Bot 类型过滤（可选）
-	if botType > 0 {
-		query = query.Where("bot_type = ?", botType)
+	if len(botType) > 0 {
+		query = query.Where("bot_type IN ?", botType)
 	}
 
 	// 默认语言过滤（可选）
-	if defLang != "" {
-		query = query.Where("def_lang = ?", defLang)
+	if len(defLang) > 0 {
+		query = query.Where("def_lang IN ?", defLang)
 	}
 
 	// 更新者账号模糊查询（可选）

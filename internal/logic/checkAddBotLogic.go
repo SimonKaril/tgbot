@@ -31,6 +31,9 @@ func (l *CheckAddBotLogic) CheckAddBot(in *tgbot.CheckAddBotRequest) (*tgbot.Che
 		Page:     1,
 		PageSize: 20,
 	}
+	if in.AgentId < 0 {
+		in.AgentId = 0
+	}
 
 	// 需要区分会员
 	memberType := int32(system.MemberType_MtDIRECT)

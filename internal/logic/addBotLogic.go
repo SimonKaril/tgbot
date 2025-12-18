@@ -3,6 +3,7 @@ package logic
 import (
 	"context"
 	"encoding/json"
+
 	"git.168tzi.com/cash/common/protocol/users"
 
 	"git.168tzi.com/cash/common/mq/mqLogic"
@@ -40,6 +41,9 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 		l.Logger.Errorf("AddBot param err in(%+v)", in)
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
 	}
+	if in.AgentId < 0 {
+		in.AgentId = 0
+	}
 
 	// 检查MenuLocations是否符合要求
 	if in.MenuLocations != nil && len(in.MenuLocations) > 0 {
@@ -51,7 +55,7 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 
 	existBot, ok := l.svcCtx.BotManager.GetBot(l.ctx, in.BotToken)
 	// 已存在、并且公司id不一样不允许添加
-	if ok && existBot.GetCompanyID() != in.CompanyId {
+	if ok && (existBot.GetCompanyID() != in.CompanyId || existBot.GetAgentID() != in.AgentId) {
 		l.Logger.Errorf("AddBot bot exist in(%+v)", in)
 		return packageBaseResponse(svcErr.SvcErrorTgBotSameToken, svcErr.ErrorSvcErrorTgBotSameTokenTxt), nil
 	}
@@ -64,10 +68,16 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 
 	// 先判断是否存在（根据 agentID 判断查询公司还是代理）
 	botInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyIDAndAgentID(l.ctx, in.CompanyId, in.AgentId)
-	if err != nil && errors.Is(err, gorm.ErrRecordNotFound) {
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 		l.Logger.Errorf("AddBot FindByCompanyIDAndAgentID err in(%+v), err(%+v)", in, err)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
+
+	if botInfo.ID > 0 && (in.IsAdd == 1) {
+		l.Logger.Errorf("AddBot bot exist in(%+v)", in)
+		return packageBaseResponse(svcErr.SvcErrorTgBotAgentHaveBot, svcErr.ErrorSvcErrorTgBotAgentHaveBotTxt), nil
+	}
+
 	isCreate := false
 	// 已存在则修改
 	if botInfo.BotToken == "" && botInfo.CompanyID == 0 {

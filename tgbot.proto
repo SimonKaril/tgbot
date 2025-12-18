@@ -84,6 +84,7 @@ message AddBotRequest {
   int64 userId = 9;                         // 操作者ID
   int64 agentId = 10;
   int64 botTag = 11;
+  int32 isAdd = 12; // 1=添加 2=修改
 }
 
 message BotCallbackRequest {
@@ -191,9 +192,9 @@ message DeleteBotRequest {
 message GetBotListRequest {
   int64 companyId = 1;   // 公司id
   int64 agentId = 2;    // 代理id
-  int32 status = 3;     // 状态
-  int32 botTag = 4;     // bot标签
-  string defLang = 5;  // 默认语言
+  repeated int32 status = 3;     // 状态
+  repeated int32 botTag = 4;     // bot标签
+  repeated string defLang = 5;  // 默认语言
   string startTime = 6; // 开始时间
   string endTime = 7;    // 结束时间
   int32 searchTimeType = 8; // 搜索时间类型 1=创建时间 2=更新时间

@@ -36,6 +36,9 @@ func (l *GetBotSonMenuLogic) GetBotSonMenu(in *tgbot.GetSonMenuRequest) (*tgbot.
 			BaseResponse: packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt),
 		}, nil
 	}
+	if in.AgentId < 0 {
+		in.AgentId = 0
+	}
 	// 获取菜单，子菜单也需要获取
 	menus, err := l.svcCtx.DBOperator.TgBotMenusDao.FindByIDAndParentId(l.ctx, in.MenuId)
 	if err != nil {

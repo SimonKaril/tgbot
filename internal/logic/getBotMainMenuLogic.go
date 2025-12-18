@@ -32,6 +32,9 @@ func (l *GetBotMainMenuLogic) GetBotMainMenu(in *tgbot.GetMainMenuRequest) (*tgb
 			BaseResponse: packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt),
 		}, nil
 	}
+	if in.AgentId < 0 {
+		in.AgentId = 0
+	}
 	if in.CompanyId > 0 {
 		// 获取所有菜单
 		menus, err := l.svcCtx.DBOperator.TgBotMenusDao.FindByCompanyIDAndAgentIDAndParentId(l.ctx, in.CompanyId, in.AgentId, 0)

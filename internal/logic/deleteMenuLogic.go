@@ -39,6 +39,9 @@ func (l *DeleteMenuLogic) DeleteMenu(in *tgbot.DeleteMenuRequest) (*tgbot.BaseRe
 		l.Logger.Errorf("DeleteMenuLogic.DeleteMenu param error in(%+v)", in)
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
 	}
+	if in.AgentId < 0 {
+		in.AgentId = 0
+	}
 
 	// 判断tgbot是否存在
 	_, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyIDAndAgentID(l.ctx, in.CompanyId, in.AgentId)
