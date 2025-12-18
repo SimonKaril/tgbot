@@ -75,7 +75,8 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 
 	if botInfo.ID > 0 && (in.IsAdd == 1) {
 		l.Logger.Errorf("AddBot bot exist in(%+v)", in)
-		return packageBaseResponse(svcErr.SvcErrorTgBotAgentHaveBot, svcErr.ErrorSvcErrorTgBotAgentHaveBotTxt), nil
+		//return packageBaseResponse(svcErr.SvcErrorTgBotAgentHaveBot, svcErr.ErrorSvcErrorTgBotAgentHaveBotTxt), nil
+		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
 
 	isCreate := false
