@@ -12,7 +12,6 @@ ALTER TABLE `tg_bot_tokens`
 ADD COLUMN `agent_id` BIGINT NOT NULL DEFAULT 0 COMMENT '代理 id' AFTER `company_id`,
 ADD COLUMN `owner_type` INT NOT NULL DEFAULT 1 COMMENT '所有者类型: 1=公司 2=代理' AFTER `agent_id`,
 ADD COLUMN `bot_type` INT NOT NULL DEFAULT 2 COMMENT 'Bot类型: 1=公告 2=客服 99=其他' AFTER `owner_type`,
-ADD COLUMN `operator_id` BIGINT NOT NULL DEFAULT 0 COMMENT '操作者 id' AFTER `status`,
 ADD INDEX `idx_agent_id` (`agent_id`),
 ADD INDEX `idx_operator_id` (`operator_id`);
 

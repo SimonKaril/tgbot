@@ -45,6 +45,9 @@ func (l *GetBotNameLogic) GetBotName(in *tgbot.GetBotNameRequest) (*tgbot.GetBot
 			BaseResponse: packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt),
 		}, nil
 	}
+	if in.AgentId < 0 {
+		in.AgentId = 0
+	}
 
 	// 从redis获取上次获取时间
 	lastGetTimeStr, err := l.svcCtx.CacheOperator.TgBotCache.GetNameTime(l.ctx, l.getKey(in.UserId, in.CompanyId, in.AgentId))

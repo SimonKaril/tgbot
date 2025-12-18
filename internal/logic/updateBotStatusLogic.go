@@ -36,6 +36,9 @@ func (l *UpdateBotStatusLogic) UpdateBotStatus(in *tgbot.UpdateBotStatusRequest)
 	if in.CompanyId == 0 || in.Status == 0 || in.UserId == 0 {
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
 	}
+	if in.AgentId < 0 {
+		in.AgentId = 0
+	}
 
 	tokenInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyIDAndAgentID(l.ctx, in.CompanyId, in.AgentId)
 	if err != nil || tokenInfo == nil {

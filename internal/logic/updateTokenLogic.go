@@ -31,6 +31,9 @@ func (l *UpdateTokenLogic) UpdateToken(in *tgbot.UpdateTokenRequest) (*tgbot.Bas
 		l.Logger.Errorf("UpdateToken param err in(%+v)", in)
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
 	}
+	if in.AgentId < 0 {
+		in.AgentId = 0
+	}
 	// 先判断是否存在（根据 agentID 判断查询公司还是代理）
 	botInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyIDAndAgentID(l.ctx, in.CompanyId, in.AgentId)
 	if err != nil {
