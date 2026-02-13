@@ -4,5 +4,6 @@
   "click_open_game": "\uD83D\uDC47Open Game",
   "select_an_option": "Please select an option",
   "click_button_below": "Please click the button below",
-  "no_functions_found": "No related functions found"
+  "no_functions_found": "No related functions found",
+  "vip_level_not_found": "No VIP level associated with this account"
 }

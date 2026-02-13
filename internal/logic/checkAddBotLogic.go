@@ -2,6 +2,7 @@ package logic
 
 import (
 	"context"
+
 	"git.168tzi.com/cash/common/protocol/system"
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
@@ -41,7 +42,7 @@ func (l *CheckAddBotLogic) CheckAddBot(in *tgbot.CheckAddBotRequest) (*tgbot.Che
 		memberType = int32(system.MemberType_MtAGENT)
 	}
 	// 获取公司域名
-	sysApiResp, err := system.NewSystemClient(l.svcCtx.RpcCli.SysCli.Conn()).ListSysLinkSettings(l.ctx, &system.ListSysLinkSettingsRequest{
+	sysApiResp, err := l.svcCtx.RpcCli.GetSystemRpcClient().ListSysLinkSettings(l.ctx, &system.ListSysLinkSettingsRequest{
 		CompanyId:  in.CompanyId,
 		LoginType:  int32(users.UserType_UserTypeMember),
 		Pagination: pagination,

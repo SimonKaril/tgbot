@@ -2,6 +2,7 @@ package svc
 
 import (
 	"encoding/json"
+	"sync"
 
 	"git.168tzi.com/cash/common/database/gorm"
 	"git.168tzi.com/cash/common/mq/kafka"
@@ -16,7 +17,6 @@ import (
 	"github.com/nicksnyder/go-i18n/v2/i18n"
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/redis"
-	"github.com/zeromicro/go-zero/zrpc"
 	"golang.org/x/text/language"
 )
 
@@ -94,32 +94,24 @@ func NewServiceContext(c config.Config) *ServiceContext {
 }
 
 func loadRpcClient(c config.Config) *rpcclient.RpcClient {
-	usersCli, err := zrpc.NewClient(c.UsersRpc)
-	if err != nil {
-		panic(err)
-	}
-
-	sysCli, err := zrpc.NewClient(c.SystemRpc)
-	if err != nil {
-		panic(err)
-	}
-
-	financeCli, err := zrpc.NewClient(c.FinanceRpc)
-	if err != nil {
-		panic(err)
-	}
-
-	userGroupCli, err := zrpc.NewClient(c.UserGroupRpc)
-	if err != nil {
-		panic(err)
-	}
-
 	rpcCli := &rpcclient.RpcClient{
-		UsersCli:     usersCli,
-		SysCli:       sysCli,
-		FinanceCli:   financeCli,
-		UserGroupCli: userGroupCli,
+		UserCli: nil,
+		UserCfg: c.UsersRpc,
+		UserMtx: new(sync.Mutex),
+
+		SystemCli: nil,
+		SystemCfg: c.SystemRpc,
+		SystemMtx: new(sync.Mutex),
+
+		FinanceCli: nil,
+		FinanceCfg: c.FinanceRpc,
+		FinanceMtx: new(sync.Mutex),
+
+		UserGroupMemberVipCli: nil,
+		UserGroupMemberVipCfg: c.UserGroupRpc,
+		UserGroupMemberVipMtx: new(sync.Mutex),
 	}
+
 	return rpcCli
 }
 

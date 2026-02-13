@@ -3,12 +3,14 @@ package logic
 import (
 	"context"
 	"encoding/json"
-	"github.com/samber/lo"
 	"time"
+
+	"github.com/samber/lo"
 
 	"git.168tzi.com/cash/common/mq/mqLogic"
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/protocol/opsLog"
+	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/tgbot/internal/base"
 	"git.168tzi.com/cash/tgbot/internal/dao/model"
@@ -58,6 +60,13 @@ func (l *AddOrUpdateMenuLogic) AddOrUpdateMenu(in *tgbot.AddOrUpdateMenuRequest)
 		l.Logger.Errorf("AddOrUpdateMenu failed to find xbot companyId(%d) agentId(%d) err(%+v)", in.CompanyId, in.AgentId, err)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
+
+	operatorInfo, err := l.svcCtx.RpcCli.GetUserRpcClient().GetUserInfoByUserId(l.ctx, &users.GetUserInfoByUserIdRequest{UserId: in.UserId})
+	if err != nil || operatorInfo == nil {
+		logx.WithContext(l.ctx).Errorf("AddOrUpdateMenu getOperatorInfo get user info err: %+v", err)
+		return nil, err
+	}
+
 	// 获取所有菜单
 	menus, err := l.svcCtx.DBOperator.TgBotMenusDao.FindByCompanyIDAndAgentID(l.ctx, in.CompanyId, in.AgentId)
 	if err != nil {
@@ -78,7 +87,8 @@ func (l *AddOrUpdateMenuLogic) AddOrUpdateMenu(in *tgbot.AddOrUpdateMenuRequest)
 			l.Logger.Errorf("AddOrUpdateMenu TgBotMenusDao.Create err companyId(%d) agentId(%d) err(%+v)", in.CompanyId, in.AgentId, err)
 			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 		}
-		botInfo.UpdateBy = in.UserId
+		botInfo.UpdateBy = operatorInfo.User.Id
+		botInfo.UpdateByAccount = operatorInfo.User.Account
 		botInfo.UpdatedAt = time.Now().UnixMilli()
 		err = l.svcCtx.DBOperator.TgBotTokensDao.Update(l.ctx, *botInfo)
 		if err != nil {
@@ -103,7 +113,8 @@ func (l *AddOrUpdateMenuLogic) AddOrUpdateMenu(in *tgbot.AddOrUpdateMenuRequest)
 			l.Logger.Errorf("AddOrUpdateMenu TgBotMenusDao.Update err companyId(%d) agentId(%d) err(%+v)", in.CompanyId, in.AgentId, err)
 			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 		}
-		botInfo.UpdateBy = in.UserId
+		botInfo.UpdateBy = operatorInfo.User.Id
+		botInfo.UpdateByAccount = operatorInfo.User.Account
 		botInfo.UpdatedAt = time.Now().UnixMilli()
 		err = l.svcCtx.DBOperator.TgBotTokensDao.Update(l.ctx, *botInfo)
 		if err != nil {

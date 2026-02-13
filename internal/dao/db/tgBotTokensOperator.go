@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"git.168tzi.com/cash/common/database/mixin"
+	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/tgbot/internal/dao/model"
 	"gorm.io/gorm"
 )
@@ -80,9 +81,10 @@ func (p *tgBotTokensDaoOpr) UpdateStatus(ctx context.Context, id int64, status i
 // UpdateToken 更新BotToken
 func (p *tgBotTokensDaoOpr) UpdateToken(ctx context.Context, data model.TgBotToken) error {
 	return p.GetSessionContext(ctx).Model(&model.TgBotToken{}).Where("company_id = ?", data.CompanyID).Where("agent_id = ?", data.AgentID).Updates(map[string]interface{}{
-		"bot_token": data.BotToken,
-		"update_by": data.UpdateBy,
-		"bot_name":  data.BotName,
+		"bot_token":         data.BotToken,
+		"update_by":         data.UpdateBy,
+		"bot_name":          data.BotName,
+		"update_by_account": data.UpdateByAccount,
 	}).Error
 }
 
@@ -104,7 +106,7 @@ func (p *tgBotTokensDaoOpr) FindAllEnabled(ctx context.Context, offset int64, pa
 
 // SearchBotList 搜索 Bot 列表（支持分页）
 // companyID 必填，其他参数可选
-func (p *tgBotTokensDaoOpr) SearchBotList(ctx context.Context, companyID, agentID, userID int64, status []int32, botType []int32, defLang []string, updateByAccount string, startTime, endTime int64, searchTimeType int32, page, pageSize int32) ([]*model.TgBotToken, int64, error) {
+func (p *tgBotTokensDaoOpr) SearchBotList(ctx context.Context, userType users.UserType, companyID, userID int64, agentIDs []int64, status []int32, botType []int32, defLang []string, updateByAccount string, startTime, endTime int64, searchTimeType int32, page, pageSize int32) ([]*model.TgBotToken, int64, error) {
 	var result []*model.TgBotToken
 	var total int64
 
@@ -113,18 +115,11 @@ func (p *tgBotTokensDaoOpr) SearchBotList(ctx context.Context, companyID, agentI
 	// 公司 ID 必填，始终添加此条件
 	query = query.Where("company_id = ?", companyID)
 
-	// 代理 ID 过滤（可选）
-	// agentID = -1 时不根据 agentId 过滤，查询所有数据
-	if agentID == 0 {
-		// 不添加 agent_id 过滤条件
-	} else if agentID > 0 {
-		// 查询代理数据
-		query = query.Where("agent_id = ? AND owner_type = ?", agentID, model.OwnerTypeAgent)
-	} else if agentID == -1 {
-		query = query.Where("agent_id = ? AND owner_type = ?", userID, model.OwnerTypeAgent)
-	} else {
-		// 未指定代理ID时，查询公司数据（agentID = 0）
-		query = query.Where("agent_id = 0 AND owner_type = ?", model.OwnerTypeCompany)
+	if len(agentIDs) > 0 {
+		query = query.Where("agent_id IN ?", agentIDs)
+	}
+	if userType == users.UserType_UserTypeAgent {
+		query = query.Where("owner_type = ?", model.OwnerTypeAgent)
 	}
 
 	// 状态过滤（可选）

@@ -28,7 +28,7 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 				logx.WithContext(ctx).Errorf("BotHandlerFunc panic recovered: %v", r)
 			}
 		}()
-
+		logx.WithContext(ctx).Errorf("BotHandlerFunc: ==========NewBotHandlerFunc==============")
 		if update == nil {
 			logx.WithContext(ctx).Errorf("BotHandlerFunc: update or update.Message is nil")
 			return
@@ -67,20 +67,25 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 			logx.WithContext(ctx).Errorf("BotHandlerFunc: Message and CallbackQuery is nil update(%+v)", update)
 			return
 		}
+
+		tgBot, _ := botGetter.GetBot(ctx, bot.Token())
+		if !checkCompanyTgBotIsOpen(ctx, rpc, tgBot.GetCompanyID()) {
+			logx.WithContext(ctx).Errorf("checkCompanyTgBotIsOpen companyID(%d) tgBot is not open", tgBot.GetCompanyID())
+			return
+		}
+
 		companyUrls, _ := getCompanyDomain(ctx, bot, tgUpdate, rpc, botGetter)
 		if tgUpdate.Text == base.TgBotMenuStart {
-			handleStart(ctx, bot, tgUpdate, botGetter, i18nBundle, dBOperator, companyUrls)
+			handleStart(ctx, bot, tgUpdate, botGetter, i18nBundle, dBOperator, companyUrls, rpc)
 		} else {
 			handleDefault(ctx, bot, tgUpdate, rpc, botGetter, i18nBundle, dBOperator, companyUrls)
 		}
-		return
 	}
 }
 
 // 处理/start命令
 func handleStart(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, botGetter botmanager.BotGetter,
-	i18nBundle *i18n.Bundle, dBOperator *db.DBOperator, companyUrls []string) {
-	logx.WithContext(ctx).Infof("handleStart token: %s, update: %v", b.Token(), tgUpdate)
+	i18nBundle *i18n.Bundle, dBOperator *db.DBOperator, companyUrls []string, rpc *rpcclient.RpcClient) {
 
 	exitBot, _ := botGetter.GetBot(ctx, b.Token())
 
@@ -102,7 +107,6 @@ func handleStart(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct,
 // 处理默认消息
 func handleDefault(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, rpc *rpcclient.RpcClient,
 	botGetter botmanager.BotGetter, i18nBundle *i18n.Bundle, dBOperator *db.DBOperator, companyUrls []string) {
-	logx.WithContext(ctx).Infof("handleDefault token: %s, update: %+v", b.Token(), tgUpdate)
 
 	botInfo, err := dBOperator.TgBotTokensDao.FindByToken(ctx, b.Token())
 	if err != nil {
@@ -184,7 +188,7 @@ func getCompanyDomain(ctx context.Context, b *bot.Bot, update *base.TgUpdateStru
 		memberType = int32(system.MemberType_MtAGENT)
 	}
 	// 获取公司域名
-	sysApiResp, err := system.NewSystemClient(rpc.SysCli.Conn()).ListSysLinkSettings(ctx, &system.ListSysLinkSettingsRequest{
+	sysApiResp, err := rpc.GetSystemRpcClient().ListSysLinkSettings(ctx, &system.ListSysLinkSettingsRequest{
 		CompanyId:  companyId,
 		LoginType:  int32(users.UserType_UserTypeMember),
 		Pagination: pagination,
@@ -219,7 +223,7 @@ func initWallet(ctx context.Context, rpc *rpcclient.RpcClient, apiResp *users.Re
 		if !rollback {
 			return
 		}
-		resp, err := users.NewUsersClient(rpc.UsersCli.Conn()).DeleteUser(ctx, &users.DeleteUserRequest{Ids: []int64{apiResp.User.Id, apiResp.UnActiveAgentId}})
+		resp, err := rpc.GetUserRpcClient().DeleteUser(ctx, &users.DeleteUserRequest{Ids: []int64{apiResp.User.Id, apiResp.UnActiveAgentId}})
 		if err != nil || resp.BaseResp.Code != svcErr.Success {
 			logx.WithContext(ctx).Errorf("initWallet DeleteUser users rpc err(%+v), resp(%+v)", err, resp)
 		}
@@ -238,7 +242,7 @@ func initWallet(ctx context.Context, rpc *rpcclient.RpcClient, apiResp *users.Re
 
 // batchCreateUserWallet 批量创建用户钱包
 func batchCreateUserWallet(ctx context.Context, rpc *rpcclient.RpcClient, companyId, userId int64) error {
-	companyResp, err := users.NewUsersClient(rpc.UsersCli.Conn()).GetCompanyDetails(ctx, &users.GetCompanyDetailsRequest{Id: companyId})
+	companyResp, err := rpc.GetUserRpcClient().GetCompanyDetails(ctx, &users.GetCompanyDetailsRequest{Id: companyId})
 	if err != nil || companyResp.BaseResp.Code != svcErr.Success {
 		logx.WithContext(ctx).Errorf("batchCreateUserWallet get company details err(%+v), resp(%+v)", err, companyResp)
 		return errors.Errorf("batchCreateUserWallet get company details err(%+v), resp(%+v)", err, companyResp)
@@ -256,11 +260,37 @@ func batchCreateUserWallet(ctx context.Context, rpc *rpcclient.RpcClient, compan
 		})
 	}
 
-	walletResp, err := finance.NewFinanceClient(rpc.FinanceCli.Conn()).BatchCreateWallet(ctx, &finance.BatchCreateWalletRequest{CompanyId: companyId, UserId: userId, CreateWallet: createWalletList})
+	walletResp, err := rpc.GetFinanceRpcClient().BatchCreateWallet(ctx, &finance.BatchCreateWalletRequest{CompanyId: companyId, UserId: userId, CreateWallet: createWalletList})
 	if err != nil || walletResp.BaseResp.Code != svcErr.Success {
 		logx.WithContext(ctx).Errorf("batchCreateUserWallet BatchCreateWallet NewFinanceClient rpc err(%+v), resp(%+v)", err, walletResp)
 		return errors.Errorf("batchCreateUserWallet BatchCreateWallet NewFinanceClient rpc err(%+v), resp(%+v)", err, walletResp)
 	}
 
 	return nil
+}
+
+func checkCompanyTgBotIsOpen(ctx context.Context, rpc *rpcclient.RpcClient, companyId int64) bool {
+	logx.WithContext(ctx).Infof("checkCompanyTgBotIsOpen companyID(%d)", companyId)
+
+	companyOtherInfo, err := rpc.GetSystemRpcClient().GetCompanyOtherInfo(ctx, &system.GetCompanyOtherInfoRequest{UserId: companyId})
+	if err != nil {
+		logx.WithContext(ctx).Errorf("checkCompanyTgBotStatus GetCompanyOtherInfo error: %v", err)
+		return false
+	}
+	if companyOtherInfo == nil {
+		logx.WithContext(ctx).Errorf("checkCompanyTgBotStatus companyID(%d) companyOtherInfo is nil", companyId)
+		return false
+	}
+
+	if companyOtherInfo.BaseResp.Code != svcErr.Success {
+		logx.WithContext(ctx).Errorf("checkCompanyTgBotStatus companyID(%d) companyOtherInfo.BaseResp.Code(%d)", companyId, companyOtherInfo.BaseResp.Code)
+		return false
+	}
+
+	logx.WithContext(ctx).Infof("checkCompanyTgBotIsOpen companyOtherInfo(%+v)", companyOtherInfo)
+	if companyOtherInfo.CompanyOtherInfo.TgBotSwitch == int32(system.SwitchStatus_ON) {
+		return true
+	}
+
+	return false
 }

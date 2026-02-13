@@ -3,6 +3,7 @@ package logic
 import (
 	"context"
 	"encoding/json"
+
 	"git.168tzi.com/cash/common/mq/mqLogic"
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/protocol/opsLog"
@@ -58,7 +59,7 @@ func (l *DeleteBotLogic) DeleteBot(in *tgbot.DeleteBotRequest) (*tgbot.BaseRespo
 		return packageBaseResponse(svcErr.SvcErrorTgBotStopBotErr, svcErr.ErrorTgBotStopBotErrTxt), nil
 	}
 
-	userInfo, err := users.NewUsersClient(l.svcCtx.RpcCli.UsersCli.Conn()).GetUserInfoByUserId(l.ctx, &users.GetUserInfoByUserIdRequest{UserId: in.UserId})
+	userInfo, err := l.svcCtx.RpcCli.GetUserRpcClient().GetUserInfoByUserId(l.ctx, &users.GetUserInfoByUserIdRequest{UserId: in.UserId})
 	if err != nil || userInfo == nil {
 		logx.WithContext(l.ctx).Errorf("UpdateBotStatus userRegisterAndLogin get user info err: %+v", err)
 		return nil, err

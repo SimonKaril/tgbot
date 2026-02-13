@@ -1,10 +1,86 @@
 package rpcclient
 
-import "github.com/zeromicro/go-zero/zrpc"
+import (
+	"sync"
+
+	"git.168tzi.com/cash/common/protocol/finance"
+	"git.168tzi.com/cash/common/protocol/system"
+	"git.168tzi.com/cash/common/protocol/userGroup"
+	"git.168tzi.com/cash/common/protocol/users"
+	"github.com/zeromicro/go-zero/core/logx"
+	"github.com/zeromicro/go-zero/zrpc"
+)
 
 type RpcClient struct {
-	UsersCli     zrpc.Client
-	SysCli       zrpc.Client
-	FinanceCli   zrpc.Client
-	UserGroupCli zrpc.Client
+	UserCli zrpc.Client
+	UserCfg zrpc.RpcClientConf
+	UserMtx *sync.Mutex
+
+	SystemCli zrpc.Client
+	SystemCfg zrpc.RpcClientConf
+	SystemMtx *sync.Mutex
+
+	FinanceCli zrpc.Client
+	FinanceCfg zrpc.RpcClientConf
+	FinanceMtx *sync.Mutex
+
+	UserGroupMemberVipCli zrpc.Client
+	UserGroupMemberVipCfg zrpc.RpcClientConf
+	UserGroupMemberVipMtx *sync.Mutex
+}
+
+func (r *RpcClient) GetUserRpcClient() users.UsersClient {
+	r.UserMtx.Lock()
+	defer r.UserMtx.Unlock()
+	if r.UserCli == nil {
+		cli, err := zrpc.NewClient(r.UserCfg)
+		if err != nil {
+			logx.Errorf("init user rpc client err(%+v)", err)
+		} else {
+			r.UserCli = cli
+		}
+	}
+	return users.NewUsersClient(r.UserCli.Conn())
+}
+
+func (r *RpcClient) GetSystemRpcClient() system.SystemClient {
+	r.SystemMtx.Lock()
+	defer r.SystemMtx.Unlock()
+	if r.SystemCli == nil {
+		cli, err := zrpc.NewClient(r.SystemCfg)
+		if err != nil {
+			logx.Errorf("init system rpc client err(%+v)", err)
+		} else {
+			r.SystemCli = cli
+		}
+	}
+	return system.NewSystemClient(r.SystemCli.Conn())
+}
+
+func (r *RpcClient) GetFinanceRpcClient() finance.FinanceClient {
+	r.FinanceMtx.Lock()
+	defer r.FinanceMtx.Unlock()
+	if r.FinanceCli == nil {
+		cli, err := zrpc.NewClient(r.FinanceCfg)
+		if err != nil {
+			logx.Errorf("init finance rpc client err(%+v)", err)
+		} else {
+			r.FinanceCli = cli
+		}
+	}
+	return finance.NewFinanceClient(r.FinanceCli.Conn())
+}
+
+func (r *RpcClient) GetUserGroupMemberVipRpcClient() userGroup.MemberVipClient {
+	r.UserGroupMemberVipMtx.Lock()
+	defer r.UserGroupMemberVipMtx.Unlock()
+	if r.UserGroupMemberVipCli == nil {
+		cli, err := zrpc.NewClient(r.UserGroupMemberVipCfg)
+		if err != nil {
+			logx.Errorf("init user group rpc client err(%+v)", err)
+		} else {
+			r.UserGroupMemberVipCli = cli
+		}
+	}
+	return userGroup.NewMemberVipClient(r.UserGroupMemberVipCli.Conn())
 }

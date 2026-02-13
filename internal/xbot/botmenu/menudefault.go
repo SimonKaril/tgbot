@@ -152,7 +152,7 @@ func handleInformationMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpd
 	logx.WithContext(ctx).Infof("handleInformationMenu: Content type is 2 (function template), processing templates in text")
 	logx.WithContext(ctx).Infof("handleInformationMenu: Content before text(%s)", text)
 	// 处理模板中的功能标记 {{function_key}}
-	text = processFunctionTemplate(ctx, text, tgUpdate, dBOperator, menu.CompanyID, rpc)
+	text = processFunctionTemplate(ctx, text, tgUpdate, dBOperator, menu.CompanyID, rpc, i18nBundle, userLang)
 	logx.WithContext(ctx).Infof("handleInformationMenu: Content after text(%s)", text)
 	// 发送菜单内容给用户
 	_, err = b.SendMessage(ctx, &bot.SendMessageParams{
@@ -169,7 +169,7 @@ func handleInformationMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpd
 
 // processFunctionTemplate 处理文本中的功能模板标记
 // 将{{function_key}}替换为对应的功能返回值
-func processFunctionTemplate(ctx context.Context, text string, tgUpdate *base.TgUpdateStruct, dBOperator *db.DBOperator, companyID int64, rpc *rpcclient.RpcClient) string {
+func processFunctionTemplate(ctx context.Context, text string, tgUpdate *base.TgUpdateStruct, dBOperator *db.DBOperator, companyID int64, rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle, userLang string) string {
 	// 先尝试获取所有的功能类型，用于验证模板中的function_key是否存在
 	functionTypes, err := dBOperator.TgBotFunctionTypeDao.FindAll(ctx)
 	if err != nil {
@@ -216,7 +216,7 @@ func processFunctionTemplate(ctx context.Context, text string, tgUpdate *base.Tg
 
 	account := "tg" + strconv.FormatInt(tgUpdate.UserId, 10)
 	// 创建模板函数映射，包含所有可能的功能键的处理函数
-	funcMap := createTemplateFunctions(ctx, companyID, account, functionMap, rpc)
+	funcMap := createTemplateFunctions(ctx, companyID, account, functionMap, rpc, i18nBundle, userLang)
 
 	// 使用template处理模板
 	tmpl, err := template.New("functionTemplate").Delims("{{", "}}").Funcs(funcMap).Parse(text)
@@ -240,7 +240,7 @@ func processFunctionTemplate(ctx context.Context, text string, tgUpdate *base.Tg
 }
 
 // createTemplateFunctions 创建模板函数映射，包含所有支持的功能函数
-func createTemplateFunctions(ctx context.Context, companyID int64, account string, functionMap map[string]*model.TgBotFunctionType, rpc *rpcclient.RpcClient) template.FuncMap {
+func createTemplateFunctions(ctx context.Context, companyID int64, account string, functionMap map[string]*model.TgBotFunctionType, rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle, userLang string) template.FuncMap {
 	// 创建函数映射
 	funcMap := make(template.FuncMap)
 
@@ -258,7 +258,7 @@ func createTemplateFunctions(ctx context.Context, companyID int64, account strin
 		case base.FunctionKeyGetUserID:
 			// 获取用户id
 			funcMap[localKey] = func() int64 {
-				userResp, err := users.NewUsersClient(rpc.UsersCli.Conn()).GetUserInfoByAccount(ctx, &users.AccountRequest{Account: account, CompanyId: companyID})
+				userResp, err := rpc.GetUserRpcClient().GetUserInfoByAccount(ctx, &users.AccountRequest{Account: account, CompanyId: companyID})
 				if err != nil {
 					logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetUserID getUserInfoByAccount error: %+v", err)
 					return 0
@@ -273,7 +273,7 @@ func createTemplateFunctions(ctx context.Context, companyID int64, account strin
 		case base.FunctionKeyGetDefaultCurrency:
 			funcMap[localKey] = func() string {
 				// 获取默认币种
-				userResp, err := users.NewUsersClient(rpc.UsersCli.Conn()).GetUserInfoByAccount(ctx, &users.AccountRequest{Account: account, CompanyId: companyID})
+				userResp, err := rpc.GetUserRpcClient().GetUserInfoByAccount(ctx, &users.AccountRequest{Account: account, CompanyId: companyID})
 				if err != nil {
 					logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetDefaultCurrency GetUserInfoByUserId user rpc error: %v", err)
 					return ""
@@ -281,7 +281,7 @@ func createTemplateFunctions(ctx context.Context, companyID int64, account strin
 
 				currency := userResp.User.DefaultCurrency
 
-				walletResp, err := finance.NewFinanceClient(rpc.FinanceCli.Conn()).ListUserWallet(ctx, &finance.ListUserWalletRequest{
+				walletResp, err := rpc.GetFinanceRpcClient().ListUserWallet(ctx, &finance.ListUserWalletRequest{
 					UserId:   userResp.User.Id,
 					Currency: currency,
 				})
@@ -305,15 +305,18 @@ func createTemplateFunctions(ctx context.Context, companyID int64, account strin
 			}
 		case base.FunctionKeyGetVipLevel:
 			funcMap[localKey] = func() string {
-				userResp, err := users.NewUsersClient(rpc.UsersCli.Conn()).GetUserInfoByAccount(ctx, &users.AccountRequest{Account: account, CompanyId: companyID})
+				userResp, err := rpc.GetUserRpcClient().GetUserInfoByAccount(ctx, &users.AccountRequest{Account: account, CompanyId: companyID})
 				if err != nil {
 					logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetVipLevel getUserInfoByAccount error: %+v", err)
-					return ""
+					return getVipLevelNotFound(i18nBundle, userLang)
 				}
-				userGroupResp, err := userGroup.NewMemberVipClient(rpc.UserGroupCli.Conn()).GetMemberVip(ctx, &userGroup.GetMemberVipRequest{UserId: userResp.User.Id})
+				userGroupResp, err := rpc.GetUserGroupMemberVipRpcClient().GetMemberVip(ctx, &userGroup.GetMemberVipRequest{UserId: userResp.User.Id})
 				if err != nil {
-					logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetVipLevel NewMemberVipClient error: %+v", err)
-					return ""
+					logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetVipLevel GetMemberVip error: %+v", err)
+					return getVipLevelNotFound(i18nBundle, userLang)
+				}
+				if userGroupResp.VipLevel == nil || userGroupResp.VipLevel.VipType == "" {
+					return getVipLevelNotFound(i18nBundle, userLang)
 				}
 				return userGroupResp.VipLevel.VipType
 			}
@@ -598,9 +601,10 @@ func HashUrl(userId, companyId, agentId int64, userName, firstName, lastName, us
 		[]string{userName,
 			firstName,
 			lastName,
-			initLang},
+			initLang,
+			strconv.FormatInt(agentId, 10)},
 		len(userName))
-	companyUrl := fmt.Sprintf("https://%s/sso?id=%d&company_id=%d&user_name=%s&first_name=%s&last_name=%s&language_code=%s&hash=%s&lang=%s&agent_id=%s&direct=", // 接后续url
+	companyUrl := fmt.Sprintf("https://%s/sso?id=%d&company_id=%d&user_name=%s&first_name=%s&last_name=%s&language_code=%s&hash=%s&lang=%s&agent_id=%d&direct=", // 接后续url
 		companyDomain, userId, companyId, userName, firstName, lastName, initLang, hash, userLang, agentId)
 	return companyUrl
 }

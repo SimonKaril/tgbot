@@ -4,5 +4,6 @@
   "click_open_game": "\uD83D\uDC47点击进入游戏",
   "select_an_option": "请选择一个选项",
   "click_button_below": "请点击下方按钮",
-  "no_functions_found": "没有找到相关功能"
+  "no_functions_found": "没有找到相关功能",
+  "vip_level_not_found": "当前账户没有 VIP 等级"
 }

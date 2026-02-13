@@ -3,6 +3,7 @@ package db
 import (
 	"context"
 
+	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/tgbot/internal/dao/model"
 )
 
@@ -32,7 +33,7 @@ type TgBotTokensDao interface {
 	Delete(ctx context.Context, id int64) error
 	FindAllEnabled(ctx context.Context, offset int64, pageSize int) ([]*model.TgBotToken, error)
 	UpdateToken(ctx context.Context, data model.TgBotToken) error
-	SearchBotList(ctx context.Context, companyID, agentID, userID int64, status []int32, botType []int32, defLang []string, updateByAccount string, startTime, endTime int64, searchTimeType int32, page, pageSize int32) ([]*model.TgBotToken, int64, error)
+	SearchBotList(ctx context.Context, userType users.UserType, companyID, userID int64, agentIDs []int64, status []int32, botType []int32, defLang []string, updateByAccount string, startTime, endTime int64, searchTimeType int32, page, pageSize int32) ([]*model.TgBotToken, int64, error)
 }
 
 // tgBot菜单信息
