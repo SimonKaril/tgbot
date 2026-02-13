@@ -4,5 +4,6 @@
   "click_open_game": "\uD83D\uDC47Nhấn để vào trò chơi",
   "select_an_option": "Vui lòng chọn một tùy chọn",
   "click_button_below": "Vui lòng nhấp vào nút bên dưới",
-  "no_functions_found" : "Không tìm thấy chức năng liên quan"
+  "no_functions_found" : "Không tìm thấy chức năng liên quan",
+  "vip_level_not_found": "Tài khoản hiện tại chưa có cấp độ VIP"
 }

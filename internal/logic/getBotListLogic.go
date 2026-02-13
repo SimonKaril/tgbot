@@ -9,6 +9,7 @@ import (
 	"git.168tzi.com/cash/tgbot/internal/svc"
 	"git.168tzi.com/cash/tgbot/types/tgbot"
 
+	"github.com/samber/lo"
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
@@ -37,13 +38,13 @@ func (l *GetBotListLogic) GetBotList(in *tgbot.GetBotListRequest) (*tgbot.GetBot
 	}
 	logx.WithContext(l.ctx).Infof("GetBotList param: %+v", in)
 
-	userInfo, err := users.NewUsersClient(l.svcCtx.RpcCli.UsersCli.Conn()).GetUserInfoByUserId(l.ctx, &users.GetUserInfoByUserIdRequest{UserId: in.UserId})
+	userInfo, err := l.svcCtx.RpcCli.GetUserRpcClient().GetUserInfoByUserId(l.ctx, &users.GetUserInfoByUserIdRequest{UserId: in.UserId})
 	if err != nil || userInfo == nil {
 		logx.WithContext(l.ctx).Errorf("GetBotList userRegisterAndLogin get user info err: %+v", err)
 		return nil, err
 	}
 
-	companyInfo, err := users.NewUsersClient(l.svcCtx.RpcCli.UsersCli.Conn()).GetUserInfoByUserId(l.ctx, &users.GetUserInfoByUserIdRequest{UserId: in.CompanyId})
+	companyInfo, err := l.svcCtx.RpcCli.GetUserRpcClient().GetUserInfoByUserId(l.ctx, &users.GetUserInfoByUserIdRequest{UserId: in.CompanyId})
 	if err != nil || companyInfo == nil {
 		logx.WithContext(l.ctx).Errorf("GetBotList userRegisterAndLogin get company info err: %+v", err)
 		return nil, err
@@ -53,59 +54,35 @@ func (l *GetBotListLogic) GetBotList(in *tgbot.GetBotListRequest) (*tgbot.GetBot
 	}
 
 	// 解析时间参数
-	var startTime, endTime int64
-	if in.StartTime != "" && in.EndTime != "" {
-		// 加载公司时区
-		loc, err := time.LoadLocation(companyInfo.CompanyExtra.Timezone)
-		if err != nil {
-			l.Logger.Errorf("GetBotList load timezone err, timezone(%s), err(%+v)", companyInfo.CompanyExtra.Timezone, err)
-			// 时区加载失败时使用 UTC
-			loc = time.UTC
-		}
-
-		// 在公司时区下解析时间字符串
-		startTimeParsed, err := time.ParseInLocation("2006-01-02 15:04:05", in.StartTime, loc)
-		if err != nil {
-			l.Logger.Errorf("GetBotList parse startTime err, in(%+v), err(%+v)", in, err)
-			return &tgbot.GetBotListResponse{
-				BaseResponse: packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt),
-			}, nil
-		}
-		endTimeParsed, err := time.ParseInLocation("2006-01-02 15:04:05", in.EndTime, loc)
-		if err != nil {
-			l.Logger.Errorf("GetBotList parse endTime err, in(%+v), err(%+v)", in, err)
-			return &tgbot.GetBotListResponse{
-				BaseResponse: packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt),
-			}, nil
-		}
-
-		// 转换为 UTC+0 时区的时间戳（毫秒）
-		startTime = startTimeParsed.UTC().UnixMilli()
-		endTime = endTimeParsed.UTC().UnixMilli()
-
-		logx.WithContext(l.ctx).Infof("GetBotList time conversion: timezone(%s), startTime(%s->%d), endTime(%s->%d)",
-			companyInfo.CompanyExtra.Timezone, in.StartTime, startTime, in.EndTime, endTime)
+	startTime, endTime, err := timeParseByTimezone(in.StartTime, in.EndTime, companyInfo.CompanyExtra.Timezone)
+	if err != nil {
+		l.Logger.Errorf("GetBotList timeParseByTimezone err, in(%+v), err(%+v)", in, err)
+		return &tgbot.GetBotListResponse{
+			BaseResponse: packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt),
+		}, nil
 	}
+	logx.WithContext(l.ctx).Infof("GetBotList time conversion: timezone(%s), startTime(%s->%d), endTime(%s->%d)",
+		companyInfo.CompanyExtra.Timezone, in.StartTime, startTime, in.EndTime, endTime)
 
 	// 设置默认分页参数
-	page := in.Page
-	if page < 1 {
-		page = 1
-	}
-	pageSize := in.PageSize
-	if pageSize < 1 {
-		pageSize = 10
-	}
-	if pageSize > 100 {
-		pageSize = 100
+	page, pageSize := defaultPagination(in.Page, in.PageSize)
+
+	// 获取代理ID列表
+	agentIDs, err := l.getAgentIDs(in.UserId, in.AgentId, users.UserType(userInfo.User.UserType))
+	if err != nil {
+		l.Logger.Errorf("GetBotList getAgentIDs err, in(%+v), err(%+v)", in, err)
+		return &tgbot.GetBotListResponse{
+			BaseResponse: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt),
+		}, nil
 	}
 
 	// 调用 DAO 层搜索
 	botList, total, err := l.svcCtx.DBOperator.TgBotTokensDao.SearchBotList(
 		l.ctx,
+		users.UserType(userInfo.User.UserType),
 		in.CompanyId,
-		in.AgentId,
 		in.UserId,
+		agentIDs,
 		in.Status,
 		in.BotTag, // BotTag 映射为 BotType
 		in.DefLang,
@@ -137,16 +114,14 @@ func (l *GetBotListLogic) GetBotList(in *tgbot.GetBotListRequest) (*tgbot.GetBot
 		}
 	}
 
-	// 将map转换为切片
-	userIDs := make([]int64, 0, len(userIDSet))
-	for userID := range userIDSet {
-		userIDs = append(userIDs, userID)
-	}
+	userIDs := lo.MapToSlice(userIDSet, func(key int64, value bool) int64 {
+		return key
+	})
 
 	// 调用users服务获取用户信息
 	userInfoMap := make(map[int64]*users.User)
 	if len(userIDs) > 0 {
-		userResp, err := users.NewUsersClient(l.svcCtx.RpcCli.UsersCli.Conn()).ListUser(l.ctx, &users.ListUserRequest{
+		userResp, err := l.svcCtx.RpcCli.GetUserRpcClient().ListUser(l.ctx, &users.ListUserRequest{
 			UserId: userIDs,
 		})
 		if err != nil || userResp.BaseResp.Code != svcErr.Success {
@@ -168,32 +143,6 @@ func (l *GetBotListLogic) GetBotList(in *tgbot.GetBotListRequest) (*tgbot.GetBot
 	// 组装响应数据
 	list := make([]*tgbot.GetBotListInfo, 0, len(botList))
 	for _, bot := range botList {
-		// 如果userInfo是代理，只能看到包含在User.Agents里的数据
-		if userInfo.User.UserType == int32(users.UserType_UserTypeAgent) {
-			if bot.AgentID == 0 {
-				// 公司的agent代理不允许查看
-				continue
-			}
-			// 检查代理是否是该bot的主人上级
-			isAllowed := false
-			if bot.AgentID == userInfo.User.Id {
-				isAllowed = true
-			}
-			curUser, ok := userInfoMap[bot.AgentID]
-			if ok && !isAllowed {
-				for _, agentId := range curUser.Agents {
-					if agentId == userInfo.User.Id {
-						isAllowed = true
-						break
-					}
-				}
-			}
-			// 如果不在允许的列表中，跳过这个bot
-			if !isAllowed {
-				continue
-			}
-		}
-
 		var updateTime string
 		if companyInfo.CompanyExtra != nil && companyInfo.CompanyExtra.Timezone != "" {
 			// 解析公司时区
@@ -218,27 +167,15 @@ func (l *GetBotListLogic) GetBotList(in *tgbot.GetBotListRequest) (*tgbot.GetBot
 		if updateBy, ok := userInfoMap[bot.UpdateBy]; ok {
 			logx.WithContext(l.ctx).Infof("GetBotList updateBy(%+v) userInfo(%+v)", updateBy, userInfo)
 			updateByName = updateBy.Account
+			updateByUserId := updateBy.Id
+			if updateBy.MasterId > 0 {
+				updateByUserId = updateBy.MasterId
+			}
 			// 当userInfo是代理时，需要判断UpdateBy的用户权限
 			if userInfo.User.UserType == int32(users.UserType_UserTypeAgent) { // 代理
 				// 如果UpdateBy是超管或公司，则显示admin
-				if updateBy.UserType == int32(users.UserType_UserTypeAdmin) || updateBy.UserType == int32(users.UserType_UserTypeCompany) {
+				if updateBy.UserType == int32(users.UserType_UserTypeAdmin) || updateBy.UserType == int32(users.UserType_UserTypeCompany) || lo.Contains(userInfo.User.Agents, updateByUserId) {
 					updateByName = "admin"
-				} else {
-					// 检查UpdateBy的Agents是否包含userInfo的UserId
-					containsUser := false
-					if bot.AgentID == userInfo.User.Id {
-						containsUser = true
-					} else {
-						for _, agentId := range updateBy.Agents {
-							if agentId == userInfo.User.Id {
-								containsUser = true
-								break
-							}
-						}
-					}
-					if !containsUser {
-						updateByName = "admin"
-					}
 				}
 			}
 		}
@@ -264,4 +201,56 @@ func (l *GetBotListLogic) GetBotList(in *tgbot.GetBotListRequest) (*tgbot.GetBot
 		List:         list,
 		Total:        total,
 	}, nil
+}
+
+func (l *GetBotListLogic) getAgentIDs(userId, agentId int64, userType users.UserType) ([]int64, error) {
+	// 获取代理ID列表
+	var (
+		agentIDs []int64
+		isSelf   bool = (agentId == -1)
+	)
+
+	//如果代理ID为-1，则获取代理的ID
+	if isSelf {
+		if userType == users.UserType_UserTypeAgent {
+			agentIDs = []int64{userId}
+		} else {
+			agentIDs = []int64{0}
+		}
+
+		return agentIDs, nil
+	}
+
+	if agentId > 0 {
+		return []int64{agentId}, nil
+	}
+
+	//如果代理ID大于0，则获取代理的子代理列表
+	pagination := &users.Pagination{
+		Page:     1,
+		PageSize: 500,
+	}
+	for {
+		agentList, err := l.svcCtx.RpcCli.GetUserRpcClient().GetDescendantAgentList(l.ctx, &users.GetDescendantAgentListRequest{
+			UserId:      userId,
+			IncludeSelf: true,
+			Pagination:  pagination,
+		})
+		if err != nil || agentList == nil || len(agentList.Agents) == 0 {
+			logx.WithContext(l.ctx).Errorf("GetBotList get descendant agent list err: %+v", err)
+			return nil, err
+		}
+
+		ids := lo.Map(agentList.Agents, func(agent *users.Agent, _ int) int64 {
+			return agent.User.Id
+		})
+		agentIDs = append(agentIDs, lo.Uniq(ids)...)
+		if len(agentList.Agents) < int(pagination.PageSize) {
+			break
+		}
+		pagination.Page++
+	}
+	// 添加公司ID
+	agentIDs = append(agentIDs, agentId)
+	return agentIDs, nil
 }

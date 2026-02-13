@@ -13,6 +13,7 @@ import (
 	"git.168tzi.com/cash/tgbot/internal/base"
 	"git.168tzi.com/cash/tgbot/internal/dao/model"
 	"github.com/pkg/errors"
+	"github.com/samber/lo"
 	"gorm.io/gorm"
 
 	"git.168tzi.com/cash/tgbot/internal/svc"
@@ -60,7 +61,7 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 		return packageBaseResponse(svcErr.SvcErrorTgBotSameToken, svcErr.ErrorSvcErrorTgBotSameTokenTxt), nil
 	}
 
-	userInfo, err := users.NewUsersClient(l.svcCtx.RpcCli.UsersCli.Conn()).GetUserInfoByUserId(l.ctx, &users.GetUserInfoByUserIdRequest{UserId: in.UserId})
+	userInfo, err := l.svcCtx.RpcCli.GetUserRpcClient().GetUserInfoByUserId(l.ctx, &users.GetUserInfoByUserIdRequest{UserId: in.UserId})
 	if err != nil || userInfo == nil {
 		logx.WithContext(l.ctx).Errorf("AddBot userRegisterAndLogin get user info err: %+v", err)
 		return nil, err
@@ -75,8 +76,15 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 
 	if botInfo.ID > 0 && (in.IsAdd == 1) {
 		l.Logger.Errorf("AddBot bot exist in(%+v)", in)
-		//return packageBaseResponse(svcErr.SvcErrorTgBotAgentHaveBot, svcErr.ErrorSvcErrorTgBotAgentHaveBotTxt), nil
-		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
+		var (
+			errCode = svcErr.SvcErrorTgBotCompanyHaveBot
+			errMsg  = svcErr.ErrorSvcErrorTgBotCompanyHaveBotTxt
+		)
+		if in.AgentId > 0 {
+			errCode = svcErr.SvcErrorTgBotAgentHaveBot
+			errMsg = svcErr.ErrorSvcErrorTgBotAgentHaveBotTxt
+		}
+		return packageBaseResponse(int32(errCode), errMsg), nil
 	}
 
 	isCreate := false
@@ -112,8 +120,15 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 	}
 
 	if in.MenuLocations != nil && len(in.MenuLocations) > 0 {
+		responseMenus, err := l.svcCtx.DBOperator.TgBotMenusDao.FindByCompanyIDAndAgentID(l.ctx, in.CompanyId, in.AgentId)
+		if err != nil {
+			l.Logger.Errorf("AddBot FindByCompanyIDAndAgentID err in(%+v), err(%+v)", in, err)
+			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
+		}
+
 		// 传了菜单需要修改
-		menus := make([]model.TgBotMenu, len(in.MenuLocations))
+		updateMenusIds := make([]int64, 0, len(in.MenuLocations))
+		menus := make([]model.TgBotMenu, 0, len(in.MenuLocations))
 		for _, v := range in.MenuLocations {
 			menus = append(menus, model.TgBotMenu{
 				ID:        v.MenuId,
@@ -121,13 +136,29 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 				SortOrder: v.Sorting,
 				SortBy:    v.SortBy,
 			})
+
+			updateMenusIds = append(updateMenusIds, v.MenuId)
 		}
+
+		containMenus := lo.Filter(*responseMenus, func(item model.TgBotMenu, _ int) bool {
+			return lo.Contains(updateMenusIds, item.ID)
+		})
+		originMenus := lo.Map(containMenus, func(item model.TgBotMenu, _ int) model.TgBotMenu {
+			return model.TgBotMenu{
+				ID:        item.ID,
+				Enabled:   item.Enabled,
+				SortOrder: item.SortOrder,
+				SortBy:    item.SortBy,
+			}
+		})
 		// 更新排序、开关
 		err = l.svcCtx.DBOperator.TgBotMenusDao.UpdateSortOrderAndEnabledAndSortByByID(l.ctx, menus)
 		if err != nil {
 			l.Logger.Errorf("AddBot UpdateSortOrderAndEnabledAndSortByByID err in(%+v), err(%+v)", in, err)
 			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 		}
+
+		go l.recordOperationLogMenus(&originMenus, &menus, in.UserId, false)
 	}
 
 	return packageBaseResponse(svcErr.Success, svcErr.SuccessTxt), nil
@@ -216,7 +247,7 @@ func (l *AddBotLogic) updateBot(in *tgbot.AddBotRequest, botInfo *model.TgBotTok
 			return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
 		}
 	}
-	if err = l.svcCtx.BotManager.UpdateDes(l.ctx, botInfo.BotToken, in.Des); err != nil {
+	if err = l.svcCtx.BotManager.UpdateDes(l.ctx, in.BotToken, in.Des); err != nil {
 		l.Logger.Errorf("AddBot UpdateDes err in(%+v), err(%+v)", in, err)
 		return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
 	}
@@ -256,6 +287,39 @@ func (l *AddBotLogic) recordOperationLog(original, updated *model.TgBotToken, ta
 	}
 
 	// 记录操作日志
+	params := &mqLogic.LogInfoParams{
+		Ctx:               l.ctx,
+		Bk:                l.svcCtx.Kafka,
+		FirstModule:       int32(opsLog.FirstModule_OPERATION),
+		SecondModule:      "飞机营销设置",
+		ActionType:        actionType,
+		ActionContent:     actionContent,
+		OriginJson:        ori,
+		UpdatedJson:       udt,
+		CrrRpcApi:         "tgbot.AddBot",
+		DownStreamRpcApis: nil,
+		OpsLogInfoExtra:   mqMsg.OpsLogInfoExtra{CompleteOriginal: originalJson, CompleteUpdated: updatedJson},
+	}
+
+	err := mqLogic.NewLogInfo(params).RecordOperationLog(targetUserId)
+	if err != nil {
+		l.Logger.Errorf("AddBotLogic.AddBot.RecordOperationLog err(%+v)", err)
+	}
+}
+
+func (l *AddBotLogic) recordOperationLogMenus(original, updated *[]model.TgBotMenu, targetUserId int64, isCreate bool) {
+	originalJson, _ := json.Marshal(original)
+	updatedJson, _ := json.Marshal(updated)
+
+	ori, udt, _ := FetchModelDiff(original, updated)
+
+	actionType := int32(opsLog.ActionType_UPDATE)
+	actionContent := "更新菜单"
+	if isCreate {
+		actionContent = "创建菜单"
+		actionType = int32(opsLog.ActionType_ADD)
+	}
+	logx.WithContext(l.ctx).Errorf("AddBotLogic.AddBot.RecordOperationLogMenus ori(%+v), udt(%+v), originalJson(%+v), updatedJson(%+v)", string(ori), string(udt), string(originalJson), string(updatedJson))
 	params := &mqLogic.LogInfoParams{
 		Ctx:               l.ctx,
 		Bk:                l.svcCtx.Kafka,

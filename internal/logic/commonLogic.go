@@ -2,9 +2,12 @@ package logic
 
 import (
 	"fmt"
+	"sort"
+	"time"
+
 	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/tgbot/internal/base"
-	"sort"
+	"github.com/zeromicro/go-zero/core/logx"
 
 	"git.168tzi.com/cash/tgbot/types/tgbot"
 )
@@ -82,4 +85,48 @@ func FetchModelDiff(original, updated interface{}) ([]byte, []byte, error) {
 		return nil, nil, err
 	}
 	return o, u, nil
+}
+
+func timeParseByTimezone(startTimeStr, endTimeStr string, timezone string) (int64, int64, error) {
+	// 解析时间参数
+	var startTime, endTime int64
+	if startTimeStr != "" && endTimeStr != "" {
+		// 加载公司时区
+		loc, err := time.LoadLocation(timezone)
+		if err != nil {
+			logx.Errorf("timeParseByTimezone load timezone err, timezone(%s), err(%+v)", timezone, err)
+			// 时区加载失败时使用 UTC
+			loc = time.UTC
+		}
+
+		// 在公司时区下解析时间字符串
+		startTimeParsed, err := time.ParseInLocation("2006-01-02 15:04:05", startTimeStr, loc)
+		if err != nil {
+			return startTime, endTime, err
+		}
+		endTimeParsed, err := time.ParseInLocation("2006-01-02 15:04:05", endTimeStr, loc)
+		if err != nil {
+			return startTime, endTime, err
+		}
+
+		// 转换为 UTC+0 时区的时间戳（毫秒）
+		startTime = startTimeParsed.UTC().UnixMilli()
+		endTime = endTimeParsed.UTC().UnixMilli()
+	}
+
+	return startTime, endTime, nil
+}
+
+func defaultPagination(page, pageSize int32) (int32, int32) {
+	if page < 1 {
+		page = 1
+	}
+
+	if pageSize < 1 {
+		pageSize = 10
+	}
+	if pageSize > 100 {
+		pageSize = 100
+	}
+	return page, pageSize
 }

@@ -4,10 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"sort"
+	"time"
 
 	"git.168tzi.com/cash/common/mq/mqLogic"
 	"git.168tzi.com/cash/common/mq/mqMsg"
 	"git.168tzi.com/cash/common/protocol/opsLog"
+	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/tgbot/internal/dao/model"
 
 	"git.168tzi.com/cash/common/svcErr"
@@ -43,8 +45,14 @@ func (l *DeleteMenuLogic) DeleteMenu(in *tgbot.DeleteMenuRequest) (*tgbot.BaseRe
 		in.AgentId = 0
 	}
 
+	operatorInfo, err := l.svcCtx.RpcCli.GetUserRpcClient().GetUserInfoByUserId(l.ctx, &users.GetUserInfoByUserIdRequest{UserId: in.UserId})
+	if err != nil || operatorInfo == nil {
+		logx.WithContext(l.ctx).Errorf("DeleteMenuLogic.DeleteMenu get operator info err: %+v", err)
+		return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
+	}
+
 	// 判断tgbot是否存在
-	_, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyIDAndAgentID(l.ctx, in.CompanyId, in.AgentId)
+	tgbotInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyIDAndAgentID(l.ctx, in.CompanyId, in.AgentId)
 	if err != nil {
 		l.Logger.Errorf("DeleteMenuLogic.DeleteMenu failed to find xbot companyId(%d) agentId(%d) err(%+v)", in.CompanyId, in.AgentId, err)
 		return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
@@ -118,6 +126,16 @@ func (l *DeleteMenuLogic) DeleteMenu(in *tgbot.DeleteMenuRequest) (*tgbot.BaseRe
 	err = l.svcCtx.DBOperator.TgBotMenusDao.Delete(l.ctx, in.MenuId)
 	if err != nil {
 		l.Logger.Errorf("DeleteMenuLogic.DeleteMenu Delete failed to delete menu err(%+v) menuId(%d)", err, in.MenuId)
+		return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
+	}
+
+	// 更新tgbot信息
+	tgbotInfo.UpdateBy = in.UserId
+	tgbotInfo.UpdateByAccount = operatorInfo.User.Account
+	tgbotInfo.UpdatedAt = time.Now().UnixMilli()
+	err = l.svcCtx.DBOperator.TgBotTokensDao.UpdateToken(l.ctx, *tgbotInfo)
+	if err != nil {
+		l.Logger.Errorf("DeleteMenuLogic.DeleteMenu UpdateToken failed to update tgbot info err(%+v) tgbotInfo(%+v)", err, tgbotInfo)
 		return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
 	}
 
