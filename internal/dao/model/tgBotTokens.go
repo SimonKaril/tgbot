@@ -22,6 +22,7 @@ type BotType int32
 const (
 	BotTypeAnnouncement    BotType = 1  // 公告
 	BotTypeCustomerService BotType = 2  // 推广
+	BotTypePush            BotType = 3  // 推送
 	BotTypeOther           BotType = 99 // 其他
 )
 
@@ -31,7 +32,7 @@ type TgBotToken struct {
 	CompanyID       int64                              `gorm:"column:company_id;not null;comment:公司 id" json:"company_id"`                                  // 公司 id
 	AgentID         int64                              `gorm:"column:agent_id;not null;default:0;comment:代理 id" json:"agent_id"`                            // 代理 id
 	OwnerType       OwnerType                          `gorm:"column:owner_type;not null;default:1;comment:所有者类型: 1=公司 2=代理" json:"owner_type"`             // 所有者类型: 1=公司 2=代理
-	BotType         BotType                            `gorm:"column:bot_type;not null;default:1;comment:Bot类型: 1=公告 2=客服 99=其他" json:"bot_type"`           // Bot类型: 1=公告 2=客服 99=其他
+	BotType         BotType                            `gorm:"column:bot_type;not null;default:1;comment:Bot类型: 1=公告 2=客服 3=推送 99=其他" json:"bot_type"`      // Bot类型: 1=公告 2=客服 3=推送 99=其他
 	BotName         string                             `gorm:"column:bot_name;not null;comment:bot 名称" json:"bot_name"`                                     // bot 名称
 	BotToken        string                             `gorm:"column:bot_token;not null;comment:bot token" json:"bot_token"`                                // bot token
 	Description     string                             `gorm:"column:description;not null;comment:tgBot描述" json:"description"`                              // tgBot描述

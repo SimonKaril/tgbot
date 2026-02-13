@@ -14,6 +14,7 @@ import (
 	"git.168tzi.com/cash/tgbot/internal/dao/model"
 	"github.com/pkg/errors"
 	"github.com/samber/lo"
+	"gorm.io/datatypes"
 	"gorm.io/gorm"
 
 	"git.168tzi.com/cash/tgbot/internal/svc"
@@ -64,13 +65,13 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 	userInfo, err := l.svcCtx.RpcCli.GetUserRpcClient().GetUserInfoByUserId(l.ctx, &users.GetUserInfoByUserIdRequest{UserId: in.UserId})
 	if err != nil || userInfo == nil {
 		logx.WithContext(l.ctx).Errorf("AddBot userRegisterAndLogin get user info err: %+v", err)
-		return nil, err
+		return packageBaseResponse(svcErr.SvcErrorRpcService, svcErr.ErrorRpcServiceTxt), nil
 	}
 
 	// 先判断是否存在（根据 agentID 判断查询公司还是代理）
-	botInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyIDAndAgentID(l.ctx, in.CompanyId, in.AgentId)
+	botInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyIDAndAgentIDAndToken(l.ctx, in.CompanyId, in.AgentId, in.BotToken)
 	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
-		l.Logger.Errorf("AddBot FindByCompanyIDAndAgentID err in(%+v), err(%+v)", in, err)
+		l.Logger.Errorf("AddBot FindByCompanyIDAndAgentIDAndBotType err in(%+v), err(%+v)", in, err)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
 
@@ -90,7 +91,7 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 	isCreate := false
 	// 已存在则修改
 	if botInfo.BotToken == "" && botInfo.CompanyID == 0 {
-		l.Logger.Errorf("AddBot FindByCompanyID bot exited in(%+v)", in)
+		l.Logger.Errorf("AddBot FindByCompanyIDAndAgentIDAndBotType bot exited in(%+v)", in)
 		isCreate = true
 	}
 	botName := ""
@@ -120,7 +121,13 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 	}
 
 	if in.MenuLocations != nil && len(in.MenuLocations) > 0 {
-		responseMenus, err := l.svcCtx.DBOperator.TgBotMenusDao.FindByCompanyIDAndAgentID(l.ctx, in.CompanyId, in.AgentId)
+		botInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyIDAndAgentIDAndBotType(l.ctx, in.CompanyId, in.AgentId, int32(in.BotTag))
+		if err != nil {
+			l.Logger.Errorf("AddBot FindByCompanyIDAndAgentIDAndBotType err in(%+v), err(%+v)", in, err)
+			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
+		}
+
+		responseMenus, err := l.svcCtx.DBOperator.TgBotMenusDao.FindByCompanyIDAndAgentIDAndBotId(l.ctx, in.CompanyId, in.AgentId, botInfo.ID)
 		if err != nil {
 			l.Logger.Errorf("AddBot FindByCompanyIDAndAgentID err in(%+v), err(%+v)", in, err)
 			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
@@ -159,6 +166,11 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 		}
 
 		go l.recordOperationLogMenus(&originMenus, &menus, in.UserId, false)
+	}
+
+	if in.PushConfig != nil {
+		resp, _ := l.createPushbotInfo(in, isCreate)
+		return resp, nil
 	}
 
 	return packageBaseResponse(svcErr.Success, svcErr.SuccessTxt), nil
@@ -259,6 +271,60 @@ func (l *AddBotLogic) updateBot(in *tgbot.AddBotRequest, botInfo *model.TgBotTok
 	return nil, nil
 }
 
+func (l *AddBotLogic) createPushbotInfo(in *tgbot.AddBotRequest, isCreate bool) (*tgbot.BaseResponse, error) {
+	if in.PushConfig == nil {
+		return nil, nil
+	}
+
+	botInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByToken(l.ctx, in.BotToken)
+	if err != nil {
+		l.Logger.Errorf("AddBot createPushbotInfo FindByBotToken err in(%+v), err(%+v)", in, err)
+		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
+	}
+	if botInfo == nil {
+		l.Logger.Errorf("AddBot createPushbotInfo botInfo not found in(%+v)", in)
+		return packageBaseResponse(svcErr.SvcErrorNoRecord, svcErr.ErrorNoRecordTxt), nil
+	}
+
+	pushExtraOld, err := l.svcCtx.DBOperator.TgBotPushExtraDao.FindByBotID(l.ctx, botInfo.ID)
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		l.Logger.Errorf("AddBot createPushbotInfo FindByBotID err in(%+v), err(%+v)", in, err)
+		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
+	}
+
+	pushContentData := make([]*model.TgBotPushContent, 0)
+	for _, item := range in.PushConfig.Categories {
+		for _, content := range item.Contents {
+			pushContentData = append(pushContentData, &model.TgBotPushContent{
+				Category:          item.CategoryType,
+				CategoryName:      item.Title,
+				CategorySortOrder: item.Sort,
+				Title:             content.Title,
+				TitleSortOrder:    content.Sort,
+				Status:            content.Status,
+			})
+		}
+	}
+	pushExtra := model.TgBotPushExtra{
+		BotID:           botInfo.ID,
+		ReceiverType:    base.ReceiverTypeTgAccount,
+		ReceiverIDs:     datatypes.JSONSlice[string](in.PushConfig.Receivers),
+		ContentType:     base.ContentTypeText,
+		PushContent:     datatypes.NewJSONType(pushContentData),
+		PushCycle:       in.PushConfig.PushCycle,
+		PublishTimeZone: in.PushConfig.PushTimezone,
+		PublishTime:     in.PushConfig.PushTime,
+	}
+	err = l.svcCtx.DBOperator.TgBotPushExtraDao.Create(l.ctx, pushExtra)
+	if err != nil {
+		l.Logger.Errorf("AddBot CreatePushbotInfo err in(%+v), err(%+v)", in, err)
+		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
+	}
+
+	go l.recordOperationLogPushExtra(pushExtraOld, &pushExtra, in.UserId, isCreate)
+	return packageBaseResponse(svcErr.Success, svcErr.SuccessTxt), nil
+}
+
 func (l *AddBotLogic) toSlice(ptrSlice []*tgbot.ContentDetail) []model.ContentDetail {
 	res := make([]model.ContentDetail, len(ptrSlice))
 	for i, v := range ptrSlice {
@@ -337,5 +403,36 @@ func (l *AddBotLogic) recordOperationLogMenus(original, updated *[]model.TgBotMe
 	err := mqLogic.NewLogInfo(params).RecordOperationLog(targetUserId)
 	if err != nil {
 		l.Logger.Errorf("AddBotLogic.AddBot.RecordOperationLog err(%+v)", err)
+	}
+}
+
+func (l *AddBotLogic) recordOperationLogPushExtra(original, updated *model.TgBotPushExtra, targetUserId int64, isCreate bool) {
+	originalJson, _ := json.Marshal(original)
+	updatedJson, _ := json.Marshal(updated)
+	ori, udt, _ := FetchModelDiff(original, updated)
+	actionType := int32(opsLog.ActionType_UPDATE)
+	actionContent := "更新推送配置"
+	if isCreate {
+		actionContent = "创建推送配置"
+		actionType = int32(opsLog.ActionType_ADD)
+	}
+
+	params := &mqLogic.LogInfoParams{
+		Ctx:               l.ctx,
+		Bk:                l.svcCtx.Kafka,
+		FirstModule:       int32(opsLog.FirstModule_OPERATION),
+		SecondModule:      "飞机营销设置",
+		ActionType:        actionType,
+		ActionContent:     actionContent,
+		OriginJson:        ori,
+		UpdatedJson:       udt,
+		CrrRpcApi:         "tgbot.AddBot",
+		DownStreamRpcApis: nil,
+		OpsLogInfoExtra:   mqMsg.OpsLogInfoExtra{CompleteOriginal: originalJson, CompleteUpdated: updatedJson},
+	}
+
+	err := mqLogic.NewLogInfo(params).RecordOperationLog(targetUserId)
+	if err != nil {
+		l.Logger.Errorf("AddBotLogic.AddBot.RecordOperationLogPushExtra err(%+v)", err)
 	}
 }

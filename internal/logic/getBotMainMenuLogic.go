@@ -2,6 +2,7 @@ package logic
 
 import (
 	"context"
+
 	"git.168tzi.com/cash/common/svcErr"
 
 	"git.168tzi.com/cash/tgbot/internal/svc"
@@ -37,9 +38,9 @@ func (l *GetBotMainMenuLogic) GetBotMainMenu(in *tgbot.GetMainMenuRequest) (*tgb
 	}
 	if in.CompanyId > 0 {
 		// 获取所有菜单
-		menus, err := l.svcCtx.DBOperator.TgBotMenusDao.FindByCompanyIDAndAgentIDAndParentId(l.ctx, in.CompanyId, in.AgentId, 0)
+		menus, err := l.svcCtx.DBOperator.TgBotMenusDao.FindByCompanyIDAndAgentIDAndBotId(l.ctx, in.CompanyId, in.AgentId, in.BotId)
 		if err != nil || menus == nil {
-			l.Logger.Errorf("GetBotMainMenu failed to find menus companyId(%d) agentId(%d) err(%+v)", in.CompanyId, in.AgentId, err)
+			l.Logger.Errorf("GetBotMainMenu failed to find menus companyId(%d) agentId(%d) botId(%d) err(%+v)", in.CompanyId, in.AgentId, in.BotId, err)
 			return &tgbot.GetMainMenuResponse{
 				BaseResponse: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt),
 			}, nil

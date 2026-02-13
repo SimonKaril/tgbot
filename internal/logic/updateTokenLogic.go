@@ -35,9 +35,9 @@ func (l *UpdateTokenLogic) UpdateToken(in *tgbot.UpdateTokenRequest) (*tgbot.Bas
 		in.AgentId = 0
 	}
 	// 先判断是否存在（根据 agentID 判断查询公司还是代理）
-	botInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyIDAndAgentID(l.ctx, in.CompanyId, in.AgentId)
+	botInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyIDAndAgentIDAndBotId(l.ctx, in.CompanyId, in.AgentId, in.BotId)
 	if err != nil {
-		l.Logger.Errorf("UpdateToken FindByCompanyIDAndAgentID err in(%+v), err(%+v)", in, err)
+		l.Logger.Errorf("UpdateToken FindByCompanyIDAndAgentIDAndBotId err in(%+v), err(%+v)", in, err)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
 

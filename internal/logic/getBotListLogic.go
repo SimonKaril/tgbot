@@ -192,6 +192,7 @@ func (l *GetBotListLogic) GetBotList(in *tgbot.GetBotListRequest) (*tgbot.GetBot
 			Des:          bot.Description,
 			CompanyId:    bot.CompanyID,
 			AgentId:      bot.AgentID,
+			BotId:        bot.ID,
 		}
 		list = append(list, item)
 	}
