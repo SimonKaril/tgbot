@@ -75,6 +75,8 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		TgBotTokensDao:       db.NewTgBotTokensOpr(conn),
 		TgBotMenuContentsDao: db.NewTgBotMenuContentsOpr(conn),
 		TgBotFunctionTypeDao: db.NewTgBotFunctionTypeOpr(conn),
+		TgBotPushContentsDao: db.NewTgBotPushContentsOpr(conn),
+		TgBotPushExtraDao:    db.NewTgBotPushExtraOpr(conn),
 	}
 
 	// 初始化Bot管理器

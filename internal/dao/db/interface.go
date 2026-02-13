@@ -12,6 +12,8 @@ type DBOperator struct {
 	TgBotMenusDao        TgBotMenusDao
 	TgBotMenuContentsDao TgBotMenuContentsDao
 	TgBotFunctionTypeDao TgBotFunctionTypeDao
+	TgBotPushContentsDao TgBotPushContentsDao
+	TgBotPushExtraDao    TgBotPushExtraDao
 }
 
 // 事务操作
@@ -26,7 +28,9 @@ type JoinQueryDao interface {
 type TgBotTokensDao interface {
 	Create(ctx context.Context, tgBotToken ...model.TgBotToken) error
 	FindOne(ctx context.Context, id int64) (*model.TgBotToken, error)
-	FindByCompanyIDAndAgentID(ctx context.Context, companyID int64, agentID int64) (*model.TgBotToken, error)
+	FindByCompanyIDAndAgentIDAndBotId(ctx context.Context, companyID int64, agentID int64, botId int64) (*model.TgBotToken, error)
+	FindByCompanyIDAndAgentIDAndBotType(ctx context.Context, companyID int64, agentID int64, botType int32) (*model.TgBotToken, error)
+	FindByCompanyIDAndAgentIDAndToken(ctx context.Context, companyID int64, agentID int64, token string) (*model.TgBotToken, error)
 	FindByToken(ctx context.Context, token string) (*model.TgBotToken, error)
 	Update(ctx context.Context, data model.TgBotToken) error
 	UpdateStatus(ctx context.Context, id int64, status int, updateBy int64, updateByAccount string) error
@@ -44,11 +48,13 @@ type TgBotMenusDao interface {
 	Delete(ctx context.Context, id int64) error
 	FindByCompanyIdAndAgentId(ctx context.Context, companyId, agentId int64) (*[]model.TgBotMenu, error)
 	FindByCompanyIDAndAgentID(ctx context.Context, companyId int64, agentId int64) (*[]model.TgBotMenu, error)
+	FindByCompanyIDAndAgentIDAndBotId(ctx context.Context, companyId int64, agentId int64, botId int64) (*[]model.TgBotMenu, error)
 	FindByIDAndParentId(ctx context.Context, id int64) (*[]model.TgBotMenu, error)
 	FindByParentId(ctx context.Context, id int64) (*[]model.TgBotMenu, error)
 	UpdateSortOrderAndEnabledAndSortByByID(ctx context.Context, menus []model.TgBotMenu) error
 	FindByCompanyIDAndParentIdAndAgentId(ctx context.Context, companyId, parentId, agentId int64) (*[]model.TgBotMenu, error)
 	FindByCompanyIDAndAgentIDAndParentId(ctx context.Context, companyId int64, agentId int64, parentId int64) (*[]model.TgBotMenu, error)
+	FindByCompanyIDAndParentIdAndAgentIdAndBotId(ctx context.Context, companyId int64, parentId int64, agentId int64, botId int64) (*[]model.TgBotMenu, error)
 	// 开事务删除所有子订单
 	DeleteSubMenusRecursively(ctx context.Context, menuId int64) error
 
@@ -59,7 +65,7 @@ type TgBotMenusDao interface {
 // tgBot菜单内容
 type TgBotMenuContentsDao interface {
 	Create(ctx context.Context, menu model.TgBotMenuContent) error
-	Update(ctx context.Context, menu model.TgBotMenuContent) error
+	Update(ctx context.Context, menus []*model.TgBotMenuContent) error
 	FindByMenuIDs(ctx context.Context, menuIds []int64) (*[]model.TgBotMenuContent, error)
 	FindOne(ctx context.Context, id int64) (*model.TgBotMenuContent, error)
 	FindByMenuID(ctx context.Context, menuId int64) (*model.TgBotMenuContent, error)
@@ -74,4 +80,18 @@ type TgBotFunctionTypeDao interface {
 	FindAll(ctx context.Context) ([]*model.TgBotFunctionType, error)
 	// 根据功能键查找功能类型
 	FindByKey(ctx context.Context, functionKey string) (*model.TgBotFunctionType, error)
+}
+
+// 推送额外信息表
+type TgBotPushExtraDao interface {
+	Create(ctx context.Context, pushExtra model.TgBotPushExtra) error
+	Update(ctx context.Context, pushExtra *model.TgBotPushExtra) error
+	FindByBotID(ctx context.Context, botID int64) (*model.TgBotPushExtra, error)
+	FindAll(ctx context.Context) ([]*model.TgBotPushExtra, error)
+}
+
+// 推送内容表
+type TgBotPushContentsDao interface {
+	FindByCategory(ctx context.Context, category int32) ([]*model.TgBotPushContent, error)
+	FindAll(ctx context.Context) ([]*model.TgBotPushContent, error)
 }

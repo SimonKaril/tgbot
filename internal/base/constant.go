@@ -60,3 +60,16 @@ const (
 	ChatCallBackTypeChatText     = 1
 	ChatCallBackTypeInlineButton = 2
 )
+
+const (
+	ReceiverTypeTgAccount = 1
+	ReceiverTypeTgGroup   = 2
+)
+
+const (
+	ContentTypeText  = 1
+	ContentTypeImage = 2
+	ContentTypeVideo = 3
+	ContentTypeAudio = 4
+	ContentTypeFile  = 5
+)

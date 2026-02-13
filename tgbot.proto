@@ -32,6 +32,10 @@ service TgBot {
   rpc GetBotList(GetBotListRequest) returns (GetBotListResponse);
   // 获取bot list
   rpc CheckAddBot(CheckAddBotRequest) returns (CheckAddBotResponse);
+  // 更新推送机器人
+  rpc UpdatePushbotInfo(UpdatePushConfigRequest) returns (UpdatePushConfigResponse);
+  // 获取推送配置列表
+  rpc ListPushContents(ListPushBotContentsRequest) returns (ListPushBotContentsResponse);
 }
 
 message BaseResponse {
@@ -50,6 +54,7 @@ message UpdateTokenRequest {
   int64 companyId = 1;
   string botToken = 2;
   int64 agentId = 3;
+  int64 botId = 4;
 }
 
 message GetBotTokensRequest {
@@ -70,6 +75,7 @@ message UpdateBotStatusRequest {
   int32 status = 2;
   int64 userId = 3; // 操作者ID
   int64 agentId = 4;
+  int64 botId = 5;
 }
 
 message AddBotRequest {
@@ -85,6 +91,7 @@ message AddBotRequest {
   int64 agentId = 10;
   int64 botTag = 11;
   int32 isAdd = 12; // 1=添加 2=修改
+  PushbotInfo pushConfig = 13;
 }
 
 message BotCallbackRequest {
@@ -102,6 +109,7 @@ message AddOrUpdateMenuRequest {
   repeated MenuLocation menuLocations = 7;  // 菜单位置、开关
   int64 userId = 8;                        // 操作者ID
   int64 agentId = 9;
+  int64 botId = 10; 
 }
 
 message DeleteMenuRequest {
@@ -109,6 +117,7 @@ message DeleteMenuRequest {
   int64 companyId = 2;   // 公司id
   int64 userId = 3;     // 操作者ID
   int64 agentId = 4;
+  int64 botId = 5;
 }
 
 message GetBotNameRequest {
@@ -116,6 +125,7 @@ message GetBotNameRequest {
   int64 companyId = 2;
   int64 userId = 3;
   int64 agentId = 4;
+  int64 botId = 5;
 }
 
 message GetBotNameResponse {
@@ -146,6 +156,7 @@ message GetSonMenuResponse {
 message GetBotDetailRequest {
   int64 companyId = 1;
   int64 agentId = 2;
+  int64 botId = 3;
 }
 
 message GetBotDetailResponse {
@@ -158,7 +169,8 @@ message GetBotDetailResponse {
   int32 menuSwitch = 7;
   repeated ContentDetail welcConts = 8;
   repeated SonMenuData Menus = 9;
-  int32 botTag = 10;      // bot标签 1=公告 2=推广
+  int32 botTag = 10;      // bot标签 1=公告 2=推广 3=推送
+  PushbotInfo pushConfig = 11;
 }
 
 message SonMenuData{
@@ -176,6 +188,7 @@ message GetMainMenuRequest {
   string token = 1;      // bot token
   int64 companyId = 2;   // 公司id
   int64 agentId = 3;
+  int64 botId = 4;
 }
 
 message GetMainMenuResponse {
@@ -187,6 +200,7 @@ message DeleteBotRequest {
   int64 companyId = 1;   // 公司id
   int64 userId = 2;     // 操作者ID
   int64 agentId = 3;
+  int64 botId = 4;
 }
 
 message GetBotListRequest {
@@ -216,6 +230,7 @@ message GetBotListInfo {
   string des = 9;          // 描述
   int64 companyId = 10;   // 公司id
   int64 agentId = 11;    // 代理id
+  int64 botId = 12;
 }
 
 message GetBotListResponse {
@@ -232,4 +247,46 @@ message CheckAddBotRequest {
 message CheckAddBotResponse {
   BaseResponse baseResponse = 1;
   bool hasPermission = 2;
+}
+
+message PushContent {
+  string title = 1;
+  int32 status = 2;
+  int32 sort = 3;
+}
+
+message PushCategory {
+  int32 categoryType = 1;
+  string title = 2;
+  int32 status = 3;
+  int32 sort = 4;
+  repeated PushContent contents = 5;
+}
+
+message PushbotInfo {
+  int32 pushCycle = 2;
+  string pushTimezone = 3;
+  int32 pushTime = 4;
+  repeated string receivers = 5;
+  repeated PushCategory categories = 6;
+}
+
+message UpdatePushConfigRequest {
+  int64 companyId = 1;   // 公司id
+  int64 agentId = 2;
+  int64 userId = 3;
+  int64 botId = 4;
+  PushbotInfo config = 5;
+}
+
+message UpdatePushConfigResponse {
+  BaseResponse baseResp = 1;
+}
+
+message ListPushBotContentsRequest {
+}
+
+message ListPushBotContentsResponse {
+  BaseResponse baseResp = 1;
+  repeated PushCategory categories = 2;
 }

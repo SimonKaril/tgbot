@@ -54,7 +54,7 @@ func (l *AddOrUpdateMenuLogic) AddOrUpdateMenu(in *tgbot.AddOrUpdateMenuRequest)
 		}
 	}
 
-	botInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyIDAndAgentID(l.ctx, in.CompanyId, in.AgentId)
+	botInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyIDAndAgentIDAndBotId(l.ctx, in.CompanyId, in.AgentId, in.BotId)
 	// 判断是否不存在该bot
 	if err != nil || botInfo == nil {
 		l.Logger.Errorf("AddOrUpdateMenu failed to find xbot companyId(%d) agentId(%d) err(%+v)", in.CompanyId, in.AgentId, err)
@@ -68,9 +68,9 @@ func (l *AddOrUpdateMenuLogic) AddOrUpdateMenu(in *tgbot.AddOrUpdateMenuRequest)
 	}
 
 	// 获取所有菜单
-	menus, err := l.svcCtx.DBOperator.TgBotMenusDao.FindByCompanyIDAndAgentID(l.ctx, in.CompanyId, in.AgentId)
+	menus, err := l.svcCtx.DBOperator.TgBotMenusDao.FindByCompanyIDAndAgentIDAndBotId(l.ctx, in.CompanyId, in.AgentId, in.BotId)
 	if err != nil {
-		l.Logger.Errorf("AddOrUpdateMenu TgBotMenusDao.FindByCompanyIDAndAgentID err companyId(%d) agentId(%d) err(%+v)", in.CompanyId, in.AgentId, err)
+		l.Logger.Errorf("AddOrUpdateMenu TgBotMenusDao.FindByCompanyIDAndAgentIDAndBotId err companyId(%d) agentId(%d) botId(%d) err(%+v)", in.CompanyId, in.AgentId, in.BotId, err)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
 	resp := new(tgbot.BaseResponse)

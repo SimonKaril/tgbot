@@ -38,7 +38,24 @@ func (p *tgBotTokensDaoOpr) FindOne(ctx context.Context, id int64) (*model.TgBot
 }
 
 // FindByCompanyIDAndAgentID 根据公司ID和代理ID查找记录（如果agentID为0则只按公司ID查）
-func (p *tgBotTokensDaoOpr) FindByCompanyIDAndAgentID(ctx context.Context, companyID int64, agentID int64) (*model.TgBotToken, error) {
+func (p *tgBotTokensDaoOpr) FindByCompanyIDAndAgentIDAndBotId(ctx context.Context, companyID int64, agentID int64, botId int64) (*model.TgBotToken, error) {
+	var result model.TgBotToken
+	query := p.GetSessionContext(ctx).Where("company_id = ?", companyID).Where("id = ?", botId)
+
+	if agentID > 0 {
+		// 有代理ID，查询代理数据
+		query = query.Where("agent_id = ? AND owner_type = ?", agentID, model.OwnerTypeAgent)
+	} else {
+		// 没有代理ID，查询公司数据
+		query = query.Where("agent_id = 0 AND owner_type = ?", model.OwnerTypeCompany)
+	}
+
+	err := query.Find(&result).Error
+	return &result, err
+}
+
+// FindByCompanyIDAndAgentIDAndBotType 根据公司ID和代理ID和BotType查找记录
+func (p *tgBotTokensDaoOpr) FindByCompanyIDAndAgentIDAndBotType(ctx context.Context, companyID int64, agentID int64, botType int32) (*model.TgBotToken, error) {
 	var result model.TgBotToken
 	query := p.GetSessionContext(ctx).Where("company_id = ?", companyID)
 
@@ -50,7 +67,15 @@ func (p *tgBotTokensDaoOpr) FindByCompanyIDAndAgentID(ctx context.Context, compa
 		query = query.Where("agent_id = 0 AND owner_type = ?", model.OwnerTypeCompany)
 	}
 
-	err := query.Find(&result).Error
+	err := query.Where("bot_type = ?", botType).Find(&result).Error
+	return &result, err
+}
+
+// FindByCompanyIDAndAgentIDAndToken 根据公司ID和代理ID和Token查找记录
+func (p *tgBotTokensDaoOpr) FindByCompanyIDAndAgentIDAndToken(ctx context.Context, companyID int64, agentID int64, token string) (*model.TgBotToken, error) {
+	var result model.TgBotToken
+	query := p.GetSessionContext(ctx).Where("company_id = ?", companyID).Where("agent_id = ?", agentID)
+	err := query.Where("bot_token = ?", token).Find(&result).Error
 	return &result, err
 }
 
@@ -80,7 +105,7 @@ func (p *tgBotTokensDaoOpr) UpdateStatus(ctx context.Context, id int64, status i
 
 // UpdateToken 更新BotToken
 func (p *tgBotTokensDaoOpr) UpdateToken(ctx context.Context, data model.TgBotToken) error {
-	return p.GetSessionContext(ctx).Model(&model.TgBotToken{}).Where("company_id = ?", data.CompanyID).Where("agent_id = ?", data.AgentID).Updates(map[string]interface{}{
+	return p.GetSessionContext(ctx).Model(&model.TgBotToken{}).Where("company_id = ?", data.CompanyID).Where("agent_id = ?", data.AgentID).Where("id = ?", data.ID).Updates(map[string]interface{}{
 		"bot_token":         data.BotToken,
 		"update_by":         data.UpdateBy,
 		"bot_name":          data.BotName,

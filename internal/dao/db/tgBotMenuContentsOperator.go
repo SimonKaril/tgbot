@@ -43,8 +43,8 @@ func (p *tgBotMenuContentsDaoOpr) Create(ctx context.Context, menu model.TgBotMe
 	return p.GetSessionContext(ctx).Create(&menu).Error
 }
 
-func (p *tgBotMenuContentsDaoOpr) Update(ctx context.Context, menu model.TgBotMenuContent) error {
-	return p.GetSessionContext(ctx).Where("id = ?", menu.ID).Updates(&menu).Error
+func (p *tgBotMenuContentsDaoOpr) Update(ctx context.Context, menus []*model.TgBotMenuContent) error {
+	return p.GetSessionContext(ctx).Where("id = ?", menus[0].ID).Updates(&menus).Error
 }
 
 func (p *tgBotMenuContentsDaoOpr) UpdateByMenuID(ctx context.Context, menu model.TgBotMenuContent) error {

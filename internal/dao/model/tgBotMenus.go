@@ -18,6 +18,7 @@ type TgBotMenu struct {
 	SortBy    int32                      `gorm:"column:sort_by;not null;default:0;comment:排序" json:"sort_by"`                     // 排序
 	Enabled   int32                      `gorm:"column:enabled;not null;default:1;comment:是否启用：1=启用，2=禁用" json:"enabled"`         // 是否启用：1=启用，2=禁用
 	BotToken  string                     `gorm:"column:bot_token;not null;comment:关联的机器人token ID" json:"bot_token"`               // 关联的机器人token
+	BotID     int64                      `gorm:"column:bot_id;not null;comment:机器人ID" json:"bot_id"`                              // 机器人ID
 	CompanyID int64                      `gorm:"column:company_id;not null;comment:公司 id" json:"company_id"`                      // 公司 id
 	AgentID   int64                      `gorm:"column:agent_id;not null;default:0;comment:代理 id" json:"agent_id"`                // 代理 id
 	OwnerType OwnerType                  `gorm:"column:owner_type;not null;default:1;comment:所有者类型: 1=公司 2=代理" json:"owner_type"` // 所有者类型: 1=公司 2=代理

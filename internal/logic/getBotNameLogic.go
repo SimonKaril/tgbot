@@ -3,11 +3,12 @@ package logic
 import (
 	"context"
 	"fmt"
+	"time"
+
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/tgbot/internal/base"
 	"github.com/pkg/errors"
 	"github.com/zeromicro/go-zero/core/stores/redis"
-	"time"
 
 	"git.168tzi.com/cash/tgbot/internal/svc"
 	"git.168tzi.com/cash/tgbot/types/tgbot"
@@ -30,11 +31,11 @@ func NewGetBotNameLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetBot
 }
 
 const (
-	RedisBotNameKey = "user_id:%d&company_id:%d&agent_id:%d"
+	RedisBotNameKey = "user_id:%d&company_id:%d&agent_id:%d&bot_id:%d"
 )
 
-func (l *GetBotNameLogic) getKey(userId, companyID, agentID int64) string {
-	return fmt.Sprintf(RedisBotNameKey, userId, companyID, agentID)
+func (l *GetBotNameLogic) getKey(userId, companyID, agentID int64, botId int64) string {
+	return fmt.Sprintf(RedisBotNameKey, userId, companyID, agentID, botId)
 }
 
 // 获取bot name
@@ -50,7 +51,7 @@ func (l *GetBotNameLogic) GetBotName(in *tgbot.GetBotNameRequest) (*tgbot.GetBot
 	}
 
 	// 从redis获取上次获取时间
-	lastGetTimeStr, err := l.svcCtx.CacheOperator.TgBotCache.GetNameTime(l.ctx, l.getKey(in.UserId, in.CompanyId, in.AgentId))
+	lastGetTimeStr, err := l.svcCtx.CacheOperator.TgBotCache.GetNameTime(l.ctx, l.getKey(in.UserId, in.CompanyId, in.AgentId, in.BotId))
 	if err != nil && !errors.Is(err, redis.Nil) {
 		l.Logger.Errorf("GetBotName GetNameTime fail to get name time in cache, in(%+v) err(%+v)", in, err)
 		return &tgbot.GetBotNameResponse{
@@ -89,7 +90,7 @@ func (l *GetBotNameLogic) GetBotName(in *tgbot.GetBotNameRequest) (*tgbot.GetBot
 		}, nil
 	}
 
-	if err = l.svcCtx.CacheOperator.TgBotCache.SetNameTime(l.ctx, l.getKey(in.UserId, in.CompanyId, in.AgentId)); err != nil {
+	if err = l.svcCtx.CacheOperator.TgBotCache.SetNameTime(l.ctx, l.getKey(in.UserId, in.CompanyId, in.AgentId, in.BotId)); err != nil {
 		l.Logger.Errorf("GetBotName SetNameTime fail to set name time in cache, in(%+v) err(%+v)", in, err)
 		return &tgbot.GetBotNameResponse{
 			BaseResponse: packageBaseResponse(svcErr.SvcErrorRedis, svcErr.ErrorRedisTxt),

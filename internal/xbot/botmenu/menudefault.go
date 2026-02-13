@@ -38,9 +38,15 @@ func DefaultMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct,
 
 	// 获取用户输入的文本
 	userText := tgUpdate.Text
+	botToken := b.Token()
+	botInfo, err := dBOperator.TgBotTokensDao.FindByToken(ctx, botToken)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("DefaultMenu failed to find bot token: %v", err)
+		return err
+	}
 
 	// 根据公司ID获取该公司配置的所有菜单
-	menus, err := dBOperator.TgBotMenusDao.FindByCompanyIdAndAgentId(ctx, companyId, agentId)
+	menus, err := dBOperator.TgBotMenusDao.FindByCompanyIDAndAgentIDAndBotId(ctx, companyId, agentId, botInfo.ID)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("DefaultMenu failed to get menus: %v", err)
 		return err
