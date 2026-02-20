@@ -2,10 +2,8 @@ module git.168tzi.com/cash/tgbot
 
 go 1.23.4
 
-replace git.168tzi.com/cash/common => ../common
-
 require (
-	git.168tzi.com/cash/common v1.1.255-0.20260212070352-2eee4124ad45
+	git.168tzi.com/cash/common v1.1.255-0.20260220015507-b7e1f1adbf0e
 	github.com/go-telegram/bot v1.15.0
 	github.com/nicksnyder/go-i18n/v2 v2.5.1
 	github.com/pkg/errors v0.9.1
