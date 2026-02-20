@@ -12,6 +12,7 @@ import (
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/tgbot/internal/base"
 	"git.168tzi.com/cash/tgbot/internal/dao/model"
+	"git.168tzi.com/cash/tgbot/workflows"
 	"github.com/pkg/errors"
 	"github.com/samber/lo"
 	"gorm.io/datatypes"
@@ -319,6 +320,20 @@ func (l *AddBotLogic) createPushbotInfo(in *tgbot.AddBotRequest, isCreate bool) 
 	if err != nil {
 		l.Logger.Errorf("AddBot CreatePushbotInfo err in(%+v), err(%+v)", in, err)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
+	}
+
+	if in.PushConfig.PushCycle == base.PushCycleHour {
+		err = workflows.CreateIntervalSchedule(int(in.PushConfig.PushTime))
+		if err != nil {
+			l.Logger.Errorf("AddBot CreatePushbotInfo CreateIntervalSchedule err in(%+v), err(%+v)", in, err)
+			return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
+		}
+	} else {
+		err = workflows.CreateDailySchedule(int(in.PushConfig.PushTime), in.PushConfig.PushTimezone)
+		if err != nil {
+			l.Logger.Errorf("AddBot CreatePushbotInfo CreateDailySchedule err in(%+v), err(%+v)", in, err)
+			return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
+		}
 	}
 
 	go l.recordOperationLogPushExtra(pushExtraOld, &pushExtra, in.UserId, isCreate)

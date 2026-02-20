@@ -36,6 +36,12 @@ func (p *tgBotPushExtraDaoOpr) FindByBotID(ctx context.Context, botID int64) (*m
 	return &result, err
 }
 
+func (p *tgBotPushExtraDaoOpr) FindByBotIDList(ctx context.Context, botIDList []int64) ([]*model.TgBotPushExtra, error) {
+	var result []*model.TgBotPushExtra
+	err := p.GetSessionContext(ctx).Where("bot_id IN ?", botIDList).Find(&result).Error
+	return result, err
+}
+
 func (p *tgBotPushExtraDaoOpr) FindAll(ctx context.Context) ([]*model.TgBotPushExtra, error) {
 	var result []*model.TgBotPushExtra
 	err := p.GetSessionContext(ctx).Find(&result).Error

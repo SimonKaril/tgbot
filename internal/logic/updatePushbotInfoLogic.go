@@ -9,6 +9,7 @@ import (
 	"git.168tzi.com/cash/tgbot/internal/dao/model"
 	"git.168tzi.com/cash/tgbot/internal/svc"
 	"git.168tzi.com/cash/tgbot/types/tgbot"
+	"git.168tzi.com/cash/tgbot/workflows"
 	"gorm.io/datatypes"
 	"gorm.io/gorm"
 
@@ -83,9 +84,25 @@ func (l *UpdatePushbotInfoLogic) UpdatePushbotInfo(in *tgbot.UpdatePushConfigReq
 		}, nil
 	}
 
+	err = l.createSchedule(in.Config.PushCycle, in.Config.PushTime, in.Config.PushTimezone)
+	if err != nil {
+		l.Logger.Errorf("UpdatePushbotInfo createSchedule err in(%+v), err(%+v)", in, err)
+		return &tgbot.UpdatePushConfigResponse{
+			BaseResp: packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt),
+		}, nil
+	}
+
 	return &tgbot.UpdatePushConfigResponse{
 		BaseResp: packageBaseResponse(svcErr.Success, svcErr.SuccessTxt),
 	}, nil
+}
+
+func (l *UpdatePushbotInfoLogic) createSchedule(pushCycle int32, pushTime int32, pushTimezone string) error {
+	if pushCycle == base.PushCycleHour {
+		return workflows.CreateIntervalSchedule(int(pushTime))
+	} else {
+		return workflows.CreateDailySchedule(int(pushTime), pushTimezone)
+	}
 }
 
 func (l *UpdatePushbotInfoLogic) validateRequest(in *tgbot.UpdatePushConfigRequest) error {

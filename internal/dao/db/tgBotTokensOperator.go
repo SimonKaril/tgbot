@@ -89,6 +89,13 @@ func (p *tgBotTokensDaoOpr) FindByToken(ctx context.Context, token string) (*mod
 	return &result, nil
 }
 
+// FindByBotType 根据BotType查找记录
+func (p *tgBotTokensDaoOpr) FindByBotType(ctx context.Context, botType int32) ([]*model.TgBotToken, error) {
+	var result []*model.TgBotToken
+	err := p.GetSessionContext(ctx).Where("bot_type = ?", botType).Find(&result).Error
+	return result, err
+}
+
 // Update 更新记录
 func (p *tgBotTokensDaoOpr) Update(ctx context.Context, data model.TgBotToken) error {
 	return p.GetSessionContext(ctx).Model(&model.TgBotToken{}).Where("id = ?", data.ID).Updates(data).Error

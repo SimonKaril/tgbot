@@ -3,8 +3,10 @@ package botmenu
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"strconv"
 	"strings"
+	"time"
 
 	netUrl "net/url"
 
@@ -14,7 +16,9 @@ import (
 	"github.com/go-telegram/bot"
 	"github.com/go-telegram/bot/models"
 	"github.com/nicksnyder/go-i18n/v2/i18n"
+	"github.com/samber/lo"
 	"github.com/zeromicro/go-zero/core/logx"
+	"gorm.io/gorm"
 )
 
 // 处理菜单按钮消息
@@ -26,6 +30,8 @@ func SendStartMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 		logx.WithContext(ctx).Errorf("SendStartMenu failed to get menus: %v", err)
 		return err
 	}
+
+	savePushReceiver(ctx, dBOperator, b, tgUpdate)
 
 	// 没有菜单或菜单为空返回空
 	if menus == nil || len(*menus) == 0 {
@@ -266,5 +272,61 @@ func sendInlineButtons(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 		}
 		logx.WithContext(ctx).Infof("SendStartMenu send inline message successfully, params(%+v)", params)
 	}
+	return nil
+}
+
+// 判断机器人类型，如果机器人类型是推送，则保存推送接收者
+func savePushReceiver(ctx context.Context, dBOperator *db.DBOperator, b *bot.Bot, tgUpdate *base.TgUpdateStruct) error {
+	token := b.Token()
+	if token == "" {
+		logx.WithContext(ctx).Infof("SavePushReceiver token is empty")
+		return errors.New("token is empty")
+	}
+
+	botInfo, err := dBOperator.TgBotTokensDao.FindByToken(ctx, token)
+	if err != nil {
+		logx.WithContext(ctx).Infof("SavePushReceiver find by token err, token(%s), err(%+v)", token, err)
+		return err
+	}
+	if botInfo == nil {
+		logx.WithContext(ctx).Infof("SavePushReceiver bot info not found, token(%s)", token)
+		return errors.New("bot info not found")
+	}
+	if botInfo.BotType != model.BotTypePush {
+		logx.WithContext(ctx).Infof("SavePushReceiver bot type is not push, botInfo(%+v)", botInfo)
+		return nil
+	}
+
+	pushExtra, err := dBOperator.TgBotPushExtraDao.FindByBotID(ctx, botInfo.ID)
+	if err != nil {
+		logx.WithContext(ctx).Infof("SavePushReceiver find by bot id err, botId(%d), err(%+v)", botInfo.ID, err)
+		return err
+	}
+	if pushExtra == nil {
+		logx.WithContext(ctx).Infof("SavePushReceiver push extra not found, botId(%d)", botInfo.ID)
+		return errors.New("push extra not found")
+	}
+
+	if !lo.Contains(pushExtra.ReceiverIDs, tgUpdate.UserName) {
+		logx.WithContext(ctx).Infof("SavePushReceiver user name not in receivers, userName(%s), receivers(%+v)", tgUpdate.UserName, pushExtra.ReceiverIDs)
+		return nil
+	}
+
+	pushReceiver, err := dBOperator.TgBotPushReceiversDao.FindByReceiverName(ctx, tgUpdate.UserName)
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		logx.WithContext(ctx).Infof("SavePushReceiver find by receiver name err, receiverName(%s), err(%+v)", tgUpdate.UserName, err)
+		return err
+	}
+	if pushReceiver == nil {
+		pushReceiver := model.TgBotPushReceiver{
+			ReceiverType: pushExtra.ReceiverType,
+			ReceiverName: tgUpdate.UserName,
+			ReceiverTGID: tgUpdate.UserId,
+			CreatedAt:    time.Now().UnixMilli(),
+			UpdatedAt:    time.Now().UnixMilli(),
+		}
+		return dBOperator.TgBotPushReceiversDao.Create(ctx, pushReceiver)
+	}
+
 	return nil
 }
