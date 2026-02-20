@@ -89,7 +89,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	botManager.SetBotHandlerFunc(bothandler.NewBotHandlerFunc(rpcCli, botManager, i18nBundle, dBOperator))
 
 	cli, err := client.Dial(client.Options{
-		HostPort:  c.Temporal.HostPort,
+		HostPort:  c.Temporal.Host,
 		Namespace: c.Temporal.Namespace,
 	})
 	if err != nil {

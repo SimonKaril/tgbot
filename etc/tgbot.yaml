@@ -75,5 +75,5 @@ Redis:
   Key:
 
 Temporal:
-  HostPort: "localhost:7233"
+  Host: "localhost:7233"
   Namespace: "default"

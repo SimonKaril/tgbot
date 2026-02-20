@@ -28,6 +28,6 @@ type Config struct {
 }
 
 type Temporal struct {
-	HostPort  string
+	Host      string
 	Namespace string
 }
