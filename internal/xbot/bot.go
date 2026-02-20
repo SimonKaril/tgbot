@@ -140,3 +140,11 @@ func (b *Bot) IsRunning() bool {
 func (b *Bot) GetClient() *bot.Bot {
 	return b.client
 }
+
+func (b *Bot) SendMessage(ctx context.Context, chatID int64, message string) error {
+	_, err := b.client.SendMessage(ctx, &bot.SendMessageParams{
+		ChatID: chatID,
+		Text:   message,
+	})
+	return err
+}

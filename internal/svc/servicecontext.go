@@ -17,6 +17,7 @@ import (
 	"github.com/nicksnyder/go-i18n/v2/i18n"
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/redis"
+	"go.temporal.io/sdk/client"
 	"golang.org/x/text/language"
 )
 
@@ -31,6 +32,7 @@ type ServiceContext struct {
 	I18nBundle    *i18n.Bundle
 	Kafka         broker.Broker
 	CacheOperator *CacheOperator
+	TemporalCli   client.Client
 }
 
 // 缓存
@@ -71,12 +73,13 @@ func NewServiceContext(c config.Config) *ServiceContext {
 
 	// 初始化模型
 	dBOperator := &db.DBOperator{
-		TgBotMenusDao:        db.NewTgBotMenusOpr(conn),
-		TgBotTokensDao:       db.NewTgBotTokensOpr(conn),
-		TgBotMenuContentsDao: db.NewTgBotMenuContentsOpr(conn),
-		TgBotFunctionTypeDao: db.NewTgBotFunctionTypeOpr(conn),
-		TgBotPushContentsDao: db.NewTgBotPushContentsOpr(conn),
-		TgBotPushExtraDao:    db.NewTgBotPushExtraOpr(conn),
+		TgBotMenusDao:         db.NewTgBotMenusOpr(conn),
+		TgBotTokensDao:        db.NewTgBotTokensOpr(conn),
+		TgBotMenuContentsDao:  db.NewTgBotMenuContentsOpr(conn),
+		TgBotFunctionTypeDao:  db.NewTgBotFunctionTypeOpr(conn),
+		TgBotPushContentsDao:  db.NewTgBotPushContentsOpr(conn),
+		TgBotPushExtraDao:     db.NewTgBotPushExtraOpr(conn),
+		TgBotPushReceiversDao: db.NewTgBotPushReceiverOpr(conn),
 	}
 
 	// 初始化Bot管理器
@@ -85,6 +88,14 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	i18nBundle := loadI18nBundle()
 	botManager.SetBotHandlerFunc(bothandler.NewBotHandlerFunc(rpcCli, botManager, i18nBundle, dBOperator))
 
+	cli, err := client.Dial(client.Options{
+		HostPort:  c.Temporal.HostPort,
+		Namespace: c.Temporal.Namespace,
+	})
+	if err != nil {
+		logx.Errorf("Unable to create Temporal client (%+v)", err)
+		panic(0)
+	}
 	return &ServiceContext{
 		Config:        c,
 		BotManager:    botManager,
@@ -92,6 +103,8 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		RpcCli:        rpcCli,
 		Kafka:         bk,
 		CacheOperator: cacheOpr,
+		TemporalCli:   cli,
+		I18nBundle:    i18nBundle,
 	}
 }
 

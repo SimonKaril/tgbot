@@ -73,3 +73,179 @@ const (
 	ContentTypeAudio = 4
 	ContentTypeFile  = 5
 )
+
+const (
+	PushCycleHour = 1
+	PushCycleDay  = 2
+)
+
+const (
+	PushCategoryOperation     = 1
+	PushCategoryFinancial     = 2
+	PushCategoryBetting       = 3
+	PushCategoryRegisterLogin = 4
+)
+
+const (
+	PushContentStatusEnable  = 1
+	PushContentStatusDisable = 2
+)
+
+const (
+	TotaUserCount        = "总人数"
+	TotalUserCountSuffix = "人"
+
+	OperationDataCategoryTitle                     = "C端运营数据"
+	OperationDataTodayWinLossTitle                 = "当日输赢"
+	OperationDataYesterdayWinLossTitle             = "昨日输赢"
+	OperationDataTodayDepositWithdrawDiffTitle     = "当日充提差"
+	OperationDataYesterdayDepositWithdrawDiffTitle = "昨日充提差"
+	OperationDataTodayDepositTotalTitle            = "当日充值总额"
+	OperationDataYesterdayDepositTotalTitle        = "昨日充值总额"
+	OperationDataTodayFirstDepositTitle            = "今日首存金额/人数"
+	OperationDataYesterdayFirstDepositTitle        = "昨日首存金额/人数"
+	OperationDataTodaySecondDepositTitle           = "今日二存金额/人数"
+	OperationDataYesterdaySecondDepositTitle       = "昨日二存金额/人数"
+	OperationDataTodayThirdDepositTitle            = "今日三存金额/人数"
+	OperationDataYesterdayThirdDepositTitle        = "昨日三存金额/人数"
+	OperationDataTodayWithdrawTotalTitle           = "当日提款值总额/人数"
+	OperationDataYesterdayWithdrawTotalTitle       = "昨日提款值总额/人数"
+	OperationDataTodayActivityBonusTitle           = "当日活动彩金"
+	OperationDataYesterdayActivityBonusTitle       = "昨日活动彩金"
+
+	FinancialDataCategoryTitle                   = "财务数据"
+	FinancialDataTodayThirdPartyDepositTitle     = "今日三方存款"
+	FinancialDataYesterdayThirdPartyDepositTitle = "昨日三方存款"
+	FinancialDataTodaySelfDepositTitle           = "今日自营存款"
+	FinancialDataYesterdaySelfDepositTitle       = "昨日自营存款"
+	FinancialDataTodayCompanyDepositTitle        = "今日公司存款"
+	FinancialDataYesterdayCompanyDepositTitle    = "昨日公司存款"
+
+	BettingDataCategoryTitle                   = "投注数据"
+	BettingDataTodayUserCountTitle             = "今日投注人数"
+	BettingDataYesterdayUserCountTitle         = "昨日投注人数"
+	BettingDataTodayRebateAmountTitle          = "今日会员返水金额"
+	BettingDataYesterdayRebateAmountTitle      = "昨日会员返水金额"
+	BettingDataTodayAgentRebateAmountTitle     = "今日代理返水金额"
+	BettingDataYesterdayAgentRebateAmountTitle = "昨日代理返水金额"
+
+	RegisterLoginDataCategoryTitle                          = "注册登录数据"
+	RegisterLoginDataTodayLoginUserCountTitle               = "今日登录人数"
+	RegisterLoginDataYesterdayLoginUserCountTitle           = "昨日登录人数"
+	RegisterLoginDataTodayMaxOnlineUserCountTitle           = "今日在线最大人数"
+	RegisterLoginDataYesterdayMaxOnlineUserCountTitle       = "昨日在线最大人数"
+	RegisterLoginDataTodayRegisterUserCountTitle            = "今日注册数"
+	RegisterLoginDataYesterdayRegisterUserCountTitle        = "昨日注册数"
+	RegisterLoginDataTodayBindPhoneUserCountTitle           = "今日绑定手机数"
+	RegisterLoginDataYesterdayBindPhoneUserCountTitle       = "昨日绑定手机数"
+	RegisterLoginDataTodayAndroidRegisterUserCountTitle     = "安卓今日注册"
+	RegisterLoginDataYesterdayAndroidRegisterUserCountTitle = "安卓昨日注册"
+	RegisterLoginDataTodayIosRegisterUserCountTitle         = "ios今日注册"
+	RegisterLoginDataYesterdayIosRegisterUserCountTitle     = "ios昨日注册"
+)
+
+const (
+	TotalUserCountKey       = "total_user_count"
+	TotalUserCountSuffixKey = "total_user_count_suffix"
+
+	OperationDataCategoryTitleKey                     = "operation_data_category_title"
+	OperationDataTodayWinLossTitleKey                 = "operation_data_today_win_loss_title"
+	OperationDataYesterdayWinLossTitleKey             = "operation_data_yesterday_win_loss_title"
+	OperationDataTodayDepositWithdrawDiffTitleKey     = "operation_data_today_deposit_withdraw_diff_title"
+	OperationDataYesterdayDepositWithdrawDiffTitleKey = "operation_data_yesterday_deposit_withdraw_diff_title"
+	OperationDataTodayDepositTotalTitleKey            = "operation_data_today_deposit_total_title"
+	OperationDataYesterdayDepositTotalTitleKey        = "operation_data_yesterday_deposit_total_title"
+	OperationDataTodayFirstDepositTitleKey            = "operation_data_today_first_deposit_title"
+	OperationDataYesterdayFirstDepositTitleKey        = "operation_data_yesterday_first_deposit_title"
+	OperationDataTodaySecondDepositTitleKey           = "operation_data_today_second_deposit_title"
+	OperationDataYesterdaySecondDepositTitleKey       = "operation_data_yesterday_second_deposit_title"
+	OperationDataTodayThirdDepositTitleKey            = "operation_data_today_third_deposit_title"
+	OperationDataYesterdayThirdDepositTitleKey        = "operation_data_yesterday_third_deposit_title"
+	OperationDataTodayWithdrawTotalTitleKey           = "operation_data_today_withdraw_total_title"
+	OperationDataYesterdayWithdrawTotalTitleKey       = "operation_data_yesterday_withdraw_total_title"
+	OperationDataTodayActivityBonusTitleKey           = "operation_data_today_activity_bonus_title"
+	OperationDataYesterdayActivityBonusTitleKey       = "operation_data_yesterday_activity_bonus_title"
+
+	FinancialDataCategoryTitleKey                   = "financial_data_category_title"
+	FinancialDataTodayThirdPartyDepositTitleKey     = "financial_data_today_third_party_deposit_title"
+	FinancialDataYesterdayThirdPartyDepositTitleKey = "financial_data_yesterday_third_party_deposit_title"
+	FinancialDataTodaySelfDepositTitleKey           = "financial_data_today_self_deposit_title"
+	FinancialDataYesterdaySelfDepositTitleKey       = "financial_data_yesterday_self_deposit_title"
+	FinancialDataTodayCompanyDepositTitleKey        = "financial_data_today_company_deposit_title"
+	FinancialDataYesterdayCompanyDepositTitleKey    = "financial_data_yesterday_company_deposit_title"
+
+	BettingDataCategoryTitleKey                   = "betting_data_category_title"
+	BettingDataTodayUserCountTitleKey             = "betting_data_today_user_count_title"
+	BettingDataYesterdayUserCountTitleKey         = "betting_data_yesterday_user_count_title"
+	BettingDataTodayRebateAmountTitleKey          = "betting_data_today_rebate_amount_title"
+	BettingDataYesterdayRebateAmountTitleKey      = "betting_data_yesterday_rebate_amount_title"
+	BettingDataTodayAgentRebateAmountTitleKey     = "betting_data_today_agent_rebate_amount_title"
+	BettingDataYesterdayAgentRebateAmountTitleKey = "betting_data_yesterday_agent_rebate_amount_title"
+
+	RegisterLoginDataCategoryTitleKey                          = "register_login_data_category_title"
+	RegisterLoginDataTodayLoginUserCountTitleKey               = "register_login_data_today_login_user_count_title"
+	RegisterLoginDataYesterdayLoginUserCountTitleKey           = "register_login_data_yesterday_login_user_count_title"
+	RegisterLoginDataTodayMaxOnlineUserCountTitleKey           = "register_login_data_today_max_online_user_count_title"
+	RegisterLoginDataYesterdayMaxOnlineUserCountTitleKey       = "register_login_data_yesterday_max_online_user_count_title"
+	RegisterLoginDataTodayRegisterUserCountTitleKey            = "register_login_data_today_register_user_count_title"
+	RegisterLoginDataYesterdayRegisterUserCountTitleKey        = "register_login_data_yesterday_register_user_count_title"
+	RegisterLoginDataTodayBindPhoneUserCountTitleKey           = "register_login_data_today_bind_phone_user_count_title"
+	RegisterLoginDataYesterdayBindPhoneUserCountTitleKey       = "register_login_data_yesterday_bind_phone_user_count_title"
+	RegisterLoginDataTodayAndroidRegisterUserCountTitleKey     = "register_login_data_today_android_register_user_count_title"
+	RegisterLoginDataYesterdayAndroidRegisterUserCountTitleKey = "register_login_data_yesterday_android_register_user_count_title"
+	RegisterLoginDataTodayIosRegisterUserCountTitleKey         = "register_login_data_today_ios_register_user_count_title"
+	RegisterLoginDataYesterdayIosRegisterUserCountTitleKey     = "register_login_data_yesterday_ios_register_user_count_title"
+)
+
+var TitleKeyMap = map[string]string{
+	TotaUserCount:        TotalUserCountKey,
+	TotalUserCountSuffix: TotalUserCountSuffixKey,
+
+	OperationDataCategoryTitle:                     OperationDataCategoryTitleKey,
+	OperationDataTodayWinLossTitle:                 OperationDataTodayWinLossTitleKey,
+	OperationDataYesterdayWinLossTitle:             OperationDataYesterdayWinLossTitleKey,
+	OperationDataTodayDepositWithdrawDiffTitle:     OperationDataTodayDepositWithdrawDiffTitleKey,
+	OperationDataYesterdayDepositWithdrawDiffTitle: OperationDataYesterdayDepositWithdrawDiffTitleKey,
+	OperationDataTodayDepositTotalTitle:            OperationDataTodayDepositTotalTitleKey,
+	OperationDataYesterdayDepositTotalTitle:        OperationDataYesterdayDepositTotalTitleKey,
+	OperationDataTodayFirstDepositTitle:            OperationDataTodayFirstDepositTitleKey,
+	OperationDataYesterdayFirstDepositTitle:        OperationDataYesterdayFirstDepositTitleKey,
+	OperationDataTodaySecondDepositTitle:           OperationDataTodaySecondDepositTitleKey,
+	OperationDataYesterdaySecondDepositTitle:       OperationDataYesterdaySecondDepositTitleKey,
+	OperationDataTodayThirdDepositTitle:            OperationDataTodayThirdDepositTitleKey,
+	OperationDataYesterdayThirdDepositTitle:        OperationDataYesterdayThirdDepositTitleKey,
+	OperationDataTodayWithdrawTotalTitle:           OperationDataTodayWithdrawTotalTitleKey,
+	OperationDataYesterdayWithdrawTotalTitle:       OperationDataYesterdayWithdrawTotalTitleKey,
+	OperationDataTodayActivityBonusTitle:           OperationDataTodayActivityBonusTitleKey,
+	OperationDataYesterdayActivityBonusTitle:       OperationDataYesterdayActivityBonusTitleKey,
+
+	FinancialDataCategoryTitle:                   FinancialDataCategoryTitleKey,
+	FinancialDataTodayThirdPartyDepositTitle:     FinancialDataTodayThirdPartyDepositTitleKey,
+	FinancialDataYesterdayThirdPartyDepositTitle: FinancialDataYesterdayThirdPartyDepositTitleKey,
+	FinancialDataTodaySelfDepositTitle:           FinancialDataTodaySelfDepositTitleKey,
+	FinancialDataYesterdaySelfDepositTitle:       FinancialDataYesterdaySelfDepositTitleKey,
+	FinancialDataTodayCompanyDepositTitle:        FinancialDataTodayCompanyDepositTitleKey,
+	FinancialDataYesterdayCompanyDepositTitle:    FinancialDataYesterdayCompanyDepositTitleKey,
+
+	BettingDataCategoryTitle:                   BettingDataCategoryTitleKey,
+	BettingDataTodayUserCountTitle:             BettingDataTodayUserCountTitleKey,
+	BettingDataYesterdayUserCountTitle:         BettingDataYesterdayUserCountTitleKey,
+	BettingDataTodayRebateAmountTitle:          BettingDataTodayRebateAmountTitleKey,
+	BettingDataYesterdayRebateAmountTitle:      BettingDataYesterdayRebateAmountTitleKey,
+	BettingDataTodayAgentRebateAmountTitle:     BettingDataTodayAgentRebateAmountTitleKey,
+	BettingDataYesterdayAgentRebateAmountTitle: BettingDataYesterdayAgentRebateAmountTitleKey,
+
+	RegisterLoginDataCategoryTitle:                          RegisterLoginDataCategoryTitleKey,
+	RegisterLoginDataTodayLoginUserCountTitle:               RegisterLoginDataTodayLoginUserCountTitleKey,
+	RegisterLoginDataYesterdayLoginUserCountTitle:           RegisterLoginDataYesterdayLoginUserCountTitleKey,
+	RegisterLoginDataTodayMaxOnlineUserCountTitle:           RegisterLoginDataTodayMaxOnlineUserCountTitleKey,
+	RegisterLoginDataYesterdayMaxOnlineUserCountTitle:       RegisterLoginDataYesterdayMaxOnlineUserCountTitleKey,
+	RegisterLoginDataTodayRegisterUserCountTitle:            RegisterLoginDataTodayRegisterUserCountTitleKey,
+	RegisterLoginDataYesterdayRegisterUserCountTitle:        RegisterLoginDataYesterdayRegisterUserCountTitleKey,
+	RegisterLoginDataTodayBindPhoneUserCountTitle:           RegisterLoginDataTodayBindPhoneUserCountTitleKey,
+	RegisterLoginDataYesterdayBindPhoneUserCountTitle:       RegisterLoginDataYesterdayBindPhoneUserCountTitleKey,
+	RegisterLoginDataTodayAndroidRegisterUserCountTitle:     RegisterLoginDataTodayAndroidRegisterUserCountTitleKey,
+	RegisterLoginDataYesterdayAndroidRegisterUserCountTitle: RegisterLoginDataYesterdayAndroidRegisterUserCountTitleKey,
+	RegisterLoginDataTodayIosRegisterUserCountTitle:         RegisterLoginDataTodayIosRegisterUserCountTitleKey,
+	RegisterLoginDataYesterdayIosRegisterUserCountTitle:     RegisterLoginDataYesterdayIosRegisterUserCountTitleKey,
+}

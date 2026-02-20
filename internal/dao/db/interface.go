@@ -8,12 +8,13 @@ import (
 )
 
 type DBOperator struct {
-	TgBotTokensDao       TgBotTokensDao
-	TgBotMenusDao        TgBotMenusDao
-	TgBotMenuContentsDao TgBotMenuContentsDao
-	TgBotFunctionTypeDao TgBotFunctionTypeDao
-	TgBotPushContentsDao TgBotPushContentsDao
-	TgBotPushExtraDao    TgBotPushExtraDao
+	TgBotTokensDao        TgBotTokensDao
+	TgBotMenusDao         TgBotMenusDao
+	TgBotMenuContentsDao  TgBotMenuContentsDao
+	TgBotFunctionTypeDao  TgBotFunctionTypeDao
+	TgBotPushContentsDao  TgBotPushContentsDao
+	TgBotPushExtraDao     TgBotPushExtraDao
+	TgBotPushReceiversDao TgBotPushReceiversDao
 }
 
 // 事务操作
@@ -31,6 +32,7 @@ type TgBotTokensDao interface {
 	FindByCompanyIDAndAgentIDAndBotId(ctx context.Context, companyID int64, agentID int64, botId int64) (*model.TgBotToken, error)
 	FindByCompanyIDAndAgentIDAndBotType(ctx context.Context, companyID int64, agentID int64, botType int32) (*model.TgBotToken, error)
 	FindByCompanyIDAndAgentIDAndToken(ctx context.Context, companyID int64, agentID int64, token string) (*model.TgBotToken, error)
+	FindByBotType(ctx context.Context, botType int32) ([]*model.TgBotToken, error)
 	FindByToken(ctx context.Context, token string) (*model.TgBotToken, error)
 	Update(ctx context.Context, data model.TgBotToken) error
 	UpdateStatus(ctx context.Context, id int64, status int, updateBy int64, updateByAccount string) error
@@ -87,6 +89,7 @@ type TgBotPushExtraDao interface {
 	Create(ctx context.Context, pushExtra model.TgBotPushExtra) error
 	Update(ctx context.Context, pushExtra *model.TgBotPushExtra) error
 	FindByBotID(ctx context.Context, botID int64) (*model.TgBotPushExtra, error)
+	FindByBotIDList(ctx context.Context, botIDList []int64) ([]*model.TgBotPushExtra, error)
 	FindAll(ctx context.Context) ([]*model.TgBotPushExtra, error)
 }
 
@@ -94,4 +97,12 @@ type TgBotPushExtraDao interface {
 type TgBotPushContentsDao interface {
 	FindByCategory(ctx context.Context, category int32) ([]*model.TgBotPushContent, error)
 	FindAll(ctx context.Context) ([]*model.TgBotPushContent, error)
+}
+
+// 推送接收者表
+type TgBotPushReceiversDao interface {
+	Create(ctx context.Context, pushReceiver model.TgBotPushReceiver) error
+	FindByReceiverTGID(ctx context.Context, receiverTGID int64) (*model.TgBotPushReceiver, error)
+	FindByReceiverName(ctx context.Context, receiverName string) (*model.TgBotPushReceiver, error)
+	FindByReceiverNameList(ctx context.Context, receiverNames []string) ([]*model.TgBotPushReceiver, error)
 }

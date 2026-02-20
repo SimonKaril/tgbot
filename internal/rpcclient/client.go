@@ -4,6 +4,7 @@ import (
 	"sync"
 
 	"git.168tzi.com/cash/common/protocol/finance"
+	"git.168tzi.com/cash/common/protocol/reports"
 	"git.168tzi.com/cash/common/protocol/system"
 	"git.168tzi.com/cash/common/protocol/userGroup"
 	"git.168tzi.com/cash/common/protocol/users"
@@ -27,6 +28,10 @@ type RpcClient struct {
 	UserGroupMemberVipCli zrpc.Client
 	UserGroupMemberVipCfg zrpc.RpcClientConf
 	UserGroupMemberVipMtx *sync.Mutex
+
+	ReportsCli zrpc.Client
+	ReportsCfg zrpc.RpcClientConf
+	ReportsMtx *sync.Mutex
 }
 
 func (r *RpcClient) GetUserRpcClient() users.UsersClient {
@@ -83,4 +88,18 @@ func (r *RpcClient) GetUserGroupMemberVipRpcClient() userGroup.MemberVipClient {
 		}
 	}
 	return userGroup.NewMemberVipClient(r.UserGroupMemberVipCli.Conn())
+}
+
+func (r *RpcClient) GetReportsRpcClient() reports.ReportsClient {
+	r.ReportsMtx.Lock()
+	defer r.ReportsMtx.Unlock()
+	if r.ReportsCli == nil {
+		cli, err := zrpc.NewClient(r.ReportsCfg)
+		if err != nil {
+			logx.Errorf("init reports rpc client err(%+v)", err)
+		} else {
+			r.ReportsCli = cli
+		}
+	}
+	return reports.NewReportsClient(r.ReportsCli.Conn())
 }

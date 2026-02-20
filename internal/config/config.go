@@ -23,4 +23,11 @@ type Config struct {
 	SystemRpc    zrpc.RpcClientConf
 	FinanceRpc   zrpc.RpcClientConf
 	UserGroupRpc zrpc.RpcClientConf
+	ReportsRpc   zrpc.RpcClientConf
+	Temporal     Temporal
+}
+
+type Temporal struct {
+	HostPort  string
+	Namespace string
 }

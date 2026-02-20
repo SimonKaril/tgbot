@@ -115,3 +115,17 @@ CREATE TABLE `tg_bot_push_contents`
     `updated_at` bigint NOT NULL DEFAULT 0 COMMENT '更新时间',
     PRIMARY KEY (`id`)
 ) COMMENT '电报机器人推送内容表';
+
+-- 推送接收者表：
+drop table if exists `tg_bot_push_receivers`;
+CREATE TABLE `tg_bot_push_receivers`
+(
+    `id` BIGINT AUTO_INCREMENT COMMENT 'id',
+    `receiver_type` TINYINT      DEFAULT 1  NOT NULL COMMENT '接收者类型: 1=tg账号 2=tg群组',
+    `receiver_name` varchar(126) NOT NULL DEFAULT '' COMMENT '接收者名称',
+    `receiver_tg_id` bigint NOT NULL DEFAULT 0 COMMENT '接收者tg id',
+    `created_at` bigint NOT NULL DEFAULT 0 COMMENT '创建时间',
+    `updated_at` bigint NOT NULL DEFAULT 0 COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `idx_receiver_tg_id` (`receiver_tg_id`)
+) COMMENT '电报机器人推送接收者表';

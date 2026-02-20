@@ -3,12 +3,13 @@ package main
 import (
 	"context"
 	"flag"
-	"git.168tzi.com/cash/common/rpc/interceptor/rpcserver"
 
+	"git.168tzi.com/cash/common/rpc/interceptor/rpcserver"
 	"git.168tzi.com/cash/tgbot/internal/config"
 	"git.168tzi.com/cash/tgbot/internal/server"
 	"git.168tzi.com/cash/tgbot/internal/svc"
 	"git.168tzi.com/cash/tgbot/types/tgbot"
+	"git.168tzi.com/cash/tgbot/workflows"
 
 	"github.com/zeromicro/go-zero/core/conf"
 	"github.com/zeromicro/go-zero/core/logx"
@@ -32,6 +33,20 @@ func main() {
 
 	ctx := svc.NewServiceContext(c)
 	c.MustSetUp()
+
+	workers := workflows.Init(ctx)
+	for _, w := range workers {
+		err := w.Start()
+		if err != nil {
+			logx.Errorf("unable to start Worker (%+v)", err)
+			panic(0)
+		}
+	}
+	defer func() {
+		for _, w := range workers {
+			w.Stop()
+		}
+	}()
 
 	go func() {
 		if err := ctx.BotManager.LoadBot(mainContext); err != nil {
