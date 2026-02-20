@@ -1,5 +1,7 @@
 filippo.io/edwards25519 v1.1.0 h1:FNf4tywRC1HmFuKW5xopWpigGjJKiJSV0Cqo0cJWDaA=
 filippo.io/edwards25519 v1.1.0/go.mod h1:BxyFTGdWcka3PhytdK4V28tE5sGfRvvvRV7EaN4VDT4=
+git.168tzi.com/cash/common v1.1.255-0.20260220015507-b7e1f1adbf0e h1:UPdKY+0wTv49g0uoSNu/4a9dcWHvU4Pubktyz3gwET0=
+git.168tzi.com/cash/common v1.1.255-0.20260220015507-b7e1f1adbf0e/go.mod h1:2u7OvvanVMmUy712CejsRYoGV8ps6was9o2ujRvyMV4=
 github.com/BurntSushi/toml v1.4.0 h1:kuoIxZQy2WRRk1pttg9asf+WVv6tWQuBNVmK8+nqPr0=
 github.com/BurntSushi/toml v1.4.0/go.mod h1:ukJfTF/6rtPPRCnwkur4qwRxa8vTRFBF0uk2lLoLwho=
 github.com/HdrHistogram/hdrhistogram-go v1.1.2 h1:5IcZpTvzydCQeHzK4Ef/D5rrSqwxob0t8PQPMybUNFM=
