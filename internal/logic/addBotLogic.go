@@ -323,12 +323,14 @@ func (l *AddBotLogic) createPushbotInfo(in *tgbot.AddBotRequest, isCreate bool) 
 	}
 
 	if in.PushConfig.PushCycle == base.PushCycleHour {
+		logx.WithContext(l.ctx).Infof("AddBot CreatePushbotInfo CreateIntervalSchedule in(%+v)", in)
 		err = workflows.CreateIntervalSchedule(int(in.PushConfig.PushTime))
 		if err != nil {
 			l.Logger.Errorf("AddBot CreatePushbotInfo CreateIntervalSchedule err in(%+v), err(%+v)", in, err)
 			return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
 		}
 	} else {
+		logx.WithContext(l.ctx).Infof("AddBot CreatePushbotInfo CreateDailySchedule in(%+v)", in)
 		err = workflows.CreateDailySchedule(int(in.PushConfig.PushTime), in.PushConfig.PushTimezone)
 		if err != nil {
 			l.Logger.Errorf("AddBot CreatePushbotInfo CreateDailySchedule err in(%+v), err(%+v)", in, err)
