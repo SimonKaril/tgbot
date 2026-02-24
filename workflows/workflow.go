@@ -6,6 +6,7 @@ import (
 
 	"git.168tzi.com/cash/tgbot/internal/base"
 	"git.168tzi.com/cash/tgbot/internal/svc"
+	"github.com/zeromicro/go-zero/core/logx"
 	"go.temporal.io/api/enums/v1"
 	"go.temporal.io/sdk/client"
 	"go.temporal.io/sdk/worker"
@@ -61,6 +62,7 @@ func CreateDailySchedule(hour int, timezone string) error {
 }
 
 func createOrUpdate(scheduleID string, spec client.ScheduleSpec, workflowID string, pushCycle int32, pushTimeZone string, pushTime int32) error {
+	logx.Infof("createOrUpdate scheduleID(%s), spec(%+v), workflowID(%s), pushCycle(%d), pushTimeZone(%s), pushTime(%d)", scheduleID, spec, workflowID, pushCycle, pushTimeZone, pushTime)
 	traceId := GetTgbotPushTraceId(pushCycle, pushTimeZone, pushTime)
 	traceCtx := GetTraceCtxFromTraceId(traceId)
 
@@ -85,6 +87,10 @@ func createOrUpdate(scheduleID string, spec client.ScheduleSpec, workflowID stri
 	handle := scheduleClient.GetHandle(traceCtx, scheduleID)
 
 	currentSchedule, err := handle.Describe(traceCtx)
+	if err != nil {
+		logx.Errorf("createOrUpdate Describe failed to describe scheduleID(%s), err(%+v)", scheduleID, err)
+	}
+
 	if err == nil {
 		schedule.State = currentSchedule.Schedule.State
 		// 已存在 → 更新
@@ -109,6 +115,10 @@ func createOrUpdate(scheduleID string, spec client.ScheduleSpec, workflowID stri
 		},
 		Overlap: enums.SCHEDULE_OVERLAP_POLICY_SKIP,
 	})
+	if err != nil {
+		logx.Errorf("createOrUpdate Create failed to create scheduleID(%s), spec(%+v), workflowID(%s), pushCycle(%d), pushTimeZone(%s), pushTime(%d), err(%+v)", scheduleID, spec, workflowID, pushCycle, pushTimeZone, pushTime, err)
+		return err
+	}
 
-	return err
+	return nil
 }
