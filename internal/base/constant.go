@@ -94,6 +94,7 @@ const (
 const (
 	TotaUserCount        = "总人数"
 	TotalUserCountSuffix = "人"
+	NoData               = "暂无数据"
 
 	OperationDataCategoryTitle                     = "C端运营数据"
 	OperationDataTodayWinLossTitle                 = "当日输赢"
@@ -147,6 +148,7 @@ const (
 const (
 	TotalUserCountKey       = "total_user_count"
 	TotalUserCountSuffixKey = "total_user_count_suffix"
+	NoDataKey               = "no_data"
 
 	OperationDataCategoryTitleKey                     = "operation_data_category_title"
 	OperationDataTodayWinLossTitleKey                 = "operation_data_today_win_loss_title"
@@ -200,6 +202,7 @@ const (
 var TitleKeyMap = map[string]string{
 	TotaUserCount:        TotalUserCountKey,
 	TotalUserCountSuffix: TotalUserCountSuffixKey,
+	NoData:               NoDataKey,
 
 	OperationDataCategoryTitle:                     OperationDataCategoryTitleKey,
 	OperationDataTodayWinLossTitle:                 OperationDataTodayWinLossTitleKey,

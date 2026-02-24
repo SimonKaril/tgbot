@@ -10,6 +10,7 @@
 
   "total_user_count": "Tổng số người dùng ",
 	"total_user_count_suffix": " người",
+	"no_data": "Không có dữ liệu",
 	"operation_data_category_title": "Dữ liệu hoạt động của Cơ sở",
 	"operation_data_today_win_loss_title": "Lợi nhuận hôm nay",
 	"operation_data_yesterday_win_loss_title": "Lợi nhuận hôm qua",
