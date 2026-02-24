@@ -977,7 +977,12 @@ func convertToText(categories []*PushCategory, i18nBundle *i18n.Bundle, userLang
 			title := titleLangFormat(i18nBundle, userLang, content.Title)
 			if len(content.Data) == 0 && content.Total >= 0 {
 				// 只有 Total 没有 Data 的情况
-				builder.WriteString(fmt.Sprintf("%s：%d\n", title, content.Total))
+				if content.Total > 0 {
+					builder.WriteString(fmt.Sprintf("%s：%d\n", title, content.Total))
+				} else {
+					noData := titleLangFormat(i18nBundle, userLang, base.NoData)
+					builder.WriteString(fmt.Sprintf("%s：%s\n", title, noData))
+				}
 			} else if len(content.Data) > 0 {
 				// 有 Data 的情况
 				titleLine := title
@@ -986,7 +991,7 @@ func convertToText(categories []*PushCategory, i18nBundle *i18n.Bundle, userLang
 					totalUserCountSuffix := titleLangFormat(i18nBundle, userLang, base.TotalUserCountSuffix)
 					titleLine = fmt.Sprintf("%s：%s%d%s", title, totalUserCount, content.Total, totalUserCountSuffix)
 				}
-				builder.WriteString(fmt.Sprintf("%s\n", titleLine))
+				builder.WriteString(fmt.Sprintf("%s：\n", titleLine))
 
 				// 每行最多两个币种
 				for i := 0; i < len(content.Data); i += 2 {
@@ -1003,7 +1008,8 @@ func convertToText(categories []*PushCategory, i18nBundle *i18n.Bundle, userLang
 			} else {
 				// 既没有 Data 也没有 Total，只输出标题
 				title := titleLangFormat(i18nBundle, userLang, content.Title)
-				builder.WriteString(fmt.Sprintf("%s：\n", title))
+				noData := titleLangFormat(i18nBundle, userLang, base.NoData)
+				builder.WriteString(fmt.Sprintf("%s：%s\n", title, noData))
 			}
 		}
 

@@ -9,6 +9,7 @@
 
   "total_user_count": "Total ",
 	"total_user_count_suffix": " p",
+	"no_data": "No data",
 	"operation_data_category_title": "Operation data of C-based",
 	"operation_data_today_win_loss_title": "Total win/loss today",
 	"operation_data_yesterday_win_loss_title": "Total win/loss yesterday",

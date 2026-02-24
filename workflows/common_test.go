@@ -194,11 +194,11 @@ func TestBuildPushMessage(t *testing.T) {
 	// 创建运营数据
 	operationData := &reports.GetOperationStatsForBotResponse{
 		// 当日输赢
-		TodayWinLoss: []*reports.AmountInfo{
-			{Currency: "CNY", Amount: "66666"},
-			{Currency: "USD", Amount: "555"},
-			{Currency: "VND", Amount: "66666"},
-		},
+		// TodayWinLoss: []*reports.AmountInfo{
+		// 	{Currency: "CNY", Amount: "66666"},
+		// 	{Currency: "USD", Amount: "555"},
+		// 	{Currency: "VND", Amount: "66666"},
+		// },
 		// 昨日输赢
 		YesterdayWinLoss: []*reports.AmountInfo{
 			{Currency: "CNY", Amount: "66666"},

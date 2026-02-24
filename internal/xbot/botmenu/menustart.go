@@ -31,7 +31,10 @@ func SendStartMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 		return err
 	}
 
-	savePushReceiver(ctx, dBOperator, b, tgUpdate)
+	err = savePushReceiver(ctx, dBOperator, b, tgUpdate)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("SendStartMenu save push receiver err: %v", err)
+	}
 
 	// 没有菜单或菜单为空返回空
 	if menus == nil || len(*menus) == 0 {
