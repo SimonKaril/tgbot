@@ -60,12 +60,15 @@ func GetTgbotPushWorkflowID(pushCycle int32, pushTimeZone string, pushTime int32
 
 func buildPushMessage(ctx context.Context, pushExtra *model.TgBotPushExtra, operationData *reports.GetOperationStatsForBotResponse, i18nBundle *i18n.Bundle, userLang string) string {
 	if pushExtra == nil {
+		logx.WithContext(ctx).Errorf("push extra is nil")
 		return ""
 	}
 	if operationData == nil {
 		logx.WithContext(ctx).Errorf("operation data is nil")
 		return ""
 	}
+
+	logx.WithContext(ctx).Infof("build push message, push extra: %+v, operation data: %+v, ", pushExtra, operationData)
 
 	var (
 		categoryMap = make(map[int32]*PushCategory)
@@ -690,6 +693,45 @@ func fillBettingData(modelPushContents []*model.TgBotPushContent, operationData 
 		})
 	}
 
+	// 今日有效投注
+	if contentMap[base.BettingDataTodayValidBetTitle] != nil {
+		data := make([]*DataItem, 0, len(operationData.TodayEffectiveBet))
+		for _, v := range operationData.TodayEffectiveBet {
+			if v != nil {
+				data = append(data, &DataItem{
+					Currency: v.Currency,
+					Amount:   v.Amount,
+				})
+			}
+		}
+
+		categoryMap.Contents = append(categoryMap.Contents, &PushContent{
+			Title:  base.BettingDataTodayValidBetTitle,
+			Status: base.PushContentStatusEnable,
+			Sort:   contentMap[base.BettingDataTodayValidBetTitle].Sort,
+			Data:   data,
+		})
+	}
+
+	// 昨日有效投注
+	if contentMap[base.BettingDataYesterdayValidBetTitle] != nil {
+		data := make([]*DataItem, 0, len(operationData.YesterdayEffectiveBet))
+		for _, v := range operationData.YesterdayEffectiveBet {
+			if v != nil {
+				data = append(data, &DataItem{
+					Currency: v.Currency,
+					Amount:   v.Amount,
+				})
+			}
+		}
+		categoryMap.Contents = append(categoryMap.Contents, &PushContent{
+			Title:  base.BettingDataYesterdayValidBetTitle,
+			Status: base.PushContentStatusEnable,
+			Sort:   contentMap[base.BettingDataYesterdayValidBetTitle].Sort,
+			Data:   data,
+		})
+	}
+
 	// 今日会员退水金额
 	if contentMap[base.BettingDataTodayRebateAmountTitle] != nil {
 		data := make([]*DataItem, 0, len(operationData.GetTodayMemberRebateAmount()))
@@ -996,11 +1038,11 @@ func convertToText(categories []*PushCategory, i18nBundle *i18n.Bundle, userLang
 				// 每行最多两个币种
 				for i := 0; i < len(content.Data); i += 2 {
 
-					line := formatDataItem(content.Data[i])
+					line := formatDataItem(content.Data[i], i18nBundle, userLang)
 
 					// 第二个币种
 					if i+1 < len(content.Data) {
-						line += " | " + formatDataItem(content.Data[i+1])
+						line += " | " + formatDataItem(content.Data[i+1], i18nBundle, userLang)
 					}
 
 					builder.WriteString(line + "\n")
@@ -1020,17 +1062,18 @@ func convertToText(categories []*PushCategory, i18nBundle *i18n.Bundle, userLang
 }
 
 // 格式化单个币种
-func formatDataItem(item *DataItem) string {
+func formatDataItem(item *DataItem, i18nBundle *i18n.Bundle, userLang string) string {
 	if item == nil {
 		return ""
 	}
 
+	totalUserCountSuffix := titleLangFormat(i18nBundle, userLang, base.TotalUserCountSuffix)
 	if item.UserCount > 0 {
-		return fmt.Sprintf("%s：%s%d%s",
+		return fmt.Sprintf("%s：%s | %d%s",
 			item.Currency,
 			item.Amount,
 			item.UserCount,
-			base.TotalUserCountSuffix,
+			totalUserCountSuffix,
 		)
 	}
 

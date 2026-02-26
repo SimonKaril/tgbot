@@ -10,6 +10,7 @@ import (
 	"git.168tzi.com/cash/tgbot/internal/base"
 	"git.168tzi.com/cash/tgbot/internal/dao/model"
 	"github.com/samber/lo"
+	"github.com/zeromicro/go-zero/core/logx"
 	"gorm.io/gorm"
 )
 
@@ -56,6 +57,8 @@ func GetPushExtraListActivity(ctx context.Context, botIds []int64) (map[int64]*m
 
 // 获取receiverid列表
 func GetReceiverIDListActivity(ctx context.Context, botId int64, receiverUserNameList []string) ([]int64, error) {
+	logx.WithContext(ctx).Infof("GetReceiverIDListActivity botId: %d, receiverUserNameList: %+v", botId, receiverUserNameList)
+
 	pushExtra, err := svcCtx.DBOperator.TgBotPushExtraDao.FindByBotID(ctx, botId)
 	if err != nil {
 		return nil, fmt.Errorf("find by bot id err: %w", err)
@@ -65,10 +68,14 @@ func GetReceiverIDListActivity(ctx context.Context, botId int64, receiverUserNam
 		return nil, fmt.Errorf("push extra not found")
 	}
 
+	logx.WithContext(ctx).Infof("GetReceiverIDListActivity push extra: %+v", pushExtra)
+
 	receiverList, err := svcCtx.DBOperator.TgBotPushReceiversDao.FindByReceiverNameList(ctx, pushExtra.ReceiverIDs)
 	if err != nil {
 		return nil, fmt.Errorf("find by receiver name list err: %w", err)
 	}
+
+	logx.WithContext(ctx).Infof("GetReceiverIDListActivity receiver list: %+v", receiverList)
 
 	receiverTGIDList := make([]int64, len(receiverList))
 	for _, receiver := range receiverList {

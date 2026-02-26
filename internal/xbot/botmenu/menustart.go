@@ -310,20 +310,23 @@ func savePushReceiver(ctx context.Context, dBOperator *db.DBOperator, b *bot.Bot
 		return errors.New("push extra not found")
 	}
 
-	if !lo.Contains(pushExtra.ReceiverIDs, tgUpdate.UserName) {
-		logx.WithContext(ctx).Infof("SavePushReceiver user name not in receivers, userName(%s), receivers(%+v)", tgUpdate.UserName, pushExtra.ReceiverIDs)
+	currentName := "@" + tgUpdate.UserName
+	if !lo.Contains(pushExtra.ReceiverIDs, currentName) {
+		logx.WithContext(ctx).Infof("SavePushReceiver user name not in receivers, userName(%s), receivers(%+v)", currentName, pushExtra.ReceiverIDs)
 		return nil
 	}
 
-	pushReceiver, err := dBOperator.TgBotPushReceiversDao.FindByReceiverName(ctx, tgUpdate.UserName)
+	pushReceiver, err := dBOperator.TgBotPushReceiversDao.FindByReceiverName(ctx, currentName)
 	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
-		logx.WithContext(ctx).Infof("SavePushReceiver find by receiver name err, receiverName(%s), err(%+v)", tgUpdate.UserName, err)
+		logx.WithContext(ctx).Infof("SavePushReceiver find by receiver name err, receiverName(%s), err(%+v)", currentName, err)
 		return err
 	}
-	if pushReceiver == nil {
+
+	logx.WithContext(ctx).Infof("SavePushReceiver pushReceiver(%+v), tgUpdate.UserId(%d)", pushReceiver, tgUpdate.UserId)
+	if pushReceiver == nil || pushReceiver.ReceiverTGID != tgUpdate.UserId {
 		pushReceiver := model.TgBotPushReceiver{
 			ReceiverType: pushExtra.ReceiverType,
-			ReceiverName: tgUpdate.UserName,
+			ReceiverName: currentName,
 			ReceiverTGID: tgUpdate.UserId,
 			CreatedAt:    time.Now().UnixMilli(),
 			UpdatedAt:    time.Now().UnixMilli(),

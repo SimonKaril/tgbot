@@ -168,10 +168,12 @@ func TestBuildPushMessage(t *testing.T) {
 		// 投注数据
 		{Category: base.PushCategoryBetting, CategoryName: "投注数据", CategorySortOrder: 2, Title: "今日投注人数", TitleSortOrder: 1, Status: base.PushContentStatusEnable},
 		{Category: base.PushCategoryBetting, CategoryName: "投注数据", CategorySortOrder: 2, Title: "昨日投注人数", TitleSortOrder: 2, Status: base.PushContentStatusEnable},
-		{Category: base.PushCategoryBetting, CategoryName: "投注数据", CategorySortOrder: 2, Title: "今日会员返水金额", TitleSortOrder: 3, Status: base.PushContentStatusEnable},
-		{Category: base.PushCategoryBetting, CategoryName: "投注数据", CategorySortOrder: 2, Title: "昨日会员返水金额", TitleSortOrder: 4, Status: base.PushContentStatusEnable},
-		{Category: base.PushCategoryBetting, CategoryName: "投注数据", CategorySortOrder: 2, Title: "今日代理返水金额", TitleSortOrder: 5, Status: base.PushContentStatusEnable},
-		{Category: base.PushCategoryBetting, CategoryName: "投注数据", CategorySortOrder: 2, Title: "昨日代理返水金额", TitleSortOrder: 6, Status: base.PushContentStatusEnable},
+		{Category: base.PushCategoryBetting, CategoryName: "投注数据", CategorySortOrder: 2, Title: "今日有效投注", TitleSortOrder: 3, Status: base.PushContentStatusEnable},
+		{Category: base.PushCategoryBetting, CategoryName: "投注数据", CategorySortOrder: 2, Title: "昨日有效投注", TitleSortOrder: 4, Status: base.PushContentStatusEnable},
+		{Category: base.PushCategoryBetting, CategoryName: "投注数据", CategorySortOrder: 2, Title: "今日会员返水金额", TitleSortOrder: 5, Status: base.PushContentStatusEnable},
+		{Category: base.PushCategoryBetting, CategoryName: "投注数据", CategorySortOrder: 2, Title: "昨日会员返水金额", TitleSortOrder: 6, Status: base.PushContentStatusEnable},
+		{Category: base.PushCategoryBetting, CategoryName: "投注数据", CategorySortOrder: 2, Title: "今日代理返水金额", TitleSortOrder: 7, Status: base.PushContentStatusEnable},
+		{Category: base.PushCategoryBetting, CategoryName: "投注数据", CategorySortOrder: 2, Title: "昨日代理返水金额", TitleSortOrder: 8, Status: base.PushContentStatusEnable},
 		// 注册登录数据
 		{Category: base.PushCategoryRegisterLogin, CategoryName: "注册登录数据", CategorySortOrder: 4, Title: "今日登录人数", TitleSortOrder: 1, Status: base.Switch_On},
 		{Category: base.PushCategoryRegisterLogin, CategoryName: "注册登录数据", CategorySortOrder: 4, Title: "昨日登录人数", TitleSortOrder: 2, Status: base.Switch_On},
@@ -306,6 +308,14 @@ func TestBuildPushMessage(t *testing.T) {
 			{Currency: "USD", Amount: "111"},
 		},
 		YesterdayMemberRebateAmount: []*reports.AmountInfo{
+			{Currency: "CNY", Amount: "6666"},
+			{Currency: "USD", Amount: "111"},
+		},
+		TodayEffectiveBet: []*reports.AmountInfo{
+			{Currency: "CNY", Amount: "6666"},
+			{Currency: "USD", Amount: "111"},
+		},
+		YesterdayEffectiveBet: []*reports.AmountInfo{
 			{Currency: "CNY", Amount: "6666"},
 			{Currency: "USD", Amount: "111"},
 		},

@@ -125,6 +125,10 @@ func loadRpcClient(c config.Config) *rpcclient.RpcClient {
 		UserGroupMemberVipCli: nil,
 		UserGroupMemberVipCfg: c.UserGroupRpc,
 		UserGroupMemberVipMtx: new(sync.Mutex),
+
+		ReportsCli: nil,
+		ReportsCfg: c.ReportsRpc,
+		ReportsMtx: new(sync.Mutex),
 	}
 
 	return rpcCli
