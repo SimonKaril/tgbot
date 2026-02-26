@@ -316,10 +316,19 @@ func (l *AddBotLogic) createPushbotInfo(in *tgbot.AddBotRequest, isCreate bool) 
 		PublishTimeZone: in.PushConfig.PushTimezone,
 		PublishTime:     in.PushConfig.PushTime,
 	}
-	err = l.svcCtx.DBOperator.TgBotPushExtraDao.Create(l.ctx, pushExtra)
-	if err != nil {
-		l.Logger.Errorf("AddBot CreatePushbotInfo err in(%+v), err(%+v)", in, err)
-		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
+
+	if isCreate {
+		err = l.svcCtx.DBOperator.TgBotPushExtraDao.Create(l.ctx, pushExtra)
+		if err != nil {
+			l.Logger.Errorf("AddBot CreatePushbotInfo err in(%+v), err(%+v)", in, err)
+			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
+		}
+	} else {
+		err = l.svcCtx.DBOperator.TgBotPushExtraDao.Update(l.ctx, &pushExtra)
+		if err != nil {
+			l.Logger.Errorf("AddBot UpdatePushbotInfo err in(%+v), err(%+v)", in, err)
+			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
+		}
 	}
 
 	if in.PushConfig.PushCycle == base.PushCycleHour {

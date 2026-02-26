@@ -8,8 +8,8 @@
   "vip_level_not_found": "Tài khoản hiện tại chưa có cấp độ VIP",
 
 
-  "total_user_count": "Tổng số người dùng ",
-	"total_user_count_suffix": " người",
+  "total_user_count": "Tổng số người dùng",
+	"total_user_count_suffix": "người",
 	"no_data": "Không có dữ liệu",
 	"operation_data_category_title": "Dữ liệu hoạt động của Cơ sở",
 	"operation_data_today_win_loss_title": "Lợi nhuận hôm nay",
@@ -38,6 +38,8 @@
 	"betting_data_category_title": "Dữ liệu đặt cược",
 	"betting_data_today_user_count_title": "Số người đặt cược hôm nay",
 	"betting_data_yesterday_user_count_title": "Số người đặt cược hôm qua",
+	"betting_data_today_valid_bet_title": "Số tiền đặt cược hôm nay",
+	"betting_data_yesterday_valid_bet_title": "Số tiền đặt cược hôm qua",
 	"betting_data_today_rebate_amount_title": "Số tiền hoa hồng đặt cược hôm nay",
 	"betting_data_yesterday_rebate_amount_title": "Số tiền hoa hồng đặt cược hôm qua",
 	"betting_data_today_agent_rebate_amount_title": "Số tiền hoa hồng đặt cược của đại lý hôm nay",
