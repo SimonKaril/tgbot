@@ -64,7 +64,7 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 		}
 		if botInfo != nil && botInfo.ID > 0 {
 			l.Logger.Errorf("AddBot bot exist in(%+v)", in)
-			return packageBaseResponse(svcErr.SvcErrorTgBotSameToken, svcErr.ErrorSvcErrorTgBotSameTokenTxt), nil
+			return packageBaseResponse(svcErr.SvcErrorTgbotAlreadyBind, svcErr.ErrorTgbotAlreadyBindTxt), nil
 		}
 	}
 
