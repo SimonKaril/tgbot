@@ -56,18 +56,6 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 		}
 	}
 
-	if in.BotToken != "" {
-		botInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByToken(l.ctx, in.BotToken)
-		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
-			l.Logger.Errorf("AddBot FindByToken err in(%+v), err(%+v)", in, err)
-			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
-		}
-		if botInfo != nil && botInfo.ID > 0 {
-			l.Logger.Errorf("AddBot bot exist in(%+v)", in)
-			return packageBaseResponse(svcErr.SvcErrorTgbotAlreadyBind, svcErr.ErrorTgbotAlreadyBindTxt), nil
-		}
-	}
-
 	existBot, ok := l.svcCtx.BotManager.GetBot(l.ctx, in.BotToken)
 	// 已存在、并且公司id不一样不允许添加
 	if ok && (existBot.GetCompanyID() != in.CompanyId || existBot.GetAgentID() != in.AgentId) {
@@ -86,6 +74,18 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 		l.Logger.Errorf("AddBot FindByCompanyIDAndAgentIDAndBotType err in(%+v), err(%+v)", in, err)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
+	}
+
+	if in.BotToken != "" {
+		existBotInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByToken(l.ctx, in.BotToken)
+		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			l.Logger.Errorf("AddBot FindByToken err in(%+v), err(%+v)", in, err)
+			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
+		}
+		if existBotInfo != nil && existBotInfo.ID > 0 && existBotInfo.CompanyID != in.CompanyId && existBotInfo.AgentID != in.AgentId {
+			l.Logger.Errorf("AddBot bot exist in(%+v)", in)
+			return packageBaseResponse(svcErr.SvcErrorTgbotAlreadyBind, svcErr.ErrorTgbotAlreadyBindTxt), nil
+		}
 	}
 
 	if botInfo.ID > 0 && (in.IsAdd == 1) {
