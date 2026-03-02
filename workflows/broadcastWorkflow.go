@@ -7,6 +7,7 @@ import (
 
 	"git.168tzi.com/cash/common/protocol/reports"
 	"git.168tzi.com/cash/common/protocol/system"
+	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/tgbot/internal/base"
 	"git.168tzi.com/cash/tgbot/internal/dao/model"
@@ -124,8 +125,15 @@ func BroadcastTgbotMessageWorkflow(ctx workflow.Context, args *WorkflowArgs) err
 			continue
 		}
 
+		companyInfo := &users.User{}
+		err = workflow.ExecuteActivity(ctx, GetCompanyInfoActivity, botToken.CompanyID).Get(ctx, &companyInfo)
+		if err != nil {
+			logx.WithContext(traceCtx).Errorf("BroadcastTgbotMessageWorkflow get company info err, botId(%d), err(%+v)", botId, err)
+			continue
+		}
+
 		userLang := botMap[botId].DefLang
-		buildMessage := buildPushMessage(traceCtx, pushExtra, operationData, svcCtx.I18nBundle, userLang)
+		buildMessage := buildPushMessage(traceCtx, pushExtra, operationData, companyInfo.OpenCurrency, svcCtx.I18nBundle, userLang)
 		messageMap[botId] = buildMessage
 	}
 

@@ -3,7 +3,9 @@ package workflows
 import (
 	"context"
 	"fmt"
+	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -13,6 +15,8 @@ import (
 	"github.com/nicksnyder/go-i18n/v2/i18n"
 	"github.com/samber/lo"
 	"github.com/zeromicro/go-zero/core/logx"
+	"golang.org/x/text/language"
+	"golang.org/x/text/message"
 )
 
 type WorkflowArgs struct {
@@ -58,7 +62,7 @@ func GetTgbotPushWorkflowID(pushCycle int32, pushTimeZone string, pushTime int32
 	return fmt.Sprintf("tgbot-push-workflow-%d-%s-%d-%d", pushCycle, pushTimeZone, pushTime, time.Now().UnixMilli())
 }
 
-func buildPushMessage(ctx context.Context, pushExtra *model.TgBotPushExtra, operationData *reports.GetOperationStatsForBotResponse, i18nBundle *i18n.Bundle, userLang string) string {
+func buildPushMessage(ctx context.Context, pushExtra *model.TgBotPushExtra, operationData *reports.GetOperationStatsForBotResponse, openCurrency []string, i18nBundle *i18n.Bundle, userLang string) string {
 	if pushExtra == nil {
 		logx.WithContext(ctx).Errorf("push extra is nil")
 		return ""
@@ -74,15 +78,15 @@ func buildPushMessage(ctx context.Context, pushExtra *model.TgBotPushExtra, oper
 		categoryMap = make(map[int32]*PushCategory)
 	)
 
-	filledOperationData := fillOperationData(pushExtra.PushContent.Data(), operationData)
+	filledOperationData := fillOperationData(pushExtra.PushContent.Data(), operationData, openCurrency)
 	if filledOperationData != nil && len(filledOperationData.Contents) > 0 {
 		categoryMap[base.PushCategoryOperation] = filledOperationData
 	}
-	filledFinancialData := fillFinancialData(pushExtra.PushContent.Data(), operationData)
+	filledFinancialData := fillFinancialData(pushExtra.PushContent.Data(), operationData, openCurrency)
 	if filledFinancialData != nil && len(filledFinancialData.Contents) > 0 {
 		categoryMap[base.PushCategoryFinancial] = filledFinancialData
 	}
-	filledBettingData := fillBettingData(pushExtra.PushContent.Data(), operationData)
+	filledBettingData := fillBettingData(pushExtra.PushContent.Data(), operationData, openCurrency)
 	if filledBettingData != nil && len(filledBettingData.Contents) > 0 {
 		categoryMap[base.PushCategoryBetting] = filledBettingData
 	}
@@ -98,7 +102,7 @@ func buildPushMessage(ctx context.Context, pushExtra *model.TgBotPushExtra, oper
 	return convertToText(categories, i18nBundle, userLang)
 }
 
-func fillOperationData(modelPushContents []*model.TgBotPushContent, operationData *reports.GetOperationStatsForBotResponse) *PushCategory {
+func fillOperationData(modelPushContents []*model.TgBotPushContent, operationData *reports.GetOperationStatsForBotResponse, openCurrency []string) *PushCategory {
 	var (
 		categoryMap       = &PushCategory{}
 		categoryName      = base.OperationDataCategoryTitle
@@ -140,6 +144,7 @@ func fillOperationData(modelPushContents []*model.TgBotPushContent, operationDat
 				})
 			}
 		}
+		data = fillDefaultDataFromOpenCurrency(data, openCurrency)
 		categoryMap.Contents = append(categoryMap.Contents, &PushContent{
 			Title:  base.OperationDataTodayWinLossTitle,
 			Status: base.PushContentStatusEnable,
@@ -159,6 +164,7 @@ func fillOperationData(modelPushContents []*model.TgBotPushContent, operationDat
 				})
 			}
 		}
+		data = fillDefaultDataFromOpenCurrency(data, openCurrency)
 		categoryMap.Contents = append(categoryMap.Contents, &PushContent{
 			Title:  base.OperationDataYesterdayWinLossTitle,
 			Status: base.PushContentStatusEnable,
@@ -178,6 +184,7 @@ func fillOperationData(modelPushContents []*model.TgBotPushContent, operationDat
 				})
 			}
 		}
+		data = fillDefaultDataFromOpenCurrency(data, openCurrency)
 		categoryMap.Contents = append(categoryMap.Contents, &PushContent{
 			Title:  base.OperationDataTodayDepositWithdrawDiffTitle,
 			Status: base.PushContentStatusEnable,
@@ -197,6 +204,7 @@ func fillOperationData(modelPushContents []*model.TgBotPushContent, operationDat
 				})
 			}
 		}
+		data = fillDefaultDataFromOpenCurrency(data, openCurrency)
 		categoryMap.Contents = append(categoryMap.Contents, &PushContent{
 			Title:  base.OperationDataYesterdayDepositWithdrawDiffTitle,
 			Status: base.PushContentStatusEnable,
@@ -220,6 +228,7 @@ func fillOperationData(modelPushContents []*model.TgBotPushContent, operationDat
 				})
 			}
 		}
+		data = fillDefaultDataFromOpenCurrency(data, openCurrency)
 		categoryMap.Contents = append(categoryMap.Contents, &PushContent{
 			Title:  base.OperationDataTodayDepositTotalTitle,
 			Status: base.PushContentStatusEnable,
@@ -244,6 +253,7 @@ func fillOperationData(modelPushContents []*model.TgBotPushContent, operationDat
 				})
 			}
 		}
+		data = fillDefaultDataFromOpenCurrency(data, openCurrency)
 		categoryMap.Contents = append(categoryMap.Contents, &PushContent{
 			Title:  base.OperationDataYesterdayDepositTotalTitle,
 			Status: base.PushContentStatusEnable,
@@ -268,6 +278,7 @@ func fillOperationData(modelPushContents []*model.TgBotPushContent, operationDat
 				})
 			}
 		}
+		data = fillDefaultDataFromOpenCurrency(data, openCurrency)
 		categoryMap.Contents = append(categoryMap.Contents, &PushContent{
 			Title:  base.OperationDataTodayFirstDepositTitle,
 			Status: base.PushContentStatusEnable,
@@ -292,6 +303,7 @@ func fillOperationData(modelPushContents []*model.TgBotPushContent, operationDat
 				})
 			}
 		}
+		data = fillDefaultDataFromOpenCurrency(data, openCurrency)
 		categoryMap.Contents = append(categoryMap.Contents, &PushContent{
 			Title:  base.OperationDataYesterdayFirstDepositTitle,
 			Status: base.PushContentStatusEnable,
@@ -316,6 +328,7 @@ func fillOperationData(modelPushContents []*model.TgBotPushContent, operationDat
 				})
 			}
 		}
+		data = fillDefaultDataFromOpenCurrency(data, openCurrency)
 		categoryMap.Contents = append(categoryMap.Contents, &PushContent{
 			Title:  base.OperationDataTodaySecondDepositTitle,
 			Status: base.PushContentStatusEnable,
@@ -340,6 +353,7 @@ func fillOperationData(modelPushContents []*model.TgBotPushContent, operationDat
 				})
 			}
 		}
+		data = fillDefaultDataFromOpenCurrency(data, openCurrency)
 		categoryMap.Contents = append(categoryMap.Contents, &PushContent{
 			Title:  base.OperationDataYesterdaySecondDepositTitle,
 			Status: base.PushContentStatusEnable,
@@ -364,6 +378,7 @@ func fillOperationData(modelPushContents []*model.TgBotPushContent, operationDat
 				})
 			}
 		}
+		data = fillDefaultDataFromOpenCurrency(data, openCurrency)
 		categoryMap.Contents = append(categoryMap.Contents, &PushContent{
 			Title:  base.OperationDataTodayThirdDepositTitle,
 			Status: base.PushContentStatusEnable,
@@ -388,6 +403,7 @@ func fillOperationData(modelPushContents []*model.TgBotPushContent, operationDat
 				})
 			}
 		}
+		data = fillDefaultDataFromOpenCurrency(data, openCurrency)
 		categoryMap.Contents = append(categoryMap.Contents, &PushContent{
 			Title:  base.OperationDataYesterdayThirdDepositTitle,
 			Status: base.PushContentStatusEnable,
@@ -412,6 +428,7 @@ func fillOperationData(modelPushContents []*model.TgBotPushContent, operationDat
 				})
 			}
 		}
+		data = fillDefaultDataFromOpenCurrency(data, openCurrency)
 		categoryMap.Contents = append(categoryMap.Contents, &PushContent{
 			Title:  base.OperationDataTodayWithdrawTotalTitle,
 			Status: base.PushContentStatusEnable,
@@ -436,6 +453,7 @@ func fillOperationData(modelPushContents []*model.TgBotPushContent, operationDat
 				})
 			}
 		}
+		data = fillDefaultDataFromOpenCurrency(data, openCurrency)
 		categoryMap.Contents = append(categoryMap.Contents, &PushContent{
 			Title:  base.OperationDataYesterdayWithdrawTotalTitle,
 			Status: base.PushContentStatusEnable,
@@ -459,6 +477,7 @@ func fillOperationData(modelPushContents []*model.TgBotPushContent, operationDat
 				})
 			}
 		}
+		data = fillDefaultDataFromOpenCurrency(data, openCurrency)
 		categoryMap.Contents = append(categoryMap.Contents, &PushContent{
 			Title:  base.OperationDataTodayActivityBonusTitle,
 			Status: base.PushContentStatusEnable,
@@ -482,6 +501,7 @@ func fillOperationData(modelPushContents []*model.TgBotPushContent, operationDat
 				})
 			}
 		}
+		data = fillDefaultDataFromOpenCurrency(data, openCurrency)
 		categoryMap.Contents = append(categoryMap.Contents, &PushContent{
 			Title:  base.OperationDataYesterdayActivityBonusTitle,
 			Status: base.PushContentStatusEnable,
@@ -494,7 +514,7 @@ func fillOperationData(modelPushContents []*model.TgBotPushContent, operationDat
 	return categoryMap
 }
 
-func fillFinancialData(modelPushContents []*model.TgBotPushContent, operationData *reports.GetOperationStatsForBotResponse) *PushCategory {
+func fillFinancialData(modelPushContents []*model.TgBotPushContent, operationData *reports.GetOperationStatsForBotResponse, openCurrency []string) *PushCategory {
 	var (
 		categoryMap       = &PushCategory{}
 		categoryName      = base.FinancialDataCategoryTitle
@@ -536,6 +556,7 @@ func fillFinancialData(modelPushContents []*model.TgBotPushContent, operationDat
 				})
 			}
 		}
+		data = fillDefaultDataFromOpenCurrency(data, openCurrency)
 		categoryMap.Contents = append(categoryMap.Contents, &PushContent{
 			Title:  base.FinancialDataTodayThirdPartyDepositTitle,
 			Status: base.PushContentStatusEnable,
@@ -555,6 +576,7 @@ func fillFinancialData(modelPushContents []*model.TgBotPushContent, operationDat
 				})
 			}
 		}
+		data = fillDefaultDataFromOpenCurrency(data, openCurrency)
 		categoryMap.Contents = append(categoryMap.Contents, &PushContent{
 			Title:  base.FinancialDataYesterdayThirdPartyDepositTitle,
 			Status: base.PushContentStatusEnable,
@@ -574,6 +596,7 @@ func fillFinancialData(modelPushContents []*model.TgBotPushContent, operationDat
 				})
 			}
 		}
+		data = fillDefaultDataFromOpenCurrency(data, openCurrency)
 		categoryMap.Contents = append(categoryMap.Contents, &PushContent{
 			Title:  base.FinancialDataTodaySelfDepositTitle,
 			Status: base.PushContentStatusEnable,
@@ -593,6 +616,7 @@ func fillFinancialData(modelPushContents []*model.TgBotPushContent, operationDat
 				})
 			}
 		}
+		data = fillDefaultDataFromOpenCurrency(data, openCurrency)
 		categoryMap.Contents = append(categoryMap.Contents, &PushContent{
 			Title:  base.FinancialDataYesterdaySelfDepositTitle,
 			Status: base.PushContentStatusEnable,
@@ -612,6 +636,7 @@ func fillFinancialData(modelPushContents []*model.TgBotPushContent, operationDat
 				})
 			}
 		}
+		data = fillDefaultDataFromOpenCurrency(data, openCurrency)
 		categoryMap.Contents = append(categoryMap.Contents, &PushContent{
 			Title:  base.FinancialDataTodayCompanyDepositTitle,
 			Status: base.PushContentStatusEnable,
@@ -631,6 +656,7 @@ func fillFinancialData(modelPushContents []*model.TgBotPushContent, operationDat
 				})
 			}
 		}
+		data = fillDefaultDataFromOpenCurrency(data, openCurrency)
 		categoryMap.Contents = append(categoryMap.Contents, &PushContent{
 			Title:  base.FinancialDataYesterdayCompanyDepositTitle,
 			Status: base.PushContentStatusEnable,
@@ -642,7 +668,7 @@ func fillFinancialData(modelPushContents []*model.TgBotPushContent, operationDat
 	return categoryMap
 }
 
-func fillBettingData(modelPushContents []*model.TgBotPushContent, operationData *reports.GetOperationStatsForBotResponse) *PushCategory {
+func fillBettingData(modelPushContents []*model.TgBotPushContent, operationData *reports.GetOperationStatsForBotResponse, openCurrency []string) *PushCategory {
 	var (
 		categoryMap       = &PushCategory{}
 		categoryName      = base.BettingDataCategoryTitle
@@ -704,7 +730,7 @@ func fillBettingData(modelPushContents []*model.TgBotPushContent, operationData 
 				})
 			}
 		}
-
+		data = fillDefaultDataFromOpenCurrency(data, openCurrency)
 		categoryMap.Contents = append(categoryMap.Contents, &PushContent{
 			Title:  base.BettingDataTodayValidBetTitle,
 			Status: base.PushContentStatusEnable,
@@ -724,6 +750,7 @@ func fillBettingData(modelPushContents []*model.TgBotPushContent, operationData 
 				})
 			}
 		}
+		data = fillDefaultDataFromOpenCurrency(data, openCurrency)
 		categoryMap.Contents = append(categoryMap.Contents, &PushContent{
 			Title:  base.BettingDataYesterdayValidBetTitle,
 			Status: base.PushContentStatusEnable,
@@ -743,6 +770,7 @@ func fillBettingData(modelPushContents []*model.TgBotPushContent, operationData 
 				})
 			}
 		}
+		data = fillDefaultDataFromOpenCurrency(data, openCurrency)
 		categoryMap.Contents = append(categoryMap.Contents, &PushContent{
 			Title:  base.BettingDataTodayRebateAmountTitle,
 			Status: base.PushContentStatusEnable,
@@ -762,6 +790,7 @@ func fillBettingData(modelPushContents []*model.TgBotPushContent, operationData 
 				})
 			}
 		}
+		data = fillDefaultDataFromOpenCurrency(data, openCurrency)
 		categoryMap.Contents = append(categoryMap.Contents, &PushContent{
 			Title:  base.BettingDataYesterdayRebateAmountTitle,
 			Status: base.PushContentStatusEnable,
@@ -781,6 +810,7 @@ func fillBettingData(modelPushContents []*model.TgBotPushContent, operationData 
 				})
 			}
 		}
+		data = fillDefaultDataFromOpenCurrency(data, openCurrency)
 		categoryMap.Contents = append(categoryMap.Contents, &PushContent{
 			Title:  base.BettingDataTodayAgentRebateAmountTitle,
 			Status: base.PushContentStatusEnable,
@@ -800,6 +830,7 @@ func fillBettingData(modelPushContents []*model.TgBotPushContent, operationData 
 				})
 			}
 		}
+		data = fillDefaultDataFromOpenCurrency(data, openCurrency)
 		categoryMap.Contents = append(categoryMap.Contents, &PushContent{
 			Title:  base.BettingDataYesterdayAgentRebateAmountTitle,
 			Status: base.PushContentStatusEnable,
@@ -1021,9 +1052,6 @@ func convertToText(categories []*PushCategory, i18nBundle *i18n.Bundle, userLang
 				// 只有 Total 没有 Data 的情况
 				if content.Total > 0 {
 					builder.WriteString(fmt.Sprintf("%s：%d\n", title, content.Total))
-				} else {
-					noData := titleLangFormat(i18nBundle, userLang, base.NoData)
-					builder.WriteString(fmt.Sprintf("%s：%s\n", title, noData))
 				}
 			} else if len(content.Data) > 0 {
 				// 有 Data 的情况
@@ -1050,8 +1078,7 @@ func convertToText(categories []*PushCategory, i18nBundle *i18n.Bundle, userLang
 			} else {
 				// 既没有 Data 也没有 Total，只输出标题
 				title := titleLangFormat(i18nBundle, userLang, content.Title)
-				noData := titleLangFormat(i18nBundle, userLang, base.NoData)
-				builder.WriteString(fmt.Sprintf("%s：%s\n", title, noData))
+				builder.WriteString(fmt.Sprintf("%s：%s\n", title, "0"))
 			}
 		}
 
@@ -1067,18 +1094,65 @@ func formatDataItem(item *DataItem, i18nBundle *i18n.Bundle, userLang string) st
 		return ""
 	}
 
+	currency, amount := formatMoney(item.Currency, item.Amount)
+
 	totalUserCountSuffix := titleLangFormat(i18nBundle, userLang, base.TotalUserCountSuffix)
-	if item.UserCount > 0 {
+	if item.UserCount >= 0 {
+
 		return fmt.Sprintf("%s：%s | %d%s",
-			item.Currency,
-			item.Amount,
+			currency,
+			amount,
 			item.UserCount,
 			totalUserCountSuffix,
 		)
 	}
 
 	return fmt.Sprintf("%s：%s",
-		item.Currency,
-		item.Amount,
+		currency,
+		amount,
 	)
+}
+
+func formatMoney(currency string, amount string) (string, string) {
+	if currency != base.CurrencyVND {
+		return currency, amount
+	}
+
+	currency = base.CurrencyKVND
+
+	f, err := strconv.ParseFloat(amount, 64)
+	if err != nil {
+		return currency, amount
+	}
+
+	p := message.NewPrinter(language.English)
+	return currency, p.Sprintf("%.2f", f)
+}
+
+func fillDefaultDataFromOpenCurrency(data []*DataItem, openCurrency []string) []*DataItem {
+	existCurrency := make(map[string]bool)
+	for _, item := range data {
+		if item == nil {
+			continue
+		}
+		if slices.Contains(openCurrency, item.Currency) {
+			existCurrency[item.Currency] = true
+			continue
+		}
+	}
+
+	openCurrency = lo.Uniq(openCurrency)
+	currencyMap := make(map[string]string)
+	for _, currency := range openCurrency {
+		currencyMap[currency] = "0"
+
+		if !existCurrency[currency] {
+			data = append(data, &DataItem{
+				Currency: currency,
+				Amount:   "0",
+			})
+		}
+	}
+
+	return data
 }

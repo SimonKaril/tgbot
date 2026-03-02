@@ -205,6 +205,7 @@ func TestBuildPushMessage(t *testing.T) {
 		YesterdayWinLoss: []*reports.AmountInfo{
 			{Currency: "CNY", Amount: "66666"},
 			{Currency: "USD", Amount: "555"},
+			{Currency: "VND", Amount: "66666"},
 		},
 		// 当日充提差
 		TodayDepositWithdrawDiff: []*reports.AmountInfo{
@@ -344,7 +345,7 @@ func TestBuildPushMessage(t *testing.T) {
 
 	i18nBundle := loadI18nBundle()
 	ctx := context.Background()
-	result := buildPushMessage(ctx, pushExtra, operationData, i18nBundle, language.Chinese.String())
+	result := buildPushMessage(ctx, pushExtra, operationData, []string{"CNY", "USD", "VND"}, i18nBundle, language.Chinese.String())
 
 	// 打印结果用于调试
 	t.Logf("Generated message:\n%s", result)
