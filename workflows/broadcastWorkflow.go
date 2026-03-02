@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"git.168tzi.com/cash/common/protocol/reports"
+	"git.168tzi.com/cash/tgbot/internal/base"
 	"git.168tzi.com/cash/tgbot/internal/dao/model"
 	"github.com/samber/lo"
 	"github.com/zeromicro/go-zero/core/logx"
@@ -104,6 +105,12 @@ func BroadcastTgbotMessageWorkflow(ctx workflow.Context, args *WorkflowArgs) err
 			logx.WithContext(traceCtx).Errorf("BroadcastTgbotMessageWorkflow find bot token err, botId(%d), err(%+v)", botId, err)
 			continue
 		}
+
+		if botToken.Status == base.Switch_Off {
+			logx.WithContext(traceCtx).Infof("BroadcastTgbotMessageWorkflow bot token status is off, botId(%d)", botId)
+			continue
+		}
+
 		err = workflow.ExecuteActivity(ctx, GetOperationDataActivity, botToken.CompanyID, botToken.AgentID).Get(ctx, &operationData)
 		if err != nil {
 			logx.WithContext(traceCtx).Errorf("BroadcastTgbotMessageWorkflow get operation data err, botId(%d), err(%+v)", botId, err)
@@ -119,7 +126,11 @@ func BroadcastTgbotMessageWorkflow(ctx workflow.Context, args *WorkflowArgs) err
 	for botId, receiverTGIDList := range receiverIdMap {
 		for _, receiverTGID := range receiverTGIDList {
 			botToken := botMap[botId].BotToken
-			message := messageMap[botId]
+			message, ok := messageMap[botId]
+			if !ok || message == "" {
+				continue
+			}
+
 			err := workflow.ExecuteActivity(ctx, BroadcastTgbotMessageWorkflowActivity, botToken, receiverTGID, message).Get(ctx, nil)
 			if err != nil {
 				logx.WithContext(traceCtx).Errorf("BroadcastTgbotMessageWorkflow broadcast tgbot message err, botToken(%s), receiverTGID(%d), err(%+v)", botToken, receiverTGID, err)
