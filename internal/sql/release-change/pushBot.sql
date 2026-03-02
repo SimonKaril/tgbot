@@ -35,12 +35,15 @@ CREATE TABLE `tg_bot_push_contents`
     PRIMARY KEY (`id`)
 ) COMMENT '电报机器人推送内容表';
 
+ALTER TABLE tg_bot_tokens
+MODIFY COLUMN description VARCHAR(1000) NOT NULL DEFAULT '' COMMENT 'tgBot描述';
+
 insert into tg_bot_push_contents (category, category_name, title, status) values (1, 'C端运营数据','当日输赢', 1);
 insert into tg_bot_push_contents (category, category_name, title, status) values (1, 'C端运营数据','昨日输赢', 1);
 insert into tg_bot_push_contents (category, category_name, title, status) values (1, 'C端运营数据','当日充提差', 1);
-insert into tg_bot_push_contents (category, category_name, title, status) values (1, 'C端运营数据','当日充提差', 1);
+insert into tg_bot_push_contents (category, category_name, title, status) values (1, 'C端运营数据','昨日充提差', 1);
 insert into tg_bot_push_contents (category, category_name, title, status) values (1, 'C端运营数据','当日充值总额', 1);
-insert into tg_bot_push_contents (category, category_name, title, status) values (1, 'C端运营数据','当日提现总额', 1);
+insert into tg_bot_push_contents (category, category_name, title, status) values (1, 'C端运营数据','昨日充值总额', 1);
 insert into tg_bot_push_contents (category, category_name, title, status) values (1, 'C端运营数据','今日首存金额/人数', 1);
 insert into tg_bot_push_contents (category, category_name, title, status) values (1, 'C端运营数据','昨日首存金额/人数', 1);
 insert into tg_bot_push_contents (category, category_name, title, status) values (1, 'C端运营数据','今日二存金额/人数', 1);
