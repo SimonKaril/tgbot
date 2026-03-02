@@ -31,6 +31,7 @@ func Init(svc *svc.ServiceContext) []worker.Worker {
 	broadcastWorker.RegisterActivity(GetPushExtraListActivity)
 	broadcastWorker.RegisterActivity(GetReceiverIDListActivity)
 	broadcastWorker.RegisterActivity(BroadcastTgbotMessageWorkflowActivity)
+	broadcastWorker.RegisterActivity(GetCompanyInfoActivity)
 
 	return workers
 }

@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"git.168tzi.com/cash/common/protocol/reports"
+	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/tgbot/internal/base"
 	"git.168tzi.com/cash/tgbot/internal/dao/model"
@@ -104,4 +105,21 @@ func GetOperationDataActivity(ctx context.Context, companyID int64, agentID int6
 	}
 
 	return response, nil
+}
+
+func GetCompanyInfoActivity(ctx context.Context, companyID int64) (*users.User, error) {
+	user, err := svcCtx.RpcCli.GetUserRpcClient().GetUserInfoByUserId(ctx, &users.GetUserInfoByUserIdRequest{UserId: companyID})
+	if err != nil {
+		return nil, fmt.Errorf("get user info by user id err: %w", err)
+	}
+
+	if user == nil {
+		return nil, fmt.Errorf("user not found")
+	}
+
+	if user.BaseResp.Code != svcErr.Success {
+		return nil, fmt.Errorf("get user info by user id err: %s", user.BaseResp.Message)
+	}
+
+	return user.User, nil
 }

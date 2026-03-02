@@ -256,3 +256,8 @@ var TitleKeyMap = map[string]string{
 	RegisterLoginDataTodayIosRegisterUserCountTitle:         RegisterLoginDataTodayIosRegisterUserCountTitleKey,
 	RegisterLoginDataYesterdayIosRegisterUserCountTitle:     RegisterLoginDataYesterdayIosRegisterUserCountTitleKey,
 }
+
+const (
+	CurrencyVND  = "VND"
+	CurrencyKVND = "KVND"
+)
