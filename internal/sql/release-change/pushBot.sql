@@ -36,7 +36,7 @@ CREATE TABLE `tg_bot_push_contents`
 ) COMMENT '电报机器人推送内容表';
 
 ALTER TABLE tg_bot_tokens
-MODIFY COLUMN description VARCHAR(1000) NOT NULL DEFAULT '' COMMENT 'tgBot描述';
+MODIFY COLUMN description VARCHAR(2000) NOT NULL DEFAULT '' COMMENT 'tgBot描述';
 
 insert into tg_bot_push_contents (category, category_name, title, status) values (1, 'C端运营数据','当日输赢', 1);
 insert into tg_bot_push_contents (category, category_name, title, status) values (1, 'C端运营数据','昨日输赢', 1);

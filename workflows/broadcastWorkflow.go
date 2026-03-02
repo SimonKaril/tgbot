@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"git.168tzi.com/cash/common/protocol/reports"
+	"git.168tzi.com/cash/common/protocol/system"
+	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/tgbot/internal/base"
 	"git.168tzi.com/cash/tgbot/internal/dao/model"
 	"github.com/samber/lo"
@@ -106,6 +108,11 @@ func BroadcastTgbotMessageWorkflow(ctx workflow.Context, args *WorkflowArgs) err
 			continue
 		}
 
+		if !checkCompanyTgBotIsOpen(traceCtx, botToken.CompanyID) {
+			logx.WithContext(traceCtx).Infof("BroadcastTgbotMessageWorkflow company tg bot is not open, companyId(%d)", botToken.CompanyID)
+			continue
+		}
+
 		if botToken.Status == base.Switch_Off {
 			logx.WithContext(traceCtx).Infof("BroadcastTgbotMessageWorkflow bot token status is off, botId(%d)", botId)
 			continue
@@ -167,4 +174,30 @@ func BroadcastTgbotMessageWorkflowActivity(ctx context.Context, botToken string,
 		return nil
 	}
 	return nil
+}
+
+func checkCompanyTgBotIsOpen(ctx context.Context, companyId int64) bool {
+	logx.WithContext(ctx).Infof("checkCompanyTgBotIsOpen companyID(%d)", companyId)
+
+	companyOtherInfo, err := svcCtx.RpcCli.GetSystemRpcClient().GetCompanyOtherInfo(ctx, &system.GetCompanyOtherInfoRequest{UserId: companyId})
+	if err != nil {
+		logx.WithContext(ctx).Errorf("checkCompanyTgBotStatus GetCompanyOtherInfo error: %v", err)
+		return false
+	}
+	if companyOtherInfo == nil {
+		logx.WithContext(ctx).Errorf("checkCompanyTgBotStatus companyID(%d) companyOtherInfo is nil", companyId)
+		return false
+	}
+
+	if companyOtherInfo.BaseResp.Code != svcErr.Success {
+		logx.WithContext(ctx).Errorf("checkCompanyTgBotStatus companyID(%d) companyOtherInfo.BaseResp.Code(%d)", companyId, companyOtherInfo.BaseResp.Code)
+		return false
+	}
+
+	logx.WithContext(ctx).Infof("checkCompanyTgBotIsOpen companyOtherInfo(%+v)", companyOtherInfo)
+	if companyOtherInfo.CompanyOtherInfo.TgBotSwitch == int32(system.SwitchStatus_ON) {
+		return true
+	}
+
+	return false
 }

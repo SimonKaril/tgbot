@@ -8,7 +8,7 @@ CREATE TABLE `tg_bot_tokens` (
   `bot_type` int NOT NULL DEFAULT '2' COMMENT 'Bot类型: 1=公告 2=客服 3 推送 99=其他',
   `bot_name` varchar(126) NOT NULL DEFAULT '' COMMENT 'bot 名称',
   `bot_token` varchar(126) NOT NULL DEFAULT '' COMMENT 'bot token',
-  `description` varchar(1000) NOT NULL DEFAULT '' COMMENT 'tgBot描述',
+  `description` varchar(2000) NOT NULL DEFAULT '' COMMENT 'tgBot描述',
   `def_lang` varchar(16) NOT NULL DEFAULT 'zh' COMMENT '默认语言',
   `welcome_switch` tinyint NOT NULL DEFAULT '1' COMMENT '欢迎语开关: 1=启用 2=禁用',
   `main_menu_switch` tinyint NOT NULL DEFAULT '1' COMMENT '主菜单开关: 1=启用 2=禁用',
