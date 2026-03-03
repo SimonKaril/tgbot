@@ -1050,25 +1050,36 @@ func convertToText(categories []*PushCategory, i18nBundle *i18n.Bundle, userLang
 			title := titleLangFormat(i18nBundle, userLang, content.Title)
 			if len(content.Data) == 0 && content.Total >= 0 {
 				// 只有 Total 没有 Data 的情况
-				builder.WriteString(fmt.Sprintf("%s：%d\n", title, content.Total))
+				needFillPerson := needFillPersonSuffix(content)
+				if needFillPerson {
+					personSuffix := titleLangFormat(i18nBundle, userLang, base.TotalUserCountSuffix)
+					builder.WriteString(fmt.Sprintf("%s：%d%s\n", title, content.Total, personSuffix))
+				} else {
+					builder.WriteString(fmt.Sprintf("%s：%d\n", title, content.Total))
+				}
 			} else if len(content.Data) > 0 {
 				// 有 Data 的情况
 				titleLine := title
+				needFill := needFillUserCountSuffix(content)
 				if content.Total > 0 {
-					totalUserCount := titleLangFormat(i18nBundle, userLang, base.TotaUserCount)
-					totalUserCountSuffix := titleLangFormat(i18nBundle, userLang, base.TotalUserCountSuffix)
-					titleLine = fmt.Sprintf("%s：%s%d%s", title, totalUserCount, content.Total, totalUserCountSuffix)
+					if needFill {
+						totalUserCount := titleLangFormat(i18nBundle, userLang, base.TotaUserCount)
+						totalUserCountSuffix := titleLangFormat(i18nBundle, userLang, base.TotalUserCountSuffix)
+						titleLine = fmt.Sprintf("%s：%s%d%s", title, totalUserCount, content.Total, totalUserCountSuffix)
+					} else {
+						titleLine = fmt.Sprintf("%s：%d", title, content.Total)
+					}
 				}
 				builder.WriteString(fmt.Sprintf("%s：\n", titleLine))
 
 				// 每行最多两个币种
 				for i := 0; i < len(content.Data); i += 2 {
 
-					line := formatDataItem(content.Data[i], i18nBundle, userLang)
+					line := formatDataItem(content.Data[i], i18nBundle, userLang, needFill)
 
 					// 第二个币种
 					if i+1 < len(content.Data) {
-						line += " | " + formatDataItem(content.Data[i+1], i18nBundle, userLang)
+						line += " | " + formatDataItem(content.Data[i+1], i18nBundle, userLang, needFill)
 					}
 
 					builder.WriteString(line + "\n")
@@ -1087,7 +1098,7 @@ func convertToText(categories []*PushCategory, i18nBundle *i18n.Bundle, userLang
 }
 
 // 格式化单个币种
-func formatDataItem(item *DataItem, i18nBundle *i18n.Bundle, userLang string) string {
+func formatDataItem(item *DataItem, i18nBundle *i18n.Bundle, userLang string, needFillUserCountSuffix bool) string {
 	if item == nil {
 		return ""
 	}
@@ -1095,8 +1106,7 @@ func formatDataItem(item *DataItem, i18nBundle *i18n.Bundle, userLang string) st
 	currency, amount := formatMoney(item.Currency, item.Amount)
 
 	totalUserCountSuffix := titleLangFormat(i18nBundle, userLang, base.TotalUserCountSuffix)
-	if item.UserCount >= 0 {
-
+	if item.UserCount >= 0 && needFillUserCountSuffix {
 		return fmt.Sprintf("%s：%s | %d%s",
 			currency,
 			amount,
@@ -1153,4 +1163,40 @@ func fillDefaultDataFromOpenCurrency(data []*DataItem, openCurrency []string) []
 	}
 
 	return data
+}
+
+func needFillUserCountSuffix(content *PushContent) bool {
+	noNeedUserCountSuffix := []string{
+		base.FinancialDataTodayCompanyDepositTitle,
+		base.FinancialDataYesterdayCompanyDepositTitle,
+		base.FinancialDataTodayThirdPartyDepositTitle,
+		base.FinancialDataYesterdayThirdPartyDepositTitle,
+		base.FinancialDataTodaySelfDepositTitle,
+		base.FinancialDataYesterdaySelfDepositTitle,
+
+		base.BettingDataTodayAgentRebateAmountTitle,
+		base.BettingDataYesterdayAgentRebateAmountTitle,
+		base.BettingDataTodayRebateAmountTitle,
+		base.BettingDataYesterdayRebateAmountTitle,
+		base.BettingDataTodayValidBetTitle,
+		base.BettingDataYesterdayValidBetTitle,
+
+		base.OperationDataTodayWinLossTitle,
+		base.OperationDataYesterdayWinLossTitle,
+		base.OperationDataTodayDepositWithdrawDiffTitle,
+		base.OperationDataYesterdayDepositWithdrawDiffTitle,
+	}
+	return !slices.Contains(noNeedUserCountSuffix, content.Title)
+}
+
+func needFillPersonSuffix(content *PushContent) bool {
+	noNeedPersionSuffix := []string{
+		base.RegisterLoginDataTodayBindPhoneUserCountTitle,
+		base.RegisterLoginDataYesterdayBindPhoneUserCountTitle,
+		base.RegisterLoginDataYesterdayAndroidRegisterUserCountTitle,
+		base.RegisterLoginDataYesterdayIosRegisterUserCountTitle,
+		base.RegisterLoginDataTodayIosRegisterUserCountTitle,
+		base.RegisterLoginDataTodayAndroidRegisterUserCountTitle,
+	}
+	return slices.Contains(noNeedPersionSuffix, content.Title)
 }
