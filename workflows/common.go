@@ -1050,9 +1050,7 @@ func convertToText(categories []*PushCategory, i18nBundle *i18n.Bundle, userLang
 			title := titleLangFormat(i18nBundle, userLang, content.Title)
 			if len(content.Data) == 0 && content.Total >= 0 {
 				// 只有 Total 没有 Data 的情况
-				if content.Total > 0 {
-					builder.WriteString(fmt.Sprintf("%s：%d\n", title, content.Total))
-				}
+				builder.WriteString(fmt.Sprintf("%s：%d\n", title, content.Total))
 			} else if len(content.Data) > 0 {
 				// 有 Data 的情况
 				titleLine := title
