@@ -201,6 +201,7 @@ func (l *AddOrUpdateMenuLogic) addMenu(in *tgbot.AddOrUpdateMenuRequest, menus *
 		BotToken:  botInfo.BotToken,
 		CompanyID: in.CompanyId,
 		AgentID:   in.AgentId,
+		BotID:     botInfo.ID,
 		OwnerType: ownerType,
 		Menus:     datatypes.JSONSlice[int64](menusSlice),
 		CreateBy:  in.UserId,
@@ -270,6 +271,7 @@ func (l *AddOrUpdateMenuLogic) updateMenu(in *tgbot.AddOrUpdateMenuRequest) (*tg
 		ParentID: in.ParentId,
 		Type:     in.Type,
 		UpdateBy: in.UserId,
+		BotID:    originalMenu.BotID,
 	}
 
 	err = l.svcCtx.DBOperator.TgBotMenusDao.Update(l.ctx, menu)
