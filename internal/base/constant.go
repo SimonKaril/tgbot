@@ -261,3 +261,10 @@ const (
 	CurrencyVND  = "VND"
 	CurrencyKVND = "KVND"
 )
+
+const (
+	BotTagAnnouncement    = 1
+	BotTagCustomerService = 2
+	BotTagPush            = 3
+	BotTagOther           = 99
+)

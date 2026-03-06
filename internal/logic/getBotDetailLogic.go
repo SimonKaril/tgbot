@@ -49,9 +49,9 @@ func (l *GetBotDetailLogic) GetBotDetail(in *tgbot.GetBotDetailRequest) (*tgbot.
 		}, nil
 	}
 	// 获取tgbot所有菜单
-	menus, err := l.svcCtx.DBOperator.TgBotMenusDao.FindByCompanyIDAndAgentIDAndBotId(l.ctx, in.CompanyId, in.AgentId, in.BotId)
+	menus, err := l.svcCtx.DBOperator.TgBotMenusDao.FindByCompanyIDAndAgentID(l.ctx, in.CompanyId, in.AgentId)
 	if err != nil {
-		l.Logger.Errorf("GetBotDetail TgBotMenusDao.FindByCompanyIDAndAgentIDAndBotId failed to find xbot companyId(%d) agentId(%d) botId(%d) err(%+v)", in.CompanyId, in.AgentId, in.BotId, err)
+		l.Logger.Errorf("GetBotDetail TgBotMenusDao.FindByCompanyIDAndAgentID failed to find xbot companyId(%d) agentId(%d) err(%+v)", in.CompanyId, in.AgentId, err)
 		return &tgbot.GetBotDetailResponse{
 			BaseResponse: packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt),
 		}, nil

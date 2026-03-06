@@ -79,7 +79,11 @@ func BroadcastTgbotMessageWorkflow(ctx workflow.Context, args *WorkflowArgs) err
 	}
 	for botId, pushExtra := range pushExtraMap {
 		logx.WithContext(traceCtx).Infof("BroadcastTgbotMessageWorkflow botId: %d, push extra: %+v", botId, pushExtra)
-		if pushExtra.PushCycle == args.PushCycle && pushExtra.PublishTimeZone == currentTimeZone && pushExtra.PublishTime == args.PushTime {
+		matchTimezone := pushExtra.PublishTimeZone == currentTimeZone
+		if pushExtra.PushCycle == base.PushCycleHour {
+			matchTimezone = true
+		}
+		if pushExtra.PushCycle == args.PushCycle && matchTimezone && pushExtra.PublishTime == args.PushTime {
 			receiverIdList := make([]int64, 0)
 			err := workflow.ExecuteActivity(ctx, GetReceiverIDListActivity, botId, []string(pushExtra.ReceiverIDs)).Get(ctx, &receiverIdList)
 			if err != nil {
