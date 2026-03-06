@@ -90,10 +90,11 @@ func GetReceiverIDListActivity(ctx context.Context, botId int64, receiverUserNam
 }
 
 // 从reports服务获取运营数据
-func GetOperationDataActivity(ctx context.Context, companyID int64, agentID int64) (*reports.GetOperationStatsForBotResponse, error) {
+func GetOperationDataActivity(ctx context.Context, companyID int64, agentID int64, pushCycle int32) (*reports.GetOperationStatsForBotResponse, error) {
 	response, err := svcCtx.RpcCli.GetReportsRpcClient().GetOperationStatsForBot(ctx, &reports.GetOperationStatsForBotRequest{
 		CompanyId: companyID,
 		AgentId:   agentID,
+		PushCycle: pushCycle,
 	})
 
 	if err != nil {

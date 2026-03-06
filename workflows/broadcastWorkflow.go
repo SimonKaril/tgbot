@@ -119,7 +119,7 @@ func BroadcastTgbotMessageWorkflow(ctx workflow.Context, args *WorkflowArgs) err
 			continue
 		}
 
-		err = workflow.ExecuteActivity(ctx, GetOperationDataActivity, botToken.CompanyID, botToken.AgentID).Get(ctx, &operationData)
+		err = workflow.ExecuteActivity(ctx, GetOperationDataActivity, botToken.CompanyID, botToken.AgentID, args.PushCycle).Get(ctx, &operationData)
 		if err != nil {
 			logx.WithContext(traceCtx).Errorf("BroadcastTgbotMessageWorkflow get operation data err, botId(%d), err(%+v)", botId, err)
 			continue
