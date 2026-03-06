@@ -48,7 +48,7 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 		in.AgentId = 0
 	}
 
-	if in.BotTag == base.BotTagAnnouncement {
+	if in.BotTag == base.BotTagAnnouncement || in.BotTag == base.BotTagCustomerService {
 		botInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyIDAndAgentIDAndBotType(l.ctx, in.CompanyId, in.AgentId, int32(in.BotTag))
 		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 			l.Logger.Errorf("AddBot FindByCompanyIDAndAgentIDAndBotType err in(%+v), err(%+v)", in, err)
