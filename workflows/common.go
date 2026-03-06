@@ -1061,7 +1061,7 @@ func convertToText(categories []*PushCategory, i18nBundle *i18n.Bundle, userLang
 				// 有 Data 的情况
 				titleLine := title
 				needFill := needFillUserCountSuffix(content)
-				if content.Total > 0 {
+				if content.Total >= 0 {
 					if needFill {
 						totalUserCount := titleLangFormat(i18nBundle, userLang, base.TotaUserCount)
 						totalUserCountSuffix := titleLangFormat(i18nBundle, userLang, base.TotalUserCountSuffix)
@@ -1185,6 +1185,8 @@ func needFillUserCountSuffix(content *PushContent) bool {
 		base.OperationDataYesterdayWinLossTitle,
 		base.OperationDataTodayDepositWithdrawDiffTitle,
 		base.OperationDataYesterdayDepositWithdrawDiffTitle,
+		base.OperationDataTodayDepositTotalTitle,
+		base.OperationDataYesterdayDepositTotalTitle,
 	}
 	return !slices.Contains(noNeedUserCountSuffix, content.Title)
 }
