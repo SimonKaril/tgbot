@@ -48,6 +48,25 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 		in.AgentId = 0
 	}
 
+	if in.BotTag == base.BotTagAnnouncement {
+		botInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyIDAndAgentIDAndBotType(l.ctx, in.CompanyId, in.AgentId, int32(in.BotTag))
+		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			l.Logger.Errorf("AddBot FindByCompanyIDAndAgentIDAndBotType err in(%+v), err(%+v)", in, err)
+			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
+		}
+		if botInfo != nil && botInfo.ID > 0 {
+			l.Logger.Errorf("AddBot bot exist in(%+v)", in)
+			errCode := svcErr.SvcErrorTgBotCompanyHaveBot
+			errMsg := svcErr.ErrorSvcErrorTgBotCompanyHaveBotTxt
+			if in.AgentId > 0 {
+				errCode = svcErr.SvcErrorTgBotAgentHaveBot
+				errMsg = svcErr.ErrorSvcErrorTgBotAgentHaveBotTxt
+			}
+
+			return packageBaseResponse(int32(errCode), errMsg), nil
+		}
+	}
+
 	// 检查MenuLocations是否符合要求
 	if in.MenuLocations != nil && len(in.MenuLocations) > 0 {
 		if err := CheckMenuLocationsSequence(in.MenuLocations); err != nil {
