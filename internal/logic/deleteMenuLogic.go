@@ -59,9 +59,9 @@ func (l *DeleteMenuLogic) DeleteMenu(in *tgbot.DeleteMenuRequest) (*tgbot.BaseRe
 	}
 
 	// 获取所有菜单
-	allMenus, err := l.svcCtx.DBOperator.TgBotMenusDao.FindByCompanyIDAndAgentIDAndBotId(l.ctx, in.CompanyId, in.AgentId, in.BotId)
+	allMenus, err := l.svcCtx.DBOperator.TgBotMenusDao.FindByCompanyIdAndAgentId(l.ctx, in.CompanyId, in.AgentId)
 	if err != nil {
-		l.Logger.Errorf("DeleteMenuLogic.DeleteMenu failed to find menu companyId(%d) agentId(%d) botId(%d) err(%+v)", in.CompanyId, in.AgentId, in.BotId, err)
+		l.Logger.Errorf("DeleteMenuLogic.DeleteMenu failed to find menu companyId(%d) agentId(%d) err(%+v)", in.CompanyId, in.AgentId, err)
 		return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
 	}
 

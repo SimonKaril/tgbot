@@ -153,15 +153,9 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 	}
 
 	if in.MenuLocations != nil && len(in.MenuLocations) > 0 {
-		botInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyIDAndAgentIDAndBotType(l.ctx, in.CompanyId, in.AgentId, int32(in.BotTag))
+		responseMenus, err := l.svcCtx.DBOperator.TgBotMenusDao.FindByCompanyIdAndAgentId(l.ctx, in.CompanyId, in.AgentId)
 		if err != nil {
-			l.Logger.Errorf("AddBot FindByCompanyIDAndAgentIDAndBotType err in(%+v), err(%+v)", in, err)
-			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
-		}
-
-		responseMenus, err := l.svcCtx.DBOperator.TgBotMenusDao.FindByCompanyIDAndAgentIDAndBotId(l.ctx, in.CompanyId, in.AgentId, botInfo.ID)
-		if err != nil {
-			l.Logger.Errorf("AddBot FindByCompanyIDAndAgentID err in(%+v), err(%+v)", in, err)
+			l.Logger.Errorf("AddBot FindByCompanyIdAndAgentId err in(%+v), err(%+v)", in, err)
 			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 		}
 
