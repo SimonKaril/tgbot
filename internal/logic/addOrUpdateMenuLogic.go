@@ -68,9 +68,9 @@ func (l *AddOrUpdateMenuLogic) AddOrUpdateMenu(in *tgbot.AddOrUpdateMenuRequest)
 	}
 
 	// 获取所有菜单
-	menus, err := l.svcCtx.DBOperator.TgBotMenusDao.FindByCompanyIDAndAgentIDAndBotId(l.ctx, in.CompanyId, in.AgentId, in.BotId)
+	menus, err := l.svcCtx.DBOperator.TgBotMenusDao.FindByCompanyIdAndAgentId(l.ctx, in.CompanyId, in.AgentId)
 	if err != nil {
-		l.Logger.Errorf("AddOrUpdateMenu TgBotMenusDao.FindByCompanyIDAndAgentIDAndBotId err companyId(%d) agentId(%d) botId(%d) err(%+v)", in.CompanyId, in.AgentId, in.BotId, err)
+		l.Logger.Errorf("AddOrUpdateMenu TgBotMenusDao.FindByCompanyIdAndAgentId err companyId(%d) agentId(%d) err(%+v)", in.CompanyId, in.AgentId, err)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
 	resp := new(tgbot.BaseResponse)
