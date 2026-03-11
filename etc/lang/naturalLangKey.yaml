@@ -18,3 +18,15 @@ Content: 菜单内容
 LangType: 语言类型
 Text: 文本内容
 Url: 网址
+
+ReceiverType: "接收人类型"
+ReceiverIDs: "接收人列表"
+PushCycle: "推送周期"
+PublishTimeZone: "推送时区"
+PublishTime: "推送时间"
+PushContent: "推送内容"
+Category: "分类"
+CategoryName: "分类名称"
+CategorySortOrder: "分类排序"
+Title: "标题"
+TitleSortOrder: "标题排序"
