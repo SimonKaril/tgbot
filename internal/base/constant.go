@@ -268,3 +268,8 @@ const (
 	BotTagPush            = 3
 	BotTagOther           = 99
 )
+
+const (
+	IsAdd    = 1
+	IsUpdate = 2
+)

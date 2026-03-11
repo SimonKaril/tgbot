@@ -120,6 +120,18 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 		return packageBaseResponse(int32(errCode), errMsg), nil
 	}
 
+	if in.IsAdd == base.IsUpdate {
+		botInfo, err = l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyIDAndAgentIDAndBotId(l.ctx, in.CompanyId, in.AgentId, botInfo.ID)
+		if err != nil {
+			l.Logger.Errorf("AddBot FindByCompanyIDAndAgentIDAndBotId err in(%+v), err(%+v)", in, err)
+			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
+		}
+		if botInfo == nil {
+			l.Logger.Errorf("AddBot bot not found in(%+v)", in)
+			return packageBaseResponse(svcErr.SvcErrorNoRecord, svcErr.ErrorNoRecordTxt), nil
+		}
+	}
+
 	isCreate := false
 	// 已存在则修改
 	if botInfo.BotToken == "" && botInfo.CompanyID == 0 {
