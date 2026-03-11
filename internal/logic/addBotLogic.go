@@ -297,15 +297,18 @@ func (l *AddBotLogic) updateBot(in *tgbot.AddBotRequest, botInfo *model.TgBotTok
 			return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
 		}
 	}
-	if err = l.svcCtx.BotManager.UpdateDes(l.ctx, in.BotToken, in.Des); err != nil {
-		l.Logger.Errorf("AddBot UpdateDes err in(%+v), err(%+v)", in, err)
-		return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
-	}
+
 	//修复缺失的bot名称
 	if tgBotTokenToUpdate.BotName == "" {
 		tgBotTokenToUpdate.BotName = botInfo.BotName
 	}
 	go l.recordOperationLog(botInfo, &tgBotTokenToUpdate, in.UserId, isCreate)
+
+	if err = l.svcCtx.BotManager.UpdateDes(l.ctx, in.BotToken, in.Des); err != nil {
+		l.Logger.Errorf("AddBot UpdateDes err in(%+v), err(%+v)", in, err)
+		return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
+	}
+
 	return nil, nil
 }
 
@@ -473,6 +476,41 @@ func (l *AddBotLogic) recordOperationLogPushExtra(original, updated *model.TgBot
 	originalJson, _ := json.Marshal(original)
 	updatedJson, _ := json.Marshal(updated)
 	ori, udt, _ := FetchModelDiff(original, updated)
+	oldList := original.PushContent.Data()
+	newList := updated.PushContent.Data()
+
+	minLen := len(oldList)
+	if len(newList) < minLen {
+		minLen = len(newList)
+	}
+
+	// 1. 同一索引位置的元素字段变化
+	for i := 0; i < minLen; i++ {
+		o, u, _ := FetchModelDiff(oldList[i], newList[i])
+		if len(o) > 2 || len(u) > 2 {
+			ori = append(ori, o...)
+			udt = append(udt, u...)
+		}
+	}
+
+	// 2. old 多出来的，是“删除”的元素
+	for i := minLen; i < len(oldList); i++ {
+		o, u, _ := FetchModelDiff(oldList[i], nil)
+		if len(o) > 2 || len(u) > 2 {
+			ori = append(ori, o...)
+			udt = append(udt, u...)
+		}
+	}
+
+	// 3. new 多出来的，是“新增”的元素
+	for i := minLen; i < len(newList); i++ {
+		o, u, _ := FetchModelDiff(nil, newList[i])
+		if len(o) > 2 || len(u) > 2 {
+			ori = append(ori, o...)
+			udt = append(udt, u...)
+		}
+	}
+
 	actionType := int32(opsLog.ActionType_UPDATE)
 	actionContent := "更新推送配置"
 	if isCreate {
