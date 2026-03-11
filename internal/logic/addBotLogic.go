@@ -305,7 +305,7 @@ func (l *AddBotLogic) updateBot(in *tgbot.AddBotRequest, botInfo *model.TgBotTok
 	go l.recordOperationLog(botInfo, &tgBotTokenToUpdate, in.UserId, isCreate)
 
 	if err = l.svcCtx.BotManager.UpdateDes(l.ctx, in.BotToken, in.Des); err != nil {
-		l.Logger.Errorf("AddBot UpdateDes err in(%+v), err(%+v)", in, err)
+		l.Logger.Errorf("AddBot  UpdateDes err in(%+v), err(%+v)", in, err)
 		return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
 	}
 
