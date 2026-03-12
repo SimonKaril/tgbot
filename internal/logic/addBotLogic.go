@@ -44,6 +44,11 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 		l.Logger.Errorf("AddBot param err in(%+v)", in)
 		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
 	}
+	if in.IsAdd == base.IsUpdate && in.BotId == 0 {
+		l.Logger.Errorf("AddBot botId is required when isAdd is 2 in(%+v)", in)
+		return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
+	}
+
 	if in.AgentId < 0 {
 		in.AgentId = 0
 	}
@@ -121,7 +126,7 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 	}
 
 	if in.IsAdd == base.IsUpdate {
-		botInfo, err = l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyIDAndAgentIDAndBotId(l.ctx, in.CompanyId, in.AgentId, botInfo.ID)
+		botInfo, err = l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyIDAndAgentIDAndBotId(l.ctx, in.CompanyId, in.AgentId, in.BotId)
 		if err != nil {
 			l.Logger.Errorf("AddBot FindByCompanyIDAndAgentIDAndBotId err in(%+v), err(%+v)", in, err)
 			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
