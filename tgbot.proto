@@ -92,6 +92,7 @@ message AddBotRequest {
   int64 botTag = 11;
   int32 isAdd = 12; // 1=添加 2=修改
   PushbotInfo pushConfig = 13;
+  int64 botId = 14;
 }
 
 message BotCallbackRequest {
