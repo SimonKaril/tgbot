@@ -47,6 +47,9 @@ func (l *GetBotMainMenuLogic) GetBotMainMenu(in *tgbot.GetMainMenuRequest) (*tgb
 		}
 		mainMenus := make([]*tgbot.SonMenuData, 0)
 		for _, menu := range *menus {
+			if menu.ParentID != 0 {
+				continue
+			}
 			mainMenus = append(mainMenus, &tgbot.SonMenuData{
 				Id:       menu.ID,
 				MenuName: menu.Name,
