@@ -25,7 +25,7 @@ import (
 func SendStartMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, i18nBundle *i18n.Bundle,
 	dBOperator *db.DBOperator, companyId, agentId int64, botInfo *model.TgBotToken, companyUrls []string, langCode string) error {
 	// 获取公司主菜单
-	menus, err := dBOperator.TgBotMenusDao.FindByCompanyIDAndParentIdAndAgentIdAndBotId(ctx, companyId, 0, agentId, botInfo.ID)
+	menus, err := dBOperator.TgBotMenusDao.FindByCompanyIDAndAgentIDAndParentId(ctx, companyId, agentId, 0)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("SendStartMenu failed to get menus: %v", err)
 		return err
