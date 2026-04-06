@@ -19,6 +19,7 @@ LangType: 语言类型
 Text: 文本内容
 Url: 网址
 
+PushConfig: "推送配置"
 ReceiverType: "接收人类型"
 ReceiverIDs: "接收人列表"
 PushCycle: "推送周期"

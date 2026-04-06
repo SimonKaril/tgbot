@@ -1,6 +1,7 @@
 package logic
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 
@@ -53,7 +54,7 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 		in.AgentId = 0
 	}
 
-	if in.BotTag == base.BotTagAnnouncement || in.BotTag == base.BotTagCustomerService {
+	if (in.BotTag == base.BotTagAnnouncement || in.BotTag == base.BotTagCustomerService) && (in.IsAdd == 1) {
 		botInfo, err := l.svcCtx.DBOperator.TgBotTokensDao.FindByCompanyIDAndAgentIDAndBotType(l.ctx, in.CompanyId, in.AgentId, int32(in.BotTag))
 		if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 			l.Logger.Errorf("AddBot FindByCompanyIDAndAgentIDAndBotType err in(%+v), err(%+v)", in, err)
@@ -106,7 +107,7 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 			l.Logger.Errorf("AddBot FindByToken err in(%+v), err(%+v)", in, err)
 			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 		}
-		if existBotInfo != nil && existBotInfo.ID > 0 && existBotInfo.CompanyID != in.CompanyId && existBotInfo.AgentID != in.AgentId {
+		if existBotInfo != nil && existBotInfo.ID > 0 && existBotInfo.AgentID != in.AgentId {
 			l.Logger.Errorf("AddBot bot exist in(%+v)", in)
 			return packageBaseResponse(svcErr.SvcErrorTgbotAlreadyBind, svcErr.ErrorTgbotAlreadyBindTxt), nil
 		}
@@ -310,7 +311,7 @@ func (l *AddBotLogic) updateBot(in *tgbot.AddBotRequest, botInfo *model.TgBotTok
 	go l.recordOperationLog(botInfo, &tgBotTokenToUpdate, in.UserId, isCreate)
 
 	if err = l.svcCtx.BotManager.UpdateDes(l.ctx, in.BotToken, in.Des); err != nil {
-		l.Logger.Errorf("AddBot  UpdateDes err in(%+v), err(%+v)", in, err)
+		l.Logger.Errorf("AddBot UpdateDes err in(%+v), err(%+v)", in, err)
 		return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
 	}
 
@@ -377,14 +378,12 @@ func (l *AddBotLogic) createPushbotInfo(in *tgbot.AddBotRequest, isCreate bool) 
 	}
 
 	if in.PushConfig.PushCycle == base.PushCycleHour {
-		logx.WithContext(l.ctx).Infof("AddBot CreatePushbotInfo CreateIntervalSchedule in(%+v)", in)
 		err = workflows.CreateIntervalSchedule(int(in.PushConfig.PushTime))
 		if err != nil {
 			l.Logger.Errorf("AddBot CreatePushbotInfo CreateIntervalSchedule err in(%+v), err(%+v)", in, err)
 			return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
 		}
 	} else {
-		logx.WithContext(l.ctx).Infof("AddBot CreatePushbotInfo CreateDailySchedule in(%+v)", in)
 		err = workflows.CreateDailySchedule(int(in.PushConfig.PushTime), in.PushConfig.PushTimezone)
 		if err != nil {
 			l.Logger.Errorf("AddBot CreatePushbotInfo CreateDailySchedule err in(%+v), err(%+v)", in, err)
@@ -415,6 +414,10 @@ func (l *AddBotLogic) recordOperationLog(original, updated *model.TgBotToken, ta
 
 	// 获取前后差异, 根据日志重要性, 选择是否处理error
 	ori, udt, _ := FetchModelDiff(original, updated)
+	if bytes.Equal(ori, udt) {
+		l.Logger.Infof("AddBotLogic.AddBot.RecordOperationLog ori(%+v), udt(%+v)", string(ori), string(udt))
+		return
+	}
 
 	actionType := int32(opsLog.ActionType_UPDATE)
 	actionContent := "更新Bot"
@@ -437,6 +440,7 @@ func (l *AddBotLogic) recordOperationLog(original, updated *model.TgBotToken, ta
 		DownStreamRpcApis: nil,
 		OpsLogInfoExtra:   mqMsg.OpsLogInfoExtra{CompleteOriginal: originalJson, CompleteUpdated: updatedJson},
 	}
+	logx.WithContext(l.ctx).Errorf("AddBotLogic.AddBot.RecordOperationLog ori(%+v), udt(%+v)", string(ori), string(udt))
 
 	err := mqLogic.NewLogInfo(params).RecordOperationLog(targetUserId)
 	if err != nil {
@@ -456,7 +460,7 @@ func (l *AddBotLogic) recordOperationLogMenus(original, updated *[]model.TgBotMe
 		actionContent = "创建菜单"
 		actionType = int32(opsLog.ActionType_ADD)
 	}
-	logx.WithContext(l.ctx).Errorf("AddBotLogic.AddBot.RecordOperationLogMenus ori(%+v), udt(%+v), originalJson(%+v), updatedJson(%+v)", string(ori), string(udt), string(originalJson), string(updatedJson))
+
 	params := &mqLogic.LogInfoParams{
 		Ctx:               l.ctx,
 		Bk:                l.svcCtx.Kafka,
@@ -484,36 +488,18 @@ func (l *AddBotLogic) recordOperationLogPushExtra(original, updated *model.TgBot
 	oldList := original.PushContent.Data()
 	newList := updated.PushContent.Data()
 
-	minLen := len(oldList)
-	if len(newList) < minLen {
-		minLen = len(newList)
+	diffs := DiffPushContent(oldList, newList)
+	jsonDiffOld, _ := json.Marshal(diffs.Old)
+	jsonDiffNew, _ := json.Marshal(diffs.New)
+	if bytes.Equal(jsonDiffOld, jsonDiffNew) && bytes.Equal(ori, udt) {
+		l.Logger.Infof("AddBotLogic.AddBot.RecordOperationLogPushExtra ori(%+v), udt(%+v)", string(jsonDiffOld), string(jsonDiffNew))
+		return
 	}
-
-	// 1. 同一索引位置的元素字段变化
-	for i := 0; i < minLen; i++ {
-		o, u, _ := FetchModelDiff(oldList[i], newList[i])
-		if len(o) > 2 || len(u) > 2 {
-			ori = append(ori, o...)
-			udt = append(udt, u...)
-		}
-	}
-
-	// 2. old 多出来的，是“删除”的元素
-	for i := minLen; i < len(oldList); i++ {
-		o, u, _ := FetchModelDiff(oldList[i], nil)
-		if len(o) > 2 || len(u) > 2 {
-			ori = append(ori, o...)
-			udt = append(udt, u...)
-		}
-	}
-
-	// 3. new 多出来的，是“新增”的元素
-	for i := minLen; i < len(newList); i++ {
-		o, u, _ := FetchModelDiff(nil, newList[i])
-		if len(o) > 2 || len(u) > 2 {
-			ori = append(ori, o...)
-			udt = append(udt, u...)
-		}
+	mergedJson, _ := mergeFromJSONBytes(ori, jsonDiffOld)
+	mergedJsonNew, _ := mergeFromJSONBytes(udt, jsonDiffNew)
+	if bytes.Equal(mergedJson, mergedJsonNew) {
+		l.Logger.Infof("AddBotLogic.AddBot.RecordOperationLogPushExtra no change")
+		return
 	}
 
 	actionType := int32(opsLog.ActionType_UPDATE)
@@ -530,8 +516,8 @@ func (l *AddBotLogic) recordOperationLogPushExtra(original, updated *model.TgBot
 		SecondModule:      "飞机营销设置",
 		ActionType:        actionType,
 		ActionContent:     actionContent,
-		OriginJson:        ori,
-		UpdatedJson:       udt,
+		OriginJson:        mergedJson,
+		UpdatedJson:       mergedJsonNew,
 		CrrRpcApi:         "tgbot.AddBot",
 		DownStreamRpcApis: nil,
 		OpsLogInfoExtra:   mqMsg.OpsLogInfoExtra{CompleteOriginal: originalJson, CompleteUpdated: updatedJson},
@@ -540,5 +526,32 @@ func (l *AddBotLogic) recordOperationLogPushExtra(original, updated *model.TgBot
 	err := mqLogic.NewLogInfo(params).RecordOperationLog(targetUserId)
 	if err != nil {
 		l.Logger.Errorf("AddBotLogic.AddBot.RecordOperationLogPushExtra err(%+v)", err)
+	}
+}
+
+func mergeFromJSONBytes(a, b []byte) ([]byte, error) {
+	var m1 map[string]any
+	var m2 map[string]any
+
+	json.Unmarshal(a, &m1)
+	json.Unmarshal(b, &m2)
+
+	mergeMap(m1, m2)
+
+	return json.Marshal(m1)
+}
+
+func mergeMap(dst, src map[string]any) {
+	for k, v := range src {
+
+		if vMap, ok := v.(map[string]any); ok {
+
+			if dstMap, ok := dst[k].(map[string]any); ok {
+				mergeMap(dstMap, vMap)
+				continue
+			}
+		}
+
+		dst[k] = v
 	}
 }

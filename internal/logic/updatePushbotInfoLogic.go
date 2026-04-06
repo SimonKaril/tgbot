@@ -84,7 +84,6 @@ func (l *UpdatePushbotInfoLogic) UpdatePushbotInfo(in *tgbot.UpdatePushConfigReq
 		}, nil
 	}
 
-	logx.WithContext(l.ctx).Errorf("update pushbot info: %+v", updatedPushExtra)
 	err = l.createSchedule(in.Config.PushCycle, in.Config.PushTime, in.Config.PushTimezone)
 	if err != nil {
 		l.Logger.Errorf("UpdatePushbotInfo createSchedule err in(%+v), err(%+v)", in, err)
@@ -99,7 +98,6 @@ func (l *UpdatePushbotInfoLogic) UpdatePushbotInfo(in *tgbot.UpdatePushConfigReq
 }
 
 func (l *UpdatePushbotInfoLogic) createSchedule(pushCycle int32, pushTime int32, pushTimezone string) error {
-	logx.WithContext(l.ctx).Errorf("create schedule: pushCycle(%d), pushTime(%d), pushTimezone(%s)", pushCycle, pushTime, pushTimezone)
 	if pushCycle == base.PushCycleHour {
 		return workflows.CreateIntervalSchedule(int(pushTime))
 	} else {
