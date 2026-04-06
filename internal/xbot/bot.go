@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"sync"
+	"time"
 
 	"github.com/go-telegram/bot"
 	"github.com/zeromicro/go-zero/core/logx"
@@ -83,7 +84,9 @@ func (b *Bot) Stop(ctx context.Context) error {
 	}
 
 	// 删除Webhook
-	if _, err := b.client.DeleteWebhook(ctx, &bot.DeleteWebhookParams{}); err != nil {
+	reqCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
+	defer cancel()
+	if _, err := b.client.DeleteWebhook(reqCtx, &bot.DeleteWebhookParams{}); err != nil {
 		logx.WithContext(ctx).Errorf("Stop failed to delete webhook: %w", err)
 		return err
 	}
@@ -97,8 +100,11 @@ func (b *Bot) startWebhook(ctx context.Context) error {
 
 	logx.WithContext(ctx).Debugf("Starting webhook for xbot with token: %s", b.token)
 
+	reqCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
+	defer cancel()
+
 	// 先删除现有的webhook
-	_, err := b.client.DeleteWebhook(ctx, &bot.DeleteWebhookParams{
+	_, err := b.client.DeleteWebhook(reqCtx, &bot.DeleteWebhookParams{
 		DropPendingUpdates: false, // 不丢弃待处理的更新
 	})
 	if err != nil {
@@ -109,7 +115,7 @@ func (b *Bot) startWebhook(ctx context.Context) error {
 	webhookURL := fmt.Sprintf("%s/%s", b.webhookUrl, b.token)
 
 	// 设置Webhook
-	_, err = b.client.SetWebhook(ctx, &bot.SetWebhookParams{
+	_, err = b.client.SetWebhook(reqCtx, &bot.SetWebhookParams{
 		URL: webhookURL,
 	})
 
