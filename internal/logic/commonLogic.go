@@ -7,6 +7,7 @@ import (
 
 	"git.168tzi.com/cash/common/utils"
 	"git.168tzi.com/cash/tgbot/internal/base"
+	"git.168tzi.com/cash/tgbot/internal/dao/model"
 	"github.com/zeromicro/go-zero/core/logx"
 
 	"git.168tzi.com/cash/tgbot/types/tgbot"
@@ -129,4 +130,124 @@ func defaultPagination(page, pageSize int32) (int32, int32) {
 		pageSize = 100
 	}
 	return page, pageSize
+}
+
+type DiffResult struct {
+	Old map[string][]map[string]map[string]any `json:"old"`
+	New map[string][]map[string]map[string]any `json:"new"`
+}
+
+func DiffPushContent(
+	oldList []*model.TgBotPushContent,
+	newList []*model.TgBotPushContent,
+) DiffResult {
+
+	result := DiffResult{
+		Old: map[string][]map[string]map[string]any{},
+		New: map[string][]map[string]map[string]any{},
+	}
+
+	// ---------- 构建 category map ----------
+	type CategoryInfo struct {
+		Name string
+		Sort int32
+	}
+
+	oldCategory := map[string]CategoryInfo{}
+	newCategory := map[string]CategoryInfo{}
+
+	oldMap := map[string]*model.TgBotPushContent{}
+
+	for _, v := range oldList {
+
+		oldCategory[v.CategoryName] = CategoryInfo{
+			Name: v.CategoryName,
+			Sort: v.CategorySortOrder,
+		}
+
+		key := v.CategoryName + "_" + v.Title
+		oldMap[key] = v
+	}
+
+	for _, v := range newList {
+
+		newCategory[v.CategoryName] = CategoryInfo{
+			Name: v.CategoryName,
+			Sort: v.CategorySortOrder,
+		}
+	}
+
+	// ---------- category diff ----------
+
+	for name, newCat := range newCategory {
+
+		oldCat, ok := oldCategory[name]
+		if !ok {
+			continue
+		}
+
+		if oldCat.Sort != newCat.Sort {
+
+			result.Old[name] = append(result.Old[name],
+				map[string]map[string]any{
+					oldCat.Name: {
+						base.NaturalKey["SortBy"]: oldCat.Sort,
+					},
+				},
+			)
+
+			result.New[name] = append(result.New[name],
+				map[string]map[string]any{
+					newCat.Name: {
+						base.NaturalKey["SortBy"]: newCat.Sort,
+					},
+				},
+			)
+		}
+	}
+
+	// ---------- content diff ----------
+
+	for _, newItem := range newList {
+
+		key := newItem.CategoryName + "_" + newItem.Title
+
+		oldItem, ok := oldMap[key]
+		if !ok {
+			continue
+		}
+
+		oldFields := map[string]any{}
+		newFields := map[string]any{}
+
+		if oldItem.Status != newItem.Status {
+			oldFields[base.NaturalKey["Status"]] = oldItem.Status
+			newFields[base.NaturalKey["Status"]] = newItem.Status
+		}
+
+		if oldItem.TitleSortOrder != newItem.TitleSortOrder {
+			oldFields[base.NaturalKey["SortBy"]] = oldItem.TitleSortOrder
+			newFields[base.NaturalKey["SortBy"]] = newItem.TitleSortOrder
+		}
+
+		if len(oldFields) == 0 {
+			continue
+		}
+
+		category := newItem.CategoryName
+
+		result.Old[category] = append(result.Old[category],
+			map[string]map[string]any{
+				newItem.Title: oldFields,
+			},
+		)
+
+		result.New[category] = append(result.New[category],
+			map[string]map[string]any{
+				newItem.Title: newFields,
+			},
+		)
+	}
+
+	return result
 }
