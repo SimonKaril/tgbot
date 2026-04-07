@@ -598,9 +598,8 @@ func handleWebLinkMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 func HashUrl(userId, companyId, agentId int64, userName, firstName, lastName, userLang, initLang, companyDomain string) string {
 	hash := constant.HashWithSalt([]int64{userId,
 		companyId},
-		[]string{userName,
-			firstName,
-			lastName,
+		[]string{
+			userName,
 			initLang,
 			strconv.FormatInt(agentId, 10)},
 		len(userName))
