@@ -3,7 +3,7 @@ module git.168tzi.com/cash/tgbot
 go 1.23.4
 
 require (
-	git.168tzi.com/cash/common v1.1.255-0.20260306015038-0db27563f9ea
+	git.168tzi.com/cash/common v1.1.255-0.20260407023457-7c560fdea40b
 	github.com/go-telegram/bot v1.15.0
 	github.com/nicksnyder/go-i18n/v2 v2.5.1
 	github.com/pkg/errors v0.9.1
@@ -125,6 +125,7 @@ require (
 	gopkg.in/yaml.v2 v2.4.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 	gorm.io/driver/mysql v1.5.7 // indirect
+	gorm.io/plugin/dbresolver v1.6.2 // indirect
 	gorm.io/plugin/opentelemetry v0.1.7 // indirect
 	k8s.io/api v0.29.3 // indirect
 	k8s.io/apimachinery v0.29.4 // indirect
