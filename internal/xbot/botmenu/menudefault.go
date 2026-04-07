@@ -599,7 +599,6 @@ func HashUrl(userId, companyId, agentId int64, userName, firstName, lastName, us
 	hash := constant.HashWithSalt([]int64{userId,
 		companyId},
 		[]string{
-			userName,
 			initLang,
 			strconv.FormatInt(agentId, 10)},
 		len(userName))
