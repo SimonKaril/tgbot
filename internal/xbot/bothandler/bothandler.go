@@ -140,42 +140,42 @@ func getCompanyDomain(ctx context.Context, b *bot.Bot, update *base.TgUpdateStru
 	agentId := botInfo.GetAgentID()
 
 	// 屏蔽 用户注册并登录
-	//account := "tg" + strconv.FormatInt(update.UserChatId, 10)
-	//// 获取用户信息
-	//userInfo, err := users.NewUsersClient(rpc.UsersCli.Conn()).GetUserInfoByAccount(ctx, &users.AccountRequest{Account: account, CompanyId: companyId})
-	//if err != nil && userInfo != nil && userInfo.BaseResp.Code != svcErr.SvcErrorNoRecord {
-	//	logx.WithContext(ctx).Errorf("getCompanyDomain userRegisterAndLogin get user info err: %+v", err)
-	//	return nil, err
-	//}
-	//logx.WithContext(ctx).Errorf("getCompanyDomain userInfo(%+v)", userInfo)
-	//
-	//apiResp, err := users.NewUsersClient(rpc.UsersCli.Conn()).OneClickLogin(ctx, &users.OneClickLoginRequest{
-	//	Account:   account,
-	//	CompanyId: companyId,
-	//	Platform:  "tg",
-	//	IsClient:  true,
-	//})
-	//if err != nil {
-	//	logx.WithContext(ctx).Errorf("getCompanyDomain oneClickLogin error: %+v Account(%s), CompanyId(%d)", err, account, companyId)
-	//	return nil, err
-	//}
-	//logx.WithContext(ctx).Errorf("getCompanyDomain apiResp(%+v)", apiResp)
-	//
-	//if apiResp.Token == "" {
-	//	logx.WithContext(ctx).Errorf("getCompanyDomain oneClickLogin token is nil, Account(%s), CompanyId(%d)", account, companyId)
-	//	return nil, errors.Errorf("getCompanyDomain oneClickLogin token is nil, Account(%s), CompanyId(%d)", account, companyId)
-	//}
-	//
-	//if userInfo.BaseResp.Code == svcErr.SvcErrorNoRecord {
-	//	// 没有注册,需要初始化钱包
-	//	err = initWallet(ctx, rpc, apiResp, companyId)
-	//	if err != nil {
-	//		return nil, err
-	//	}
-	//} else if userInfo.BaseResp.Code != svcErr.Success {
-	//	logx.WithContext(ctx).Errorf("getCompanyDomain userRegisterAndLogin get user info err: %s", account)
-	//	return nil, errors.Errorf("getCompanyDomain userRegisterAndLogin get user info err: %s", account)
-	//}
+	account := "tg" + strconv.FormatInt(update.UserChatId, 10)
+	// 获取用户信息
+	userInfo, err := users.NewUsersClient(rpc.UserCli.Conn()).GetUserInfoByAccount(ctx, &users.AccountRequest{Account: account, CompanyId: companyId})
+	if err != nil && userInfo != nil && userInfo.BaseResp.Code != svcErr.SvcErrorNoRecord {
+		logx.WithContext(ctx).Errorf("getCompanyDomain userRegisterAndLogin get user info err: %+v", err)
+		return nil, err
+	}
+	logx.WithContext(ctx).Errorf("getCompanyDomain userInfo(%+v)", userInfo)
+
+	apiResp, err := users.NewUsersClient(rpc.UserCli.Conn()).OneClickLogin(ctx, &users.OneClickLoginRequest{
+		Account:   account,
+		CompanyId: companyId,
+		Platform:  "tg",
+		IsClient:  true,
+	})
+	if err != nil {
+		logx.WithContext(ctx).Errorf("getCompanyDomain oneClickLogin error: %+v Account(%s), CompanyId(%d)", err, account, companyId)
+		return nil, err
+	}
+	logx.WithContext(ctx).Errorf("getCompanyDomain apiResp(%+v)", apiResp)
+
+	if apiResp.Token == "" {
+		logx.WithContext(ctx).Errorf("getCompanyDomain oneClickLogin token is nil, Account(%s), CompanyId(%d)", account, companyId)
+		return nil, errors.Errorf("getCompanyDomain oneClickLogin token is nil, Account(%s), CompanyId(%d)", account, companyId)
+	}
+
+	if userInfo != nil && userInfo.BaseResp.Code == svcErr.SvcErrorNoRecord {
+		// 没有注册,需要初始化钱包
+		err = initWallet(ctx, rpc, apiResp, companyId)
+		if err != nil {
+			return nil, err
+		}
+	} else if userInfo.BaseResp.Code != svcErr.Success {
+		logx.WithContext(ctx).Errorf("getCompanyDomain userRegisterAndLogin get user info err: %s", account)
+		return nil, errors.Errorf("getCompanyDomain userRegisterAndLogin get user info err: %s", account)
+	}
 
 	pagination := &system.Pagination{
 		Page:     1,
