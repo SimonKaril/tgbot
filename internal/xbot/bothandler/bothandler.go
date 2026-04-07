@@ -142,14 +142,14 @@ func getCompanyDomain(ctx context.Context, b *bot.Bot, update *base.TgUpdateStru
 	// 屏蔽 用户注册并登录
 	account := "tg" + strconv.FormatInt(update.UserChatId, 10)
 	// 获取用户信息
-	userInfo, err := users.NewUsersClient(rpc.UserCli.Conn()).GetUserInfoByAccount(ctx, &users.AccountRequest{Account: account, CompanyId: companyId})
+	userInfo, err := rpc.GetUserRpcClient().GetUserInfoByAccount(ctx, &users.AccountRequest{Account: account, CompanyId: companyId})
 	if err != nil && userInfo != nil && userInfo.BaseResp.Code != svcErr.SvcErrorNoRecord {
 		logx.WithContext(ctx).Errorf("getCompanyDomain userRegisterAndLogin get user info err: %+v", err)
 		return nil, err
 	}
 	logx.WithContext(ctx).Errorf("getCompanyDomain userInfo(%+v)", userInfo)
 
-	apiResp, err := users.NewUsersClient(rpc.UserCli.Conn()).OneClickLogin(ctx, &users.OneClickLoginRequest{
+	apiResp, err := rpc.GetUserRpcClient().OneClickLogin(ctx, &users.OneClickLoginRequest{
 		Account:   account,
 		CompanyId: companyId,
 		Platform:  "tg",
