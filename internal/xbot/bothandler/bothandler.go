@@ -154,6 +154,10 @@ func getCompanyDomain(ctx context.Context, b *bot.Bot, update *base.TgUpdateStru
 		CompanyId: companyId,
 		Platform:  "tg",
 		IsClient:  true,
+		TelegramInfo: &users.TelegramInfo{
+			FirstName: update.FirstName,
+			LastName:  update.LastName,
+		},
 	})
 	if err != nil {
 		logx.WithContext(ctx).Errorf("getCompanyDomain oneClickLogin error: %+v Account(%s), CompanyId(%d)", err, account, companyId)
