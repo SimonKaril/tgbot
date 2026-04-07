@@ -147,7 +147,7 @@ func getCompanyDomain(ctx context.Context, b *bot.Bot, update *base.TgUpdateStru
 		logx.WithContext(ctx).Errorf("getCompanyDomain userRegisterAndLogin get user info err: %+v", err)
 		return nil, err
 	}
-	logx.WithContext(ctx).Errorf("getCompanyDomain userInfo(%+v)", userInfo)
+	logx.WithContext(ctx).Errorf("getCompanyDomain_userInfo(%+v),update(%+v)", userInfo, update)
 
 	apiResp, err := rpc.GetUserRpcClient().OneClickLogin(ctx, &users.OneClickLoginRequest{
 		Account:   account,
