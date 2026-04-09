@@ -154,6 +154,7 @@ func getCompanyDomain(ctx context.Context, b *bot.Bot, update *base.TgUpdateStru
 		CompanyId: companyId,
 		Platform:  "tg",
 		IsClient:  true,
+		AgentId:   agentId,
 		TelegramInfo: &users.TelegramInfo{
 			FirstName: update.FirstName,
 			LastName:  update.LastName,
