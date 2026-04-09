@@ -88,17 +88,7 @@ func SendStartMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 		}
 	}
 
-	err = sendReplyKeyboard(ctx, b, tgUpdate, i18nBundle, botInfo, rows, maxRow, langCode)
-	if err != nil {
-		return err
-	}
-
-	// 关闭的话不需要发主菜单
-	if botInfo.MainMenuSwitch == base.Switch_Off {
-		return nil
-	}
-
-	return sendInlineButtons(ctx, b, tgUpdate, i18nBundle, backMenus, menuContentMap, maxRow, companyUrls, companyId, agentId, langCode)
+	return sendInlineButtons(ctx, b, tgUpdate, i18nBundle, backMenus, menuContentMap, maxRow, companyUrls, companyId, agentId, langCode, botInfo)
 }
 
 func sendReplyKeyboard(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, i18nBundle *i18n.Bundle,
@@ -148,7 +138,7 @@ func sendReplyKeyboard(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 
 // 发送内联按钮
 func sendInlineButtons(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, i18nBundle *i18n.Bundle, backMenus []model.TgBotMenu,
-	menuContentMap map[int64]model.TgBotMenuContent, maxRow int32, companyUrls []string, companyId, agentId int64, langCode string) error {
+	menuContentMap map[int64]model.TgBotMenuContent, maxRow int32, companyUrls []string, companyId, agentId int64, langCode string, botInfo *model.TgBotToken) error {
 	// 创建内联键盘按钮，根据菜单类型处理
 	inlineButtons := make([][]models.InlineKeyboardButton, 0)
 
@@ -255,26 +245,41 @@ func sendInlineButtons(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 		}
 	}
 
+	// 发送欢迎消息
+	welcomeText := i18n.NewLocalizer(i18nBundle, langCode).MustLocalize(&i18n.LocalizeConfig{
+		MessageID: base.WelcomeText,
+	})
+	for _, content := range botInfo.WelcomeContent {
+		langType := base.CorrectLangType(content.LangType)
+		if langType == langCode {
+			if content.Text != "" {
+				welcomeText = content.Text
+			}
+			break
+		}
+	}
+	params := &bot.SendMessageParams{
+		ChatID: tgUpdate.UserChatId,
+		Text:   welcomeText,
+	}
+
 	// 发送内联键盘按钮
 	if len(inlineButtons) > 0 {
-		selectText := i18n.NewLocalizer(i18nBundle, langCode).MustLocalize(&i18n.LocalizeConfig{
-			MessageID: base.SelectAnOption,
-		})
-		params := &bot.SendMessageParams{
-			ChatID: tgUpdate.UserChatId,
-			Text:   selectText,
-			ReplyMarkup: &models.InlineKeyboardMarkup{
+		if botInfo.MainMenuSwitch == base.Switch_On {
+			params.ReplyMarkup = &models.InlineKeyboardMarkup{
 				InlineKeyboard: inlineButtons,
-			},
+			}
 		}
-		_, err := b.SendMessage(ctx, params)
-		if err != nil {
-			logx.WithContext(ctx).Errorf("SendStartMenu failed to send inline message(%v) langCode(%+v) selectText(%+v) inlineButtons(%+v)",
-				err, langCode, selectText, inlineButtons)
-			return err
-		}
-		logx.WithContext(ctx).Infof("SendStartMenu send inline message successfully, params(%+v)", params)
 	}
+
+	_, err := b.SendMessage(ctx, params)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("SendStartMenu failed to send inline message(%v) langCode(%+v) welcomeText(%+v) inlineButtons(%+v)",
+			err, langCode, welcomeText, inlineButtons)
+		return err
+	}
+	logx.WithContext(ctx).Infof("SendStartMenu send inline message successfully, params(%+v)", params)
+
 	return nil
 }
 
