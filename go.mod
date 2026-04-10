@@ -7,6 +7,7 @@ require (
 	github.com/go-telegram/bot v1.15.0
 	github.com/nicksnyder/go-i18n/v2 v2.5.1
 	github.com/pkg/errors v0.9.1
+	github.com/rivo/uniseg v0.2.0
 	github.com/samber/lo v1.50.0
 	github.com/shopspring/decimal v1.4.0
 	github.com/zeromicro/go-zero v1.8.1

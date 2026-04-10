@@ -3,6 +3,8 @@ package bothandler
 import (
 	"context"
 	"strconv"
+	"strings"
+	"unicode"
 
 	"git.168tzi.com/cash/tgbot/internal/base"
 
@@ -18,6 +20,7 @@ import (
 	"github.com/go-telegram/bot/models"
 	"github.com/nicksnyder/go-i18n/v2/i18n"
 	"github.com/pkg/errors"
+	"github.com/rivo/uniseg"
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
@@ -73,7 +76,9 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 			logx.WithContext(ctx).Errorf("checkCompanyTgBotIsOpen companyID(%d) tgBot is not open", tgBot.GetCompanyID())
 			return
 		}
-
+		// 过滤firstName、lastName
+		tgUpdate.FirstName = sanitizeTelegramName(tgUpdate.FirstName)
+		tgUpdate.LastName = sanitizeTelegramName(tgUpdate.LastName)
 		companyUrls, _ := getCompanyDomain(ctx, bot, tgUpdate, rpc, botGetter)
 		if tgUpdate.Text == base.TgBotMenuStart {
 			handleStart(ctx, bot, tgUpdate, botGetter, i18nBundle, dBOperator, companyUrls, rpc)
@@ -96,7 +101,9 @@ func handleStart(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct,
 	}
 
 	langCode := botInfo.DefLang
-
+	// 过滤firstName、lastName
+	tgUpdate.FirstName = sanitizeTelegramName(tgUpdate.FirstName)
+	tgUpdate.LastName = sanitizeTelegramName(tgUpdate.LastName)
 	if err = botmenu.SendStartMenu(ctx, b, tgUpdate, i18nBundle, dBOperator, exitBot.GetCompanyID(), exitBot.GetAgentID(), botInfo, companyUrls, langCode); err != nil {
 		logx.WithContext(ctx).Errorf("handleStart error sending default message: %v", err)
 	}
@@ -299,3 +306,97 @@ func checkCompanyTgBotIsOpen(ctx context.Context, rpc *rpcclient.RpcClient, comp
 
 	return false
 }
+
+/****************** Telegram 相关 开始 ************************/
+
+// sanitizeTelegramName 用于清洗 Telegram 的 first_name/last_name：
+// 1) 移除 emoji（按 grapheme cluster 判断）；
+// 2) 移除标点/符号类字符（仅保留字母/数字/组合字符/空白）；
+// 3) 最终按 grapheme cluster 截断到 64（对应数据库 varchar(64) 的上限预防）。
+func sanitizeTelegramName(s string) string {
+	if s == "" {
+		return ""
+	}
+	var b strings.Builder
+	g := uniseg.NewGraphemes(s)
+	for g.Next() {
+		cluster := g.Str()
+		if isEmojiCluster(cluster) {
+			continue
+		}
+		for _, r := range cluster {
+			if unicode.IsLetter(r) || unicode.IsNumber(r) || unicode.IsMark(r) || unicode.IsSpace(r) {
+				b.WriteRune(r)
+			}
+		}
+	}
+	return truncateGraphemeClusters(b.String(), 64)
+}
+
+// isEmojiCluster 判断一个 grapheme cluster 是否包含 emoji 相关 rune（包含 ZWJ/VS16 等）。
+func isEmojiCluster(cluster string) bool {
+	for _, r := range cluster {
+		if isEmojiRune(r) {
+			return true
+		}
+	}
+	return false
+}
+
+// truncateGraphemeClusters 将字符串按 grapheme cluster 截断到 max 个（用户感知的字符）。
+func truncateGraphemeClusters(s string, max int) string {
+	if max <= 0 || s == "" {
+		return ""
+	}
+	var b strings.Builder
+	g := uniseg.NewGraphemes(s)
+	for g.Next() {
+		if max == 0 {
+			break
+		}
+		b.WriteString(g.Str())
+		max--
+	}
+	return b.String()
+}
+
+// isEmojiRune 用启发式范围判断 emoji 相关 rune。
+// 这里不追求 100% 精确覆盖所有 Unicode emoji，而是覆盖常见 emoji 区段与组合符（ZWJ/VS/Keycap/Regional Indicator）。
+func isEmojiRune(r rune) bool {
+	switch {
+	case r == 0x200d: // Zero Width Joiner（emoji 组合）
+		return true
+	case r >= 0xfe00 && r <= 0xfe0f: // Variation Selectors（emoji 样式选择器）
+		return true
+	case r == 0x20e3: // Combining Enclosing Keycap（数字键帽）
+		return true
+	case r >= 0x1f1e6 && r <= 0x1f1ff: // Regional Indicator Symbols（国旗）
+		return true
+	case r >= 0x1f300 && r <= 0x1f5ff: // 杂项符号和象形文字
+		return true
+	case r >= 0x1f600 && r <= 0x1f64f: // 表情符号
+		return true
+	case r >= 0x1f680 && r <= 0x1f6ff: // 交通和地图符号
+		return true
+	case r >= 0x1f700 && r <= 0x1f77f: // 炼金术符号
+		return true
+	case r >= 0x1f780 && r <= 0x1f7ff: // 几何扩展
+		return true
+	case r >= 0x1f800 && r <= 0x1f8ff: // 补充箭头与符号
+		return true
+	case r >= 0x1f900 && r <= 0x1f9ff: // 补充符号和象形文字
+		return true
+	case r >= 0x1fa00 && r <= 0x1faff: // 扩展符号和象形文字
+		return true
+	case r >= 0x2600 && r <= 0x26ff: // 杂项符号
+		return true
+	case r >= 0x2700 && r <= 0x27bf: // 装饰符号
+		return true
+	case r >= 0x2300 && r <= 0x23ff: // 杂项技术符号
+		return true
+	default:
+		return false
+	}
+}
+
+/****************** Telegram 相关 结束 ************************/
