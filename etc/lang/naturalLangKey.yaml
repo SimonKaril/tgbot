@@ -31,3 +31,5 @@ CategoryName: "分类名称"
 CategorySortOrder: "分类排序"
 Title: "标题"
 TitleSortOrder: "标题排序"
+
+ImageUrl: "图片url"
