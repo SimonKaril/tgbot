@@ -249,36 +249,41 @@ func sendInlineButtons(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 	welcomeText := i18n.NewLocalizer(i18nBundle, langCode).MustLocalize(&i18n.LocalizeConfig{
 		MessageID: base.WelcomeText,
 	})
+	welcomeImageUrl := ""
 	for _, content := range botInfo.WelcomeContent {
 		langType := base.CorrectLangType(content.LangType)
 		if langType == langCode {
 			if content.Text != "" {
 				welcomeText = content.Text
 			}
+			if content.ImageUrl != "" {
+				welcomeImageUrl = content.ImageUrl
+			}
 			break
 		}
 	}
-	params := &bot.SendMessageParams{
-		ChatID: tgUpdate.UserChatId,
-		Text:   welcomeText,
-	}
 
+	photoParams := &bot.SendPhotoParams{
+		ChatID:  tgUpdate.UserChatId,
+		Caption: welcomeText,
+		Photo: &models.InputFileString{
+			Data: welcomeImageUrl,
+		},
+	}
 	// 发送内联键盘按钮
 	if len(inlineButtons) > 0 {
 		if botInfo.MainMenuSwitch == base.Switch_On {
-			params.ReplyMarkup = &models.InlineKeyboardMarkup{
+			photoParams.ReplyMarkup = &models.InlineKeyboardMarkup{
 				InlineKeyboard: inlineButtons,
 			}
 		}
 	}
-
-	_, err := b.SendMessage(ctx, params)
+	_, err := b.SendPhoto(ctx, photoParams)
 	if err != nil {
-		logx.WithContext(ctx).Errorf("SendStartMenu failed to send inline message(%v) langCode(%+v) welcomeText(%+v) inlineButtons(%+v)",
-			err, langCode, welcomeText, inlineButtons)
+		logx.WithContext(ctx).Errorf("SendStartMenu failed to send photo message: %v", err)
 		return err
 	}
-	logx.WithContext(ctx).Infof("SendStartMenu send inline message successfully, params(%+v)", params)
+	logx.WithContext(ctx).Infof("SendStartMenu send photo message successfully, params(%+v)", photoParams)
 
 	return nil
 }

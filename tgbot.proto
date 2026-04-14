@@ -138,6 +138,7 @@ message ContentDetail {
   string LangType = 1;  // 语言类型
   string Text = 2;      // 文本内容
   string Url = 3;       // 网址
+  string ImageUrl = 4;  // 图片url
 }
 
 message GetSonMenuRequest {

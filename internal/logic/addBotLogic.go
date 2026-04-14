@@ -403,6 +403,7 @@ func (l *AddBotLogic) toSlice(ptrSlice []*tgbot.ContentDetail) []model.ContentDe
 			LangType: langType,
 			Text:     v.Text,
 			Url:      v.Url,
+			ImageUrl: v.ImageUrl,
 		}
 	}
 	return res
