@@ -262,53 +262,62 @@ func sendInlineButtons(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 			break
 		}
 	}
+	params := &SendMessageParams{
+		b:               b,
+		tgUpdate:        tgUpdate,
+		botInfo:         botInfo,
+		inlineButtons:   inlineButtons,
+		langCode:        langCode,
+		welcomeText:     welcomeText,
+		welcomeImageUrl: welcomeImageUrl,
+	}
 
 	if welcomeImageUrl == "" {
-		return sendMessage(ctx, b, tgUpdate, botInfo, inlineButtons, langCode, welcomeText)
+		return sendMessage(ctx, params)
 	}
 
-	return sendMessageWithImage(ctx, b, tgUpdate, botInfo, inlineButtons, langCode, welcomeText, welcomeImageUrl)
+	return sendMessageWithImage(ctx, params)
 }
 
-func sendMessage(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, botInfo *model.TgBotToken, inlineButtons [][]models.InlineKeyboardButton, langCode string, welcomeText string) error {
-	params := &bot.SendMessageParams{
-		ChatID: tgUpdate.UserChatId,
-		Text:   welcomeText,
+func sendMessage(ctx context.Context, params *SendMessageParams) error {
+	sendMessageParams := &bot.SendMessageParams{
+		ChatID: params.tgUpdate.UserChatId,
+		Text:   params.welcomeText,
 	}
 	// 发送内联键盘按钮
-	if len(inlineButtons) > 0 {
-		if botInfo.MainMenuSwitch == base.Switch_On {
-			params.ReplyMarkup = &models.InlineKeyboardMarkup{
-				InlineKeyboard: inlineButtons,
+	if len(params.inlineButtons) > 0 {
+		if params.botInfo.MainMenuSwitch == base.Switch_On {
+			sendMessageParams.ReplyMarkup = &models.InlineKeyboardMarkup{
+				InlineKeyboard: params.inlineButtons,
 			}
 		}
 	}
-	_, err := b.SendMessage(ctx, params)
+	_, err := params.b.SendMessage(ctx, sendMessageParams)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("SendStartMenu failed to send message: %v", err)
 		return err
 	}
-	logx.WithContext(ctx).Infof("SendStartMenu send message successfully, params(%+v)", params)
+	logx.WithContext(ctx).Infof("SendStartMenu send message successfully, params(%+v)", sendMessageParams)
 	return nil
 }
 
-func sendMessageWithImage(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, botInfo *model.TgBotToken, inlineButtons [][]models.InlineKeyboardButton, langCode string, welcomeText string, welcomeImageUrl string) error {
+func sendMessageWithImage(ctx context.Context, params *SendMessageParams) error {
 	photoParams := &bot.SendPhotoParams{
-		ChatID:  tgUpdate.UserChatId,
-		Caption: welcomeText,
+		ChatID:  params.tgUpdate.UserChatId,
+		Caption: params.welcomeText,
 		Photo: &models.InputFileString{
-			Data: welcomeImageUrl,
+			Data: params.welcomeImageUrl,
 		},
 	}
 	// 发送内联键盘按钮
-	if len(inlineButtons) > 0 {
-		if botInfo.MainMenuSwitch == base.Switch_On {
+	if len(params.inlineButtons) > 0 {
+		if params.botInfo.MainMenuSwitch == base.Switch_On {
 			photoParams.ReplyMarkup = &models.InlineKeyboardMarkup{
-				InlineKeyboard: inlineButtons,
+				InlineKeyboard: params.inlineButtons,
 			}
 		}
 	}
-	_, err := b.SendPhoto(ctx, photoParams)
+	_, err := params.b.SendPhoto(ctx, photoParams)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("SendStartMenu failed to send photo message: %v", err)
 		return err
