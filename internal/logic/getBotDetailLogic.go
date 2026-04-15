@@ -63,6 +63,7 @@ func (l *GetBotDetailLogic) GetBotDetail(in *tgbot.GetBotDetailRequest) (*tgbot.
 			LangType: welcomeContent.LangType,
 			Text:     welcomeContent.Text,
 			Url:      welcomeContent.Url,
+			ImageUrl: welcomeContent.ImageUrl,
 		})
 	}
 	// 通过主菜单id获取详情
