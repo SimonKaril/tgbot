@@ -345,7 +345,10 @@ func createTemplateFunctions(ctx context.Context, companyID int64, account strin
 					logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetInviteCount ListInviteRelation error: %+v", err)
 					return 0
 				}
-				return relationRes.List[0].InviteeNum
+				if len(relationRes.List) > 0 {
+					return relationRes.List[0].InviteeNum
+				}
+				return 0
 			}
 		case base.FunctionKeyGetReferralLink:
 			funcMap[localKey] = func() string {
