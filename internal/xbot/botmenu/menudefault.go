@@ -14,6 +14,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"git.168tzi.com/cash/common/constant"
+	"git.168tzi.com/cash/common/svcErr"
 
 	"git.168tzi.com/cash/common/protocol/finance"
 	"git.168tzi.com/cash/common/protocol/userGroup"
@@ -121,6 +122,12 @@ func handleInformationMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpd
 		return err
 	}
 
+	botInfo, err := dBOperator.TgBotTokensDao.FindByToken(ctx, b.Token())
+	if err != nil || botInfo == nil {
+		logx.WithContext(ctx).Errorf("handleInformationMenu failed to get bot info: %v", err)
+		return err
+	}
+
 	// 内容为空则返回提示信息
 	if menuContent == nil || len(menuContent.Content) == 0 {
 		noFunctionsFound := i18n.NewLocalizer(i18nBundle, userLang).MustLocalize(&i18n.LocalizeConfig{
@@ -152,7 +159,7 @@ func handleInformationMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpd
 	logx.WithContext(ctx).Infof("handleInformationMenu: Content type is 2 (function template), processing templates in text")
 	logx.WithContext(ctx).Infof("handleInformationMenu: Content before text(%s)", text)
 	// 处理模板中的功能标记 {{function_key}}
-	text = processFunctionTemplate(ctx, text, tgUpdate, dBOperator, menu.CompanyID, rpc, i18nBundle, userLang)
+	text = processFunctionTemplate(ctx, text, tgUpdate, dBOperator, menu.CompanyID, rpc, i18nBundle, userLang, botInfo)
 	logx.WithContext(ctx).Infof("handleInformationMenu: Content after text(%s)", text)
 	// 发送菜单内容给用户
 	_, err = b.SendMessage(ctx, &bot.SendMessageParams{
@@ -169,7 +176,7 @@ func handleInformationMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpd
 
 // processFunctionTemplate 处理文本中的功能模板标记
 // 将{{function_key}}替换为对应的功能返回值
-func processFunctionTemplate(ctx context.Context, text string, tgUpdate *base.TgUpdateStruct, dBOperator *db.DBOperator, companyID int64, rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle, userLang string) string {
+func processFunctionTemplate(ctx context.Context, text string, tgUpdate *base.TgUpdateStruct, dBOperator *db.DBOperator, companyID int64, rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle, userLang string, botInfo *model.TgBotToken) string {
 	// 先尝试获取所有的功能类型，用于验证模板中的function_key是否存在
 	functionTypes, err := dBOperator.TgBotFunctionTypeDao.FindAll(ctx)
 	if err != nil {
@@ -216,7 +223,7 @@ func processFunctionTemplate(ctx context.Context, text string, tgUpdate *base.Tg
 
 	account := "tg" + strconv.FormatInt(tgUpdate.UserId, 10)
 	// 创建模板函数映射，包含所有可能的功能键的处理函数
-	funcMap := createTemplateFunctions(ctx, companyID, account, functionMap, rpc, i18nBundle, userLang)
+	funcMap := createTemplateFunctions(ctx, companyID, account, functionMap, rpc, i18nBundle, userLang, botInfo)
 
 	// 使用template处理模板
 	tmpl, err := template.New("functionTemplate").Delims("{{", "}}").Funcs(funcMap).Parse(text)
@@ -240,12 +247,19 @@ func processFunctionTemplate(ctx context.Context, text string, tgUpdate *base.Tg
 }
 
 // createTemplateFunctions 创建模板函数映射，包含所有支持的功能函数
-func createTemplateFunctions(ctx context.Context, companyID int64, account string, functionMap map[string]*model.TgBotFunctionType, rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle, userLang string) template.FuncMap {
+func createTemplateFunctions(ctx context.Context, companyID int64, account string, functionMap map[string]*model.TgBotFunctionType, rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle, userLang string, botInfo *model.TgBotToken) template.FuncMap {
 	// 创建函数映射
 	funcMap := make(template.FuncMap)
 
 	// 记录当前正在处理的功能
 	logx.WithContext(ctx).Infof("createTemplateFunctions: Processing for companyID: %d, total function types: %d", companyID, len(functionMap))
+
+	userResp, err := rpc.GetUserRpcClient().GetUserInfoByAccount(ctx, &users.AccountRequest{Account: account, CompanyId: companyID})
+	if err != nil || userResp.BaseResp.Code != svcErr.Success {
+		logx.WithContext(ctx).Errorf("createTemplateFunctions getUserInfoByAccount error: %+v", err)
+		userResp.User.Id = 0
+	}
+	logx.WithContext(ctx).Infof("createTemplateFunctions getUserInfoByAccount userResp: %+v", userResp)
 
 	// 添加所有功能类型的处理函数
 	for key, _ := range functionMap {
@@ -258,9 +272,8 @@ func createTemplateFunctions(ctx context.Context, companyID int64, account strin
 		case base.FunctionKeyGetUserID:
 			// 获取用户id
 			funcMap[localKey] = func() int64 {
-				userResp, err := rpc.GetUserRpcClient().GetUserInfoByAccount(ctx, &users.AccountRequest{Account: account, CompanyId: companyID})
-				if err != nil {
-					logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetUserID getUserInfoByAccount error: %+v", err)
+				if userResp.User.Id == 0 {
+					logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetUserID getUserInfoByAccount is nil")
 					return 0
 				}
 				logx.WithContext(ctx).Infof("createTemplateFunctions FunctionKeyGetUserID getUserInfoByAccount userResp: %+v", userResp)
@@ -273,9 +286,8 @@ func createTemplateFunctions(ctx context.Context, companyID int64, account strin
 		case base.FunctionKeyGetDefaultCurrency:
 			funcMap[localKey] = func() string {
 				// 获取默认币种
-				userResp, err := rpc.GetUserRpcClient().GetUserInfoByAccount(ctx, &users.AccountRequest{Account: account, CompanyId: companyID})
-				if err != nil {
-					logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetDefaultCurrency GetUserInfoByUserId user rpc error: %v", err)
+				if userResp.User.Id == 0 {
+					logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetDefaultCurrency getUserInfoByAccount is nil ")
 					return ""
 				}
 
@@ -305,9 +317,8 @@ func createTemplateFunctions(ctx context.Context, companyID int64, account strin
 			}
 		case base.FunctionKeyGetVipLevel:
 			funcMap[localKey] = func() string {
-				userResp, err := rpc.GetUserRpcClient().GetUserInfoByAccount(ctx, &users.AccountRequest{Account: account, CompanyId: companyID})
-				if err != nil {
-					logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetVipLevel getUserInfoByAccount error: %+v", err)
+				if userResp.User.Id == 0 {
+					logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetVipLevel getUserInfoByAccount is nil")
 					return getVipLevelNotFound(i18nBundle, userLang)
 				}
 				userGroupResp, err := rpc.GetUserGroupMemberVipRpcClient().GetMemberVip(ctx, &userGroup.GetMemberVipRequest{UserId: userResp.User.Id})
@@ -319,6 +330,35 @@ func createTemplateFunctions(ctx context.Context, companyID int64, account strin
 					return getVipLevelNotFound(i18nBundle, userLang)
 				}
 				return userGroupResp.VipLevel.VipType
+			}
+		case base.FunctionKeyGetInviteCount:
+			funcMap[localKey] = func() int64 {
+				if userResp.User.Id == 0 {
+					logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetInviteCount getUserInfoByAccount is nil")
+					return 0
+				}
+				relationRes, err := rpc.GetUserRpcClient().ListInviteRelation(ctx, &users.ListInviteRelationRequest{
+					InviterId: []int64{userResp.User.Id},
+					CompanyId: companyID,
+				})
+				if relationRes.BaseResp.Code != svcErr.Success {
+					logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetInviteCount ListInviteRelation error: %+v", err)
+					return 0
+				}
+				if len(relationRes.List) > 0 {
+					return relationRes.List[0].InviteeNum
+				}
+				return 0
+			}
+		case base.FunctionKeyGetReferralLink:
+			funcMap[localKey] = func() string {
+				inviteCodeResp, err := rpc.GetUserRpcClient().GetInviteCode(ctx, &users.GetInviteCodeRequest{UserId: userResp.User.Id, CompanyId: companyID, UserType: userResp.User.UserType, MasterId: userResp.User.MasterId})
+				if inviteCodeResp.BaseResp.Code != svcErr.Success {
+					logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetReferralLink GetInviteCode error: %+v", err)
+					return ""
+				}
+				referralLink := fmt.Sprintf("https://t.me/%s?inviteCode=%s", botInfo.BotName, inviteCodeResp.InviteCode)
+				return referralLink
 			}
 		default:
 			funcMap[localKey] = func() string {

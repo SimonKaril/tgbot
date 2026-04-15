@@ -26,6 +26,8 @@ const (
 	FunctionKeyGetUserAccount     = "getUserAccount"
 	FunctionKeyGetDefaultCurrency = "getDefaultCurrency"
 	FunctionKeyGetVipLevel        = "getVipLevel"
+	FunctionKeyGetInviteCount     = "getInviteCount"
+	FunctionKeyGetReferralLink    = "getReferralLink"
 )
 
 const (
