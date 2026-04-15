@@ -354,7 +354,7 @@ func createTemplateFunctions(ctx context.Context, companyID int64, account strin
 					logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetReferralLink GetInviteCode error: %+v", err)
 					return ""
 				}
-				referralLink := fmt.Sprintf("https://t.me/%s?start=%s", botInfo.BotName, inviteCodeResp.InviteCode)
+				referralLink := fmt.Sprintf("https://t.me/%s?inviteCode=%s", botInfo.BotName, inviteCodeResp.InviteCode)
 				return referralLink
 			}
 		default:
