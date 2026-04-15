@@ -263,6 +263,36 @@ func sendInlineButtons(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 		}
 	}
 
+	if welcomeImageUrl == "" {
+		return sendMessage(ctx, b, tgUpdate, botInfo, inlineButtons, langCode, welcomeText)
+	}
+
+	return sendMessageWithImage(ctx, b, tgUpdate, botInfo, inlineButtons, langCode, welcomeText, welcomeImageUrl)
+}
+
+func sendMessage(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, botInfo *model.TgBotToken, inlineButtons [][]models.InlineKeyboardButton, langCode string, welcomeText string) error {
+	params := &bot.SendMessageParams{
+		ChatID: tgUpdate.UserChatId,
+		Text:   welcomeText,
+	}
+	// 发送内联键盘按钮
+	if len(inlineButtons) > 0 {
+		if botInfo.MainMenuSwitch == base.Switch_On {
+			params.ReplyMarkup = &models.InlineKeyboardMarkup{
+				InlineKeyboard: inlineButtons,
+			}
+		}
+	}
+	_, err := b.SendMessage(ctx, params)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("SendStartMenu failed to send message: %v", err)
+		return err
+	}
+	logx.WithContext(ctx).Infof("SendStartMenu send message successfully, params(%+v)", params)
+	return nil
+}
+
+func sendMessageWithImage(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, botInfo *model.TgBotToken, inlineButtons [][]models.InlineKeyboardButton, langCode string, welcomeText string, welcomeImageUrl string) error {
 	photoParams := &bot.SendPhotoParams{
 		ChatID:  tgUpdate.UserChatId,
 		Caption: welcomeText,
