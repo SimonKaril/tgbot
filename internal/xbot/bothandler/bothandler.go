@@ -80,7 +80,7 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 		tgUpdate.FirstName = sanitizeTelegramName(tgUpdate.FirstName)
 		tgUpdate.LastName = sanitizeTelegramName(tgUpdate.LastName)
 		isStartCommand, inviteCode := parseStartCommand(tgUpdate.Text)
-		logx.WithContext(ctx).Infof("checkCompanyTgBotIsOpen update(%+v) isStartCommand(%v) inviteCode(%s)", update, isStartCommand, inviteCode)
+		logx.WithContext(ctx).Infof("checkCompanyTgBotIsOpen update(%+v) tgUpdate.Text(%v) isStartCommand(%v) inviteCode(%s)", *update, tgUpdate.Text, isStartCommand, inviteCode)
 		companyUrls, _ := getCompanyDomain(ctx, bot, tgUpdate, rpc, botGetter, inviteCode)
 		if isStartCommand {
 			handleStart(ctx, bot, tgUpdate, botGetter, i18nBundle, dBOperator, companyUrls, rpc)
