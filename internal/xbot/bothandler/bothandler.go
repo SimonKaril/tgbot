@@ -79,8 +79,9 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 		// 过滤firstName、lastName
 		tgUpdate.FirstName = sanitizeTelegramName(tgUpdate.FirstName)
 		tgUpdate.LastName = sanitizeTelegramName(tgUpdate.LastName)
-		companyUrls, _ := getCompanyDomain(ctx, bot, tgUpdate, rpc, botGetter)
-		if tgUpdate.Text == base.TgBotMenuStart {
+		isStartCommand, inviteCode := parseStartCommand(tgUpdate.Text)
+		companyUrls, _ := getCompanyDomain(ctx, bot, tgUpdate, rpc, botGetter, inviteCode)
+		if isStartCommand {
 			handleStart(ctx, bot, tgUpdate, botGetter, i18nBundle, dBOperator, companyUrls, rpc)
 		} else {
 			handleDefault(ctx, bot, tgUpdate, rpc, botGetter, i18nBundle, dBOperator, companyUrls)
@@ -134,15 +135,38 @@ func handleDefault(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 	return
 }
 
+func parseStartCommand(text string) (bool, string) {
+	fields := strings.Fields(strings.TrimSpace(text))
+	if len(fields) == 0 {
+		return false, ""
+	}
+
+	command := fields[0]
+	if command != base.TgBotMenuStart && !strings.HasPrefix(command, base.TgBotMenuStart+"@") {
+		return false, ""
+	}
+
+	if len(fields) < 2 {
+		return true, ""
+	}
+
+	param := strings.TrimSpace(fields[1])
+	key, value, found := strings.Cut(param, "=")
+	if !found || strings.TrimSpace(key) == "" {
+		return true, ""
+	}
+
+	return true, strings.TrimSpace(value)
+}
+
 func getCompanyDomain(ctx context.Context, b *bot.Bot, update *base.TgUpdateStruct,
-	rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter) ([]string, error) {
+	rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter, inviteCode string) ([]string, error) {
 
 	botInfo, ok := botGetter.GetBot(ctx, b.Token())
 	if !ok {
 		logx.WithContext(ctx).Errorf("getCompanyDomain GetBot error xbot token: %s", b.Token())
 		return nil, errors.Errorf("getCompanyDomain GetBot error xbot token: %s", b.Token())
 	}
-
 	companyId := botInfo.GetCompanyID()
 	agentId := botInfo.GetAgentID()
 
@@ -157,11 +181,12 @@ func getCompanyDomain(ctx context.Context, b *bot.Bot, update *base.TgUpdateStru
 	logx.WithContext(ctx).Errorf("getCompanyDomain_userInfo(%+v),update(%+v)", userInfo, update)
 
 	apiResp, err := rpc.GetUserRpcClient().OneClickLogin(ctx, &users.OneClickLoginRequest{
-		Account:   account,
-		CompanyId: companyId,
-		Platform:  "tg",
-		IsClient:  true,
+		Account:    account,
+		CompanyId:  companyId,
+		Platform:   "tg",
+		IsClient:   true,
 		AgentId:   agentId,
+		InviteCode: inviteCode,
 		TelegramInfo: &users.TelegramInfo{
 			FirstName: update.FirstName,
 			LastName:  update.LastName,
