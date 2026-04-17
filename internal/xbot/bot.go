@@ -103,19 +103,10 @@ func (b *Bot) startWebhook(ctx context.Context) error {
 	reqCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
 	defer cancel()
 
-	// 先删除现有的webhook
-	_, err := b.client.DeleteWebhook(reqCtx, &bot.DeleteWebhookParams{
-		DropPendingUpdates: false, // 不丢弃待处理的更新
-	})
-	if err != nil {
-		logx.WithContext(ctx).Errorf("startWebhook failed to delete webhook for xbot with token %s: %v", b.token, err)
-		return err
-	}
-
 	webhookURL := fmt.Sprintf("%s/%s", b.webhookUrl, b.token)
-
+	logx.WithContext(ctx).Infof("Starting webhook for URL: %s", webhookURL)
 	// 设置Webhook
-	_, err = b.client.SetWebhook(reqCtx, &bot.SetWebhookParams{
+	_, err := b.client.SetWebhook(reqCtx, &bot.SetWebhookParams{
 		URL: webhookURL,
 	})
 
