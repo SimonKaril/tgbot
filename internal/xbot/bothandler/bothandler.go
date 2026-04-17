@@ -37,18 +37,20 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 			return
 		}
 		tgUpdate := &base.TgUpdateStruct{}
+		message := &Message{Message: update.Message}
 		if update.Message != nil {
 			userLang := base.CorrectLangType(update.Message.From.LanguageCode)
 			// 消息发送
 			tgUpdate.LangCode = userLang
-			tgUpdate.InitLangCode = update.Message.From.LanguageCode
-			tgUpdate.UserChatId = update.Message.Chat.ID
-			tgUpdate.FirstName = update.Message.From.FirstName
-			tgUpdate.LastName = update.Message.From.LastName
-			tgUpdate.UserName = update.Message.From.Username
-			tgUpdate.Text = update.Message.Text
-			tgUpdate.UserId = update.Message.From.ID
+			tgUpdate.InitLangCode = message.From.LanguageCode
+			tgUpdate.UserChatId = message.Chat.ID
+			tgUpdate.FirstName = message.From.FirstName
+			tgUpdate.LastName = message.From.LastName
+			tgUpdate.UserName = message.From.Username
+			tgUpdate.Text = message.Text
+			tgUpdate.UserId = message.From.ID
 			tgUpdate.CallBackType = base.ChatCallBackTypeChatText
+			tgUpdate.CommandArguments = message.CommandArguments()
 		} else if update.CallbackQuery != nil {
 			userLang := base.CorrectLangType(update.CallbackQuery.From.LanguageCode)
 			// 点击内联按钮
@@ -79,9 +81,8 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 		// 过滤firstName、lastName
 		tgUpdate.FirstName = sanitizeTelegramName(tgUpdate.FirstName)
 		tgUpdate.LastName = sanitizeTelegramName(tgUpdate.LastName)
-		isStartCommand, inviteCode := parseStartCommand(tgUpdate.Text)
-		logx.WithContext(ctx).Infof("checkCompanyTgBotIsOpen update(%+v) tgUpdate.Text(%v) isStartCommand(%v) inviteCode(%s)", *update, tgUpdate.Text, isStartCommand, inviteCode)
-		companyUrls, _ := getCompanyDomain(ctx, bot, tgUpdate, rpc, botGetter, inviteCode)
+		isStartCommand, _ := parseStartCommand(tgUpdate.Text)
+		companyUrls, _ := getCompanyDomain(ctx, bot, tgUpdate, rpc, botGetter, tgUpdate.CommandArguments)
 		if isStartCommand {
 			handleStart(ctx, bot, tgUpdate, botGetter, i18nBundle, dBOperator, companyUrls, rpc)
 		} else {
