@@ -10,4 +10,5 @@ type TgUpdateStruct struct {
 	Text         string
 	UserId       int64
 	CallBackType int32 // 1: 聊天框消息(包括主菜单触发) 2: 内联按钮消息
+	CommandArguments string // 命令参数
 }

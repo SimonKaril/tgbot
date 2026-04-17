@@ -4,7 +4,7 @@ go 1.23.4
 
 require (
 	git.168tzi.com/cash/common v1.1.303-0.20260415030918-8448eb32c7a6
-	github.com/go-telegram/bot v1.15.0
+	github.com/go-telegram/bot v1.20.0
 	github.com/nicksnyder/go-i18n/v2 v2.5.1
 	github.com/pkg/errors v0.9.1
 	github.com/rivo/uniseg v0.2.0
