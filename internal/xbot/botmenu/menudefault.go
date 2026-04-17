@@ -161,11 +161,16 @@ func handleInformationMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpd
 	// 处理模板中的功能标记 {{function_key}}
 	text = processFunctionTemplate(ctx, text, tgUpdate, dBOperator, menu.CompanyID, rpc, i18nBundle, userLang, botInfo)
 	logx.WithContext(ctx).Infof("handleInformationMenu: Content after text(%s)", text)
+	text, entities := makeStartLinkCopyable(text)
 	// 发送菜单内容给用户
-	_, err = b.SendMessage(ctx, &bot.SendMessageParams{
+	params := &bot.SendMessageParams{
 		ChatID: tgUpdate.UserChatId,
 		Text:   text,
-	})
+	}
+	if len(entities) > 0 {
+		params.Entities = entities
+	}
+	_, err = b.SendMessage(ctx, params)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("handleInformationMenu failed to send message(%v) text(%s)", err, text)
 		return err
