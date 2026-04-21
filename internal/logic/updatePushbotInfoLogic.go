@@ -99,7 +99,7 @@ func (l *UpdatePushbotInfoLogic) UpdatePushbotInfo(in *tgbot.UpdatePushConfigReq
 
 func (l *UpdatePushbotInfoLogic) createSchedule(pushCycle int32, pushTime int32, pushTimezone string) error {
 	if pushCycle == base.PushCycleHour {
-		return workflows.CreateIntervalSchedule(int(pushTime))
+		return workflows.CreateIntervalSchedule(int(pushTime), pushTimezone)
 	} else {
 		return workflows.CreateDailySchedule(int(pushTime), pushTimezone)
 	}
