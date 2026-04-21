@@ -378,7 +378,7 @@ func (l *AddBotLogic) createPushbotInfo(in *tgbot.AddBotRequest, isCreate bool) 
 	}
 
 	if in.PushConfig.PushCycle == base.PushCycleHour {
-		err = workflows.CreateIntervalSchedule(int(in.PushConfig.PushTime))
+		err = workflows.CreateIntervalSchedule(int(in.PushConfig.PushTime), in.PushConfig.PushTimezone)
 		if err != nil {
 			l.Logger.Errorf("AddBot CreatePushbotInfo CreateIntervalSchedule err in(%+v), err(%+v)", in, err)
 			return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil

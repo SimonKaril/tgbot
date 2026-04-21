@@ -35,18 +35,22 @@ func Init(svc *svc.ServiceContext) []worker.Worker {
 	return workers
 }
 
-func CreateIntervalSchedule(intervalHours int) error {
-	scheduleID := GetTgbotPushScheduleID(base.PushCycleHour, "N", int32(intervalHours))
-	workflowID := GetTgbotPushWorkflowID(base.PushCycleHour, "N", int32(intervalHours))
+func CreateIntervalSchedule(intervalHours int, timezone string) error {
+	if timezone == "" {
+		timezone = "N"
+	}
+	scheduleID := GetTgbotPushScheduleID(base.PushCycleHour, timezone, int32(intervalHours))
+	workflowID := GetTgbotPushWorkflowID(base.PushCycleHour, timezone, int32(intervalHours))
 	spec := client.ScheduleSpec{
-		Intervals: []client.ScheduleIntervalSpec{
-			{
-				Every: time.Duration(intervalHours) * time.Minute,
-			},
+		CronExpressions: []string{
+			fmt.Sprintf("0 */%d * * *", intervalHours),
 		},
 	}
+	if timezone != "N" {
+		spec.TimeZoneName = timezone
+	}
 
-	return createOrUpdate(scheduleID, spec, workflowID, base.PushCycleHour, "N", int32(intervalHours))
+	return createOrUpdate(scheduleID, spec, workflowID, base.PushCycleHour, timezone, int32(intervalHours))
 }
 
 func CreateDailySchedule(hour int, timezone string) error {
