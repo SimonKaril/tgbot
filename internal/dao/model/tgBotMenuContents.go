@@ -14,6 +14,7 @@ type TgBotMenuContent struct {
 	MenuID      int64                              `gorm:"column:menu_id;not null;default:1;comment:关联的菜单ID" json:"menu_id"`                                                // 关联的菜单ID
 	ContentType int32                              `gorm:"column:content_type;not null;default:1;comment:内容类型：1=纯文本信息，2=功能信息包括替换符号（getUserID等），3=网页链接" json:"content_type"` // 内容类型：1=纯文本信息，2=功能信息包括替换符号（getUserID等），3=网页链接
 	Content     datatypes.JSONSlice[ContentDetail] `gorm:"column:content;default:json_array();comment:菜单内容：对于信息类型存储文本内容，对于网页链接类型存储URL" json:"content"`                      // 菜单内容：对于信息类型存储文本内容，对于网页链接类型存储URL
+	SubTitle    datatypes.JSONSlice[TitleDetail]   `gorm:"column:sub_title;default:json_array();comment:子菜单标题(多语言)" json:"sub_title"`                                       // 子菜单标题(多语言)
 	CreatedAt   int64                              `gorm:"column:created_at;not null;autoCreateTime:milli;comment:创建时间" json:"created_at"`                                  // 创建时间
 	UpdatedAt   int64                              `gorm:"column:updated_at;not null;autoUpdateTime:milli;comment:更新时间" json:"updated_at"`                                  // 更新时间
 	CreateBy    int64                              `gorm:"column:create_by;comment:创建者" json:"create_by"`                                                                   // 创建者
@@ -25,6 +26,11 @@ type ContentDetail struct {
 	Text     string // 文本内容
 	Url      string // 网址
 	ImageUrl string // 图片url
+}
+
+type TitleDetail struct {
+	LangType string // 语言类型
+	Text     string // 文本内容
 }
 
 // TableName TgBotMenuContent's table name

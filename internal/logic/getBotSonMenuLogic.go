@@ -121,6 +121,20 @@ func (l *GetBotSonMenuLogic) GetBotSonMenu(in *tgbot.GetSonMenuRequest) (*tgbot.
 		menuContent = append(menuContent, welcContMap[menu.ID]...)
 	}
 
+	// 获取当前菜单的子菜单多语言标题
+	subTitle := make([]*tgbot.TitleDetail, 0)
+	for _, v := range *content {
+		if v.MenuID != menu.ID {
+			continue
+		}
+		for _, t := range v.SubTitle {
+			subTitle = append(subTitle, &tgbot.TitleDetail{
+				LangType: base.CorrectLangType(t.LangType),
+				Text:     t.Text,
+			})
+		}
+	}
+
 	// 根据sorting进行排序
 	sort.Slice(sonMenus, func(i, j int) bool {
 		if sonMenus[i].Sorting == sonMenus[j].Sorting {
@@ -135,5 +149,6 @@ func (l *GetBotSonMenuLogic) GetBotSonMenu(in *tgbot.GetSonMenuRequest) (*tgbot.
 		Type:         menu.Type,
 		Content:      menuContent,
 		SonMenus:     sonMenus,
+		SubTitle:     subTitle,
 	}, nil
 }

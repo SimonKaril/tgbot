@@ -57,6 +57,7 @@ CREATE TABLE `tg_bot_menu_contents`
     `menu_id`      BIGINT          DEFAULT 1 NOT NULL COMMENT '关联的菜单ID',
     `content_type` TINYINT         DEFAULT 1 NOT NULL COMMENT '内容类型：1=信息，2=子菜单，3=网页链接',
     `content`      JSON            DEFAULT (json_array()) NULL COMMENT '菜单内容：对于信息类型存储文本内容，对于网页链接类型存储URL',
+    `sub_title`        JSON            DEFAULT (json_array()) NULL COMMENT '子菜单标题(多语言)',
     `created_at`   bigint NOT NULL DEFAULT 0 COMMENT '创建时间',
     `updated_at`   bigint NOT NULL DEFAULT 0 COMMENT '更新时间',
     `create_by`    bigint          DEFAULT NULL COMMENT '创建者',

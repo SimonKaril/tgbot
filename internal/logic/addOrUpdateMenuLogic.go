@@ -218,6 +218,7 @@ func (l *AddOrUpdateMenuLogic) addMenu(in *tgbot.AddOrUpdateMenuRequest, menus *
 	menuContent := model.TgBotMenuContent{
 		MenuID:      menuID,
 		Content:     l.buildContentDetail(in),
+		SubTitle:    l.buildTitleDetail(in),
 		ContentType: in.Type,
 		CreateBy:    in.UserId,
 		UpdateBy:    in.UserId,
@@ -283,6 +284,7 @@ func (l *AddOrUpdateMenuLogic) updateMenu(in *tgbot.AddOrUpdateMenuRequest) (*tg
 	tgBotMenuContentToUpdate := model.TgBotMenuContent{
 		MenuID:      menu.ID,
 		Content:     l.buildContentDetail(in),
+		SubTitle:    l.buildTitleDetail(in),
 		ContentType: in.Type,
 		UpdateBy:    in.UserId,
 	}
@@ -347,6 +349,18 @@ func (l *AddOrUpdateMenuLogic) buildContentDetail(in *tgbot.AddOrUpdateMenuReque
 	}
 
 	return content
+}
+
+// buildTitleDetail 构建菜单多语言标题
+func (l *AddOrUpdateMenuLogic) buildTitleDetail(in *tgbot.AddOrUpdateMenuRequest) datatypes.JSONSlice[model.TitleDetail] {
+	title := datatypes.JSONSlice[model.TitleDetail]{}
+	for _, t := range in.Title {
+		title = append(title, model.TitleDetail{
+			LangType: base.CorrectLangType(t.LangType),
+			Text:     t.Text,
+		})
+	}
+	return title
 }
 
 func (l *AddOrUpdateMenuLogic) recordOperationLog(original, updated *model.TgBotMenu, originalContent, updatedContent *model.TgBotMenuContent, targetUserId int64, isCreate bool) {
