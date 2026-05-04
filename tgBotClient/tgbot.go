@@ -43,6 +43,7 @@ type (
 	PushContent                 = tgbot.PushContent
 	PushbotInfo                 = tgbot.PushbotInfo
 	SonMenuData                 = tgbot.SonMenuData
+	TitleDetail                 = tgbot.TitleDetail
 	UpdateBotStatusRequest      = tgbot.UpdateBotStatusRequest
 	UpdatePushConfigRequest     = tgbot.UpdatePushConfigRequest
 	UpdatePushConfigResponse    = tgbot.UpdatePushConfigResponse

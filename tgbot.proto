@@ -110,7 +110,8 @@ message AddOrUpdateMenuRequest {
   repeated MenuLocation menuLocations = 7;  // 菜单位置、开关
   int64 userId = 8;                        // 操作者ID
   int64 agentId = 9;
-  int64 botId = 10; 
+  int64 botId = 10;
+  repeated TitleDetail title = 11;          // 标题(多语言)
 }
 
 message DeleteMenuRequest {
@@ -141,6 +142,11 @@ message ContentDetail {
   string ImageUrl = 4;  // 图片url
 }
 
+message TitleDetail {
+  string LangType = 1;  // 语言类型
+  string Text = 2;      // 标题文本
+}
+
 message GetSonMenuRequest {
   int64 menuId = 1;      // 菜单ID
   int64 companyId = 2;   // 公司id
@@ -153,6 +159,7 @@ message GetSonMenuResponse {
   int32 type = 3;
   repeated ContentDetail content = 4;
   repeated SonMenuData sonMenus = 5;
+  repeated TitleDetail subTitle = 6;        // 子菜单标题(多语言)
 }
 
 message GetBotDetailRequest {
