@@ -104,7 +104,7 @@ func DefaultMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct,
 		return handleInformationMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, rpc, i18nBundle)
 	case base.MenuTypeSubMenu:
 		// 子菜单类型，获取并发送子菜单
-		return handleSubMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, i18nBundle, companyUrls, companyId, agentId)
+		return handleSubMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, rpc, i18nBundle, companyUrls, companyId, agentId)
 	case base.MenuTypeWebLink:
 		// 网页链接类型，发送带有网页链接的按钮
 		return handleWebLinkMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, i18nBundle, companyUrls, companyId, agentId)
@@ -380,7 +380,7 @@ func createTemplateFunctions(ctx context.Context, companyID int64, account strin
 // 处理子菜单类型
 // 这类菜单会展示下一级菜单的所有选项供用户选择
 func handleSubMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string, dBOperator *db.DBOperator,
-	menu *model.TgBotMenu, i18nBundle *i18n.Bundle, companyUrls []string, companyId, agentId int64) error {
+	menu *model.TgBotMenu, rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle, companyUrls []string, companyId, agentId int64) error {
 	// 获取子菜单
 	// 根据公司ID和当前菜单ID获取所有子菜单
 	subMenus, err := dBOperator.TgBotMenusDao.FindByCompanyIDAndParentIdAndAgentId(ctx, menu.CompanyID, menu.ID, agentId)
@@ -526,9 +526,32 @@ func handleSubMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 	logx.WithContext(ctx).Infof("handleSubMenu inlineButtons(%+v)", inlineButtons)
 	// 发送内联键盘按钮
 	if len(inlineButtons) > 0 {
-		selectText := i18n.NewLocalizer(i18nBundle, userLang).MustLocalize(&i18n.LocalizeConfig{
-			MessageID: base.SelectAnOption,
-		})
+		// 优先取父菜单配置的子菜单标题(多语言)，为空再回落到默认的 base.SelectAnOption
+		selectText := ""
+		parentMenuContent, parentErr := dBOperator.TgBotMenuContentsDao.FindByMenuID(ctx, menu.ParentID)
+		if parentErr != nil {
+			logx.WithContext(ctx).Errorf("handleSubMenu failed to get parent menu content menuId(%d) err(%+v)", menu.ID, parentErr)
+		} else if parentMenuContent != nil {
+			for _, t := range parentMenuContent.SubTitle {
+				if base.CorrectLangType(t.LangType) == userLang && t.Text != "" {
+					selectText = t.Text
+					break
+				}
+			}
+		}
+		if selectText != "" {
+			// 子菜单标题支持模板功能标记 {{function_key}}
+			botInfo, infoErr := dBOperator.TgBotTokensDao.FindByToken(ctx, b.Token())
+			if infoErr != nil || botInfo == nil {
+				logx.WithContext(ctx).Errorf("handleSubMenu failed to get bot info menuId(%d) err(%+v)", menu.ID, infoErr)
+			} else {
+				selectText = processFunctionTemplate(ctx, selectText, tgUpdate, dBOperator, menu.CompanyID, rpc, i18nBundle, userLang, botInfo)
+			}
+		} else {
+			selectText = i18n.NewLocalizer(i18nBundle, userLang).MustLocalize(&i18n.LocalizeConfig{
+				MessageID: base.SelectAnOption,
+			})
+		}
 		params := &bot.SendMessageParams{
 			ChatID: tgUpdate.UserChatId,
 			Text:   selectText,
