@@ -15,6 +15,7 @@ type DBOperator struct {
 	TgBotPushContentsDao  TgBotPushContentsDao
 	TgBotPushExtraDao     TgBotPushExtraDao
 	TgBotPushReceiversDao TgBotPushReceiversDao
+	TgBotRechargeCfgDao   TgBotRechargeConfigsDao
 }
 
 // 事务操作
@@ -105,4 +106,11 @@ type TgBotPushReceiversDao interface {
 	FindByReceiverTGID(ctx context.Context, receiverTGID int64) (*model.TgBotPushReceiver, error)
 	FindByReceiverName(ctx context.Context, receiverName string) (*model.TgBotPushReceiver, error)
 	FindByReceiverNameList(ctx context.Context, receiverNames []string) ([]*model.TgBotPushReceiver, error)
+}
+
+// TG Bot 充值配置
+type TgBotRechargeConfigsDao interface {
+	Create(ctx context.Context, data model.TgBotRechargeConfig) (int64, error)
+	SoftDeleteByID(ctx context.Context, id int64, operatorID int64) error
+	FindList(ctx context.Context, companyID int64, botID int64) ([]*model.TgBotRechargeConfig, error)
 }

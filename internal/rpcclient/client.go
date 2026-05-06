@@ -3,6 +3,7 @@ package rpcclient
 import (
 	"sync"
 
+	"git.168tzi.com/cash/common/protocol/cashFlow"
 	"git.168tzi.com/cash/common/protocol/finance"
 	"git.168tzi.com/cash/common/protocol/reports"
 	"git.168tzi.com/cash/common/protocol/system"
@@ -24,6 +25,10 @@ type RpcClient struct {
 	FinanceCli zrpc.Client
 	FinanceCfg zrpc.RpcClientConf
 	FinanceMtx *sync.Mutex
+
+	CashflowCli zrpc.Client
+	CashflowCfg zrpc.RpcClientConf
+	CashflowMtx *sync.Mutex
 
 	UserGroupMemberVipCli zrpc.Client
 	UserGroupMemberVipCfg zrpc.RpcClientConf
@@ -60,6 +65,19 @@ func (r *RpcClient) GetSystemRpcClient() system.SystemClient {
 		}
 	}
 	return system.NewSystemClient(r.SystemCli.Conn())
+}
+func (r *RpcClient) GetCashflowClient() cashFlow.CashFlowClient {
+	r.CashflowMtx.Lock()
+	defer r.CashflowMtx.Unlock()
+	if r.CashflowCli == nil {
+		cli, err := zrpc.NewClient(r.CashflowCfg)
+		if err != nil {
+			logx.Errorf("init cashflow rpc client err(%+v)", err)
+		} else {
+			r.CashflowCli = cli
+		}
+	}
+	return cashFlow.NewCashFlowClient(r.CashflowCli.Conn())
 }
 
 func (r *RpcClient) GetFinanceRpcClient() finance.FinanceClient {
