@@ -24,6 +24,7 @@ type Config struct {
 	FinanceRpc   zrpc.RpcClientConf
 	UserGroupRpc zrpc.RpcClientConf
 	ReportsRpc   zrpc.RpcClientConf
+	CashflowRpc  zrpc.RpcClientConf
 	Temporal     Temporal
 }
 

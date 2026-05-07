@@ -112,3 +112,21 @@ func (s *TgBotServer) ListPushContents(ctx context.Context, in *tgbot.ListPushBo
 	l := logic.NewListPushContentsLogic(ctx, s.svcCtx)
 	return l.ListPushContents(in)
 }
+
+// 新增充值配置
+func (s *TgBotServer) AddRechargeConfig(ctx context.Context, in *tgbot.AddRechargeConfigRequest) (*tgbot.BaseResponse, error) {
+	l := logic.NewAddRechargeConfigLogic(ctx, s.svcCtx)
+	return l.AddRechargeConfig(in)
+}
+
+// 删除充值配置
+func (s *TgBotServer) DeleteRechargeConfig(ctx context.Context, in *tgbot.DeleteRechargeConfigRequest) (*tgbot.BaseResponse, error) {
+	l := logic.NewDeleteRechargeConfigLogic(ctx, s.svcCtx)
+	return l.DeleteRechargeConfig(in)
+}
+
+// 获取充值配置列表
+func (s *TgBotServer) ListRechargeConfigs(ctx context.Context, in *tgbot.ListRechargeConfigsRequest) (*tgbot.ListRechargeConfigsResponse, error) {
+	l := logic.NewListRechargeConfigsLogic(ctx, s.svcCtx)
+	return l.ListRechargeConfigs(in)
+}

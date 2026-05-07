@@ -36,6 +36,12 @@ service TgBot {
   rpc UpdatePushbotInfo(UpdatePushConfigRequest) returns (UpdatePushConfigResponse);
   // 获取推送配置列表
   rpc ListPushContents(ListPushBotContentsRequest) returns (ListPushBotContentsResponse);
+  // 新增充值配置
+  rpc AddRechargeConfig(AddRechargeConfigRequest) returns (BaseResponse);
+  // 删除充值配置
+  rpc DeleteRechargeConfig(DeleteRechargeConfigRequest) returns (BaseResponse);
+  // 获取充值配置列表
+  rpc ListRechargeConfigs(ListRechargeConfigsRequest) returns (ListRechargeConfigsResponse);
 }
 
 message BaseResponse {
@@ -298,4 +304,43 @@ message ListPushBotContentsRequest {
 message ListPushBotContentsResponse {
   BaseResponse baseResp = 1;
   repeated PushCategory categories = 2;
+}
+
+message RechargeConfig {
+  int64 id = 1;
+  int64 botId = 2;
+  int64 companyId = 3;
+  string walletType = 4;
+  int32 channelType = 5;
+  int64 depositConfigId = 6;
+  string payMode = 7;
+  string aliasName = 8;
+  int32 sortOrder = 9;
+}
+
+message AddRechargeConfigRequest {
+  int64 botId = 1;
+  int64 companyId = 2;
+  string walletType = 3;
+  int32 channelType = 4;
+  int64 depositConfigId = 5;
+  string payMode = 6;
+  string aliasName = 7;
+  int32 sortOrder = 8;
+  int64 operatorId = 9;
+}
+
+message DeleteRechargeConfigRequest {
+  int64 id = 1;
+  int64 operatorId = 2;
+}
+
+message ListRechargeConfigsRequest {
+  int64 companyId = 1;
+  int64 botId = 2;
+}
+
+message ListRechargeConfigsResponse {
+  BaseResponse baseResponse = 1;
+  repeated RechargeConfig list = 2;
 }

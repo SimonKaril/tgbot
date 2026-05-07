@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"text/template"
+	"time"
 
 	"github.com/shopspring/decimal"
 
@@ -365,6 +366,115 @@ func createTemplateFunctions(ctx context.Context, companyID int64, account strin
 				referralLink := fmt.Sprintf("https://t.me/%s?start=%s", botInfo.BotName, inviteCodeResp.InviteCode)
 				return referralLink
 			}
+		case base.FunctionKeyGetDateTime:
+			funcMap[localKey] = func() string {
+				rest, err := rpc.GetUserRpcClient().GetCompanyDetails(ctx, &users.GetCompanyDetailsRequest{Id: companyID})
+				if rest.BaseResp.Code != svcErr.Success {
+					logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetDateTime GetCompanyDetails error: %+v", err)
+					return ""
+				}
+				timezone := rest.GetElement().Company.GetCompanyExtra().Timezone
+				loc, err := time.LoadLocation(timezone)
+				if err != nil {
+					// 如果时区配置错误，默认回退到 UTC 或系统本地
+					loc = time.Local
+				}
+				return time.Now().In(loc).Format("2006-01-02 15:04:05")
+
+			}
+		case base.FunctionKeyGetDefaultBalance:
+			funcMap[localKey] = func() string {
+				if userResp.User.Id == 0 {
+					logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetDefaultBalance getUserInfoByAccount is nil")
+					return "-"
+				}
+				defaultCurrency := userResp.User.DefaultCurrency
+				walletResp, err := rpc.GetFinanceRpcClient().GetUserWalletBalances(ctx, &finance.GetUserWalletBalancesRequest{
+					UserId:   userResp.User.Id,
+					Currency: defaultCurrency,
+					Type:     1, //现金钱包
+				})
+
+				if walletResp.BaseResp.Code != svcErr.Success {
+					logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetDefaultBalance GetUserWalletBalances error: %+v", err)
+					return "-"
+				}
+
+				return walletResp.WalletList[0].Amount
+
+			}
+		case base.FunctionKeyGetSecondaryCurrency:
+			funcMap[localKey] = func() string {
+				if userResp.User.Id == 0 {
+					logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetSecondaryCurrency getUserInfoByAccount is nil")
+					return "-"
+				}
+				defaultCurrency := userResp.User.DefaultCurrency
+				currencys := userResp.User.OpenCurrency
+				for _, cur := range currencys {
+					// 检查当前币种是否为默认币种
+					if cur == defaultCurrency {
+						continue
+					} else {
+						return cur
+					}
+				}
+
+				return "-"
+			}
+		case base.FunctionKeyGetSecondaryBalance:
+			funcMap[localKey] = func() string {
+				if userResp.User.Id == 0 {
+					logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetSecondaryBalance getUserInfoByAccount is nil")
+					return "-"
+				}
+				defaultCurrency := userResp.User.DefaultCurrency
+				currencys := userResp.User.OpenCurrency
+				var Secondary string
+				for _, cur := range currencys {
+					// 检查当前币种是否为默认币种
+					if cur == defaultCurrency {
+						continue
+					} else {
+						Secondary = cur
+						//查询第二币种余额
+						walletResp, err := rpc.GetFinanceRpcClient().GetUserWalletBalances(ctx, &finance.GetUserWalletBalancesRequest{
+							UserId:   userResp.User.Id,
+							Currency: Secondary,
+							Type:     1, //现金钱包
+						})
+						if walletResp.BaseResp.Code != svcErr.Success {
+							logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetDefaultBalance GetUserWalletBalances error: %+v", err)
+							return "-"
+						}
+
+						return walletResp.WalletList[0].Amount
+					}
+				}
+
+				return "-"
+			}
+		//case base.FunctionKeyGetTopupAddress:
+		//	funcMap[localKey] = func() string {
+		//		if depositConfigId == 0 {
+		//			logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetTopupAddress depositConfigId is nil")
+		//			return "-"
+		//		}
+		//		config, err := rpc.GetCashflowClient().GetDepositConfig(ctx, &cashFlow.GetDepositConfigRequest{
+		//			Id: depositConfigId,
+		//		})
+		//		if config.BaseResp.Code != svcErr.Success {
+		//			logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetTopupAddress GetDepositConfigRequest error: %+v", err)
+		//			return "-"
+		//		}
+		//		addr := config.GetDepositConfig().Extra.SelfOperation.CoinsAccount.CoinsAddr
+		//		if addr != "" {
+		//			return addr
+		//		} else {
+		//
+		//		}
+		//		return "-"
+		//	}
 		default:
 			funcMap[localKey] = func() string {
 				return ""

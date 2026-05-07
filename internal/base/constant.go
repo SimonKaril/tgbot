@@ -22,12 +22,20 @@ const (
 )
 
 const (
-	FunctionKeyGetUserID          = "getUserID"
-	FunctionKeyGetUserAccount     = "getUserAccount"
-	FunctionKeyGetDefaultCurrency = "getDefaultCurrency"
-	FunctionKeyGetVipLevel        = "getVipLevel"
-	FunctionKeyGetInviteCount     = "getInviteCount"
-	FunctionKeyGetReferralLink    = "getReferralLink"
+	FunctionKeyGetUserID            = "getUserID"
+	FunctionKeyGetUserAccount       = "getUserAccount"
+	FunctionKeyGetDefaultCurrency   = "getDefaultCurrency"
+	FunctionKeyGetVipLevel          = "getVipLevel"
+	FunctionKeyGetInviteCount       = "getInviteCount"
+	FunctionKeyGetReferralLink      = "getReferralLink"
+	FunctionKeyGetDateTime          = "getDateTime"          // 获取当前系统时间
+	FunctionKeyGetDefaultBalance    = "getDefaultBalance"    // 获取用户当前余额
+	FunctionKeyGetTopupAddress      = "getTopupAddress"      // 获取充值地址
+	FunctionKeyGenerateTopupQRImg   = "generateTopupQRImg"   // 生成充值二维码图片
+	FunctionKeyGetSecondaryCurrency = "getSecondaryCurrency" // 获取第二币种
+	FunctionKeyGetSecondaryBalance  = "getSecondaryBalance"  // 获取第二币种余额
+	FunctionKeyGetBankDetail        = "getBankDetail"        // 获取充值通道信息详情
+	FunctionKeyGetBankName          = "getBankName"          // 获取充值通道名称
 )
 
 const (

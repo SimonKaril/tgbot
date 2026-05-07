@@ -80,6 +80,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		TgBotPushContentsDao:  db.NewTgBotPushContentsOpr(conn),
 		TgBotPushExtraDao:     db.NewTgBotPushExtraOpr(conn),
 		TgBotPushReceiversDao: db.NewTgBotPushReceiverOpr(conn),
+		TgBotRechargeCfgDao:   db.NewTgBotRechargeConfigsOpr(conn),
 	}
 
 	// 初始化Bot管理器
