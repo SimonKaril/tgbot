@@ -226,32 +226,19 @@ func (l *GetBotListLogic) getAgentIDs(userId, agentId int64, userType users.User
 		return []int64{agentId}, nil
 	}
 
-	//如果代理ID大于0，则获取代理的子代理列表
-	pagination := &users.Pagination{
-		Page:     1,
-		PageSize: 500,
+	if userType == users.UserType_UserTypeCompany {
+		return agentIDs, nil
 	}
-	for {
-		agentList, err := l.svcCtx.RpcCli.GetUserRpcClient().GetDescendantAgentList(l.ctx, &users.GetDescendantAgentListRequest{
-			UserId:      userId,
-			IncludeSelf: true,
-			Pagination:  pagination,
-		})
-		if err != nil || agentList == nil || len(agentList.Agents) == 0 {
-			logx.WithContext(l.ctx).Errorf("GetBotList get descendant agent list err: %+v", err)
-			return nil, err
-		}
 
-		ids := lo.Map(agentList.Agents, func(agent *users.Agent, _ int) int64 {
-			return agent.User.Id
-		})
-		agentIDs = append(agentIDs, lo.Uniq(ids)...)
-		if len(agentList.Agents) < int(pagination.PageSize) {
-			break
-		}
-		pagination.Page++
+	descendantIds, err := l.svcCtx.RpcCli.GetUserRpcClient().GetDescendantIds(l.ctx, &users.GetDescendantIdsRequest{
+		UserId:            userId,
+		ExcludeSubAccount: true,
+	})
+	if err != nil {
+		logx.WithContext(l.ctx).Errorf("GetBotList GetDescendantIds err: %+v", err)
+		return nil, err
 	}
-	// 添加公司ID
-	agentIDs = append(agentIDs, agentId)
+
+	agentIDs = append(agentIDs, descendantIds.DescendantIds...)
 	return agentIDs, nil
 }
