@@ -226,7 +226,7 @@ func (l *GetBotListLogic) getAgentIDs(userId, agentId int64, userType users.User
 		return []int64{agentId}, nil
 	}
 
-	if userType == users.UserType_UserTypeCompany {
+	if userType >= users.UserType_UserTypeCompany {
 		return agentIDs, nil
 	}
 
