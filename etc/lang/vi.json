@@ -56,5 +56,18 @@
 	"register_login_data_today_android_register_user_count_title": "Số người đăng ký trên Android hôm nay",
 	"register_login_data_yesterday_android_register_user_count_title": "Số người đăng ký trên Android hôm qua",
 	"register_login_data_today_ios_register_user_count_title": "Số người đăng ký trên iOS hôm nay",
-	"register_login_data_yesterday_ios_register_user_count_title": "Số người đăng ký trên iOS hôm qua"
+	"register_login_data_yesterday_ios_register_user_count_title": "Số người đăng ký trên iOS hôm qua",
+
+	"topup_require_one_config": "Cấu hình ít nhất một phương thức nạp tiền",
+	"topup_amount_exceed_limit": "Số tiền vượt quá giới hạn",
+	"topup_amount_below_minimum": "Số tiền thấp hơn mức tối thiểu",
+	"topup_select_wallet": "Vui lòng chọn ví",
+	"topup_select_type": "Vui lòng chọn loại",
+	"topup_select_method": "Vui lòng chọn phương thức",
+	"topup_select_or_enter_amount": "Vui lòng chọn hoặc nhập số tiền",
+	"topup_back": "Quay lại",
+	"topup_no_channel": "Không có kênh khả dụng",
+	"topup_confirm": "Xác nhận",
+	"topup_self_operated": "Tự vận hành",
+	"topup_third_party": "Bên thứ ba"
 }

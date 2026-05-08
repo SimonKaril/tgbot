@@ -122,6 +122,15 @@ func (l *DeleteMenuLogic) DeleteMenu(in *tgbot.DeleteMenuRequest) (*tgbot.BaseRe
 		}
 	}
 
+	// 删除充值配置（菜单类型为充值时）
+	if menuToDelete.Type == base.MenuTypeTopup {
+		err = l.svcCtx.DBOperator.TgBotRechargeCfgDao.SoftDeleteByMenuID(l.ctx, in.MenuId, in.UserId)
+		if err != nil {
+			l.Logger.Errorf("DeleteMenuLogic.DeleteMenu SoftDeleteByMenuID failed to delete recharge configs err(%+v) menuId(%d)", err, in.MenuId)
+			// 不返回错误，继续删除菜单
+		}
+	}
+
 	// 删除菜单本身
 	err = l.svcCtx.DBOperator.TgBotMenusDao.Delete(l.ctx, in.MenuId)
 	if err != nil {

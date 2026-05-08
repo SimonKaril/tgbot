@@ -27,10 +27,32 @@ func (t *tgBotRechargeConfigsDaoOpr) Create(ctx context.Context, data model.TgBo
 	return data.ID, nil
 }
 
+func (t *tgBotRechargeConfigsDaoOpr) BatchCreate(ctx context.Context, data []model.TgBotRechargeConfig) error {
+	if len(data) == 0 {
+		return nil
+	}
+	return t.GetSessionContext(ctx).Create(&data).Error
+}
+
+func (t *tgBotRechargeConfigsDaoOpr) Update(ctx context.Context, data model.TgBotRechargeConfig) error {
+	return t.GetSessionContext(ctx).Save(&data).Error
+}
+
 func (t *tgBotRechargeConfigsDaoOpr) SoftDeleteByID(ctx context.Context, id int64, operatorID int64) error {
 	now := time.Now().UnixMilli()
 	return t.GetSessionContext(ctx).Model(&model.TgBotRechargeConfig{}).
 		Where("id = ? AND deleted_at = 0", id).
+		Updates(map[string]interface{}{
+			"deleted_at":  now,
+			"operator_id": operatorID,
+			"updated_at":  now,
+		}).Error
+}
+
+func (t *tgBotRechargeConfigsDaoOpr) SoftDeleteByMenuID(ctx context.Context, menuID int64, operatorID int64) error {
+	now := time.Now().UnixMilli()
+	return t.GetSessionContext(ctx).Model(&model.TgBotRechargeConfig{}).
+		Where("menu_id = ? AND deleted_at = 0", menuID).
 		Updates(map[string]interface{}{
 			"deleted_at":  now,
 			"operator_id": operatorID,
@@ -49,6 +71,26 @@ func (t *tgBotRechargeConfigsDaoOpr) FindList(ctx context.Context, companyID int
 	}
 	err := query.Order("sort_order ASC").Order("id ASC").Find(&result).Error
 	return result, err
+}
+
+func (t *tgBotRechargeConfigsDaoOpr) FindByMenuID(ctx context.Context, menuID int64) ([]*model.TgBotRechargeConfig, error) {
+	result := make([]*model.TgBotRechargeConfig, 0)
+	err := t.GetSessionContext(ctx).
+		Where("menu_id = ? AND deleted_at = 0", menuID).
+		Order("sort_order ASC").Order("id ASC").
+		Find(&result).Error
+	return result, err
+}
+
+func (t *tgBotRechargeConfigsDaoOpr) FindByID(ctx context.Context, id int64) (*model.TgBotRechargeConfig, error) {
+	var result model.TgBotRechargeConfig
+	err := t.GetSessionContext(ctx).
+		Where("id = ? AND deleted_at = 0", id).
+		First(&result).Error
+	if err != nil {
+		return nil, err
+	}
+	return &result, nil
 }
 
 var _ TgBotRechargeConfigsDao = (*tgBotRechargeConfigsDaoOpr)(nil)

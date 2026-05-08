@@ -55,5 +55,18 @@
 	"register_login_data_today_android_register_user_count_title": "今日安卓注册",
 	"register_login_data_yesterday_android_register_user_count_title": "昨日安卓注册",
 	"register_login_data_today_ios_register_user_count_title": "今日IOS注册",
-	"register_login_data_yesterday_ios_register_user_count_title": "昨日IOS注册"
+	"register_login_data_yesterday_ios_register_user_count_title": "昨日IOS注册",
+
+	"topup_require_one_config": "至少配置一个充值设置",
+	"topup_amount_exceed_limit": "金额超出限制",
+	"topup_amount_below_minimum": "金额低于最低限额",
+	"topup_select_wallet": "请选择充值的钱包",
+	"topup_select_type": "请选择充值的类型",
+	"topup_select_method": "请选择充值的方式",
+	"topup_select_or_enter_amount": "请选择或输入金额",
+	"topup_back": "返回",
+	"topup_no_channel": "暂无可用通道",
+	"topup_confirm": "确认",
+	"topup_self_operated": "自营",
+	"topup_third_party": "三方"
 }

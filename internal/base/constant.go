@@ -14,11 +14,35 @@ const (
 	Switch_Off = 2 // 关闭
 )
 
-// 菜单类型 1=信息，2=子菜单，3=网页链接
+// 菜单类型 1=信息，2=子菜单，3=网页链接 4=充值
 const (
 	MenuTypeInformation = 1
 	MenuTypeSubMenu     = 2
 	MenuTypeWebLink     = 3
+	MenuTypeTopup       = 4
+)
+
+// 充值回调数据前缀
+const (
+	TopupCallbackPrefix = "topup:"
+	TopupTypeSelfOp     = "1" // 自营通道
+	TopupTypeThirdParty = "2" // 三方通道
+)
+
+// 充值 i18n Key
+const (
+	TopupRequireOneConfig    = "topup_require_one_config"
+	TopupAmountExceedLimit   = "topup_amount_exceed_limit"
+	TopupAmountBelowMinimum  = "topup_amount_below_minimum"
+	TopupSelectWallet        = "topup_select_wallet"
+	TopupSelectType          = "topup_select_type"
+	TopupSelectMethod        = "topup_select_method"
+	TopupSelectOrEnterAmount = "topup_select_or_enter_amount"
+	TopupBack                = "topup_back"
+	TopupNoChannel           = "topup_no_channel"
+	TopupConfirm             = "topup_confirm"
+	TopupSelfOperated        = "topup_self_operated"
+	TopupThirdParty          = "topup_third_party"
 )
 
 const (

@@ -111,6 +111,11 @@ type TgBotPushReceiversDao interface {
 // TG Bot 充值配置
 type TgBotRechargeConfigsDao interface {
 	Create(ctx context.Context, data model.TgBotRechargeConfig) (int64, error)
+	BatchCreate(ctx context.Context, data []model.TgBotRechargeConfig) error
+	Update(ctx context.Context, data model.TgBotRechargeConfig) error
 	SoftDeleteByID(ctx context.Context, id int64, operatorID int64) error
+	SoftDeleteByMenuID(ctx context.Context, menuID int64, operatorID int64) error
 	FindList(ctx context.Context, companyID int64, botID int64) ([]*model.TgBotRechargeConfig, error)
+	FindByMenuID(ctx context.Context, menuID int64) ([]*model.TgBotRechargeConfig, error)
+	FindByID(ctx context.Context, id int64) (*model.TgBotRechargeConfig, error)
 }

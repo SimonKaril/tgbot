@@ -109,7 +109,7 @@ message BotCallbackRequest {
 message AddOrUpdateMenuRequest {
   int64 menuId = 1;                         // 菜单ID(修改时必填，新增时可为空)
   string menuName = 2;                      // 菜单名称
-  int32 type = 3;                           // 菜单类型 1=信息，2=子菜单，3=网页链接
+  int32 type = 3;                           // 菜单类型 1=信息，2=子菜单，3=网页链接 4=充值
   repeated ContentDetail content = 4;       // 传过来的信息是个json
   int64 companyId = 5;                      // 公司id
   int64 parentId = 6;                       // 上级菜单id(子菜单需要有)
@@ -118,6 +118,7 @@ message AddOrUpdateMenuRequest {
   int64 agentId = 9;
   int64 botId = 10;
   repeated TitleDetail title = 11;          // 标题(多语言)
+  repeated RechargeConfig rechargeConfigs=12;//充值配置（菜单类型为充值时有）
 }
 
 message DeleteMenuRequest {
@@ -166,6 +167,7 @@ message GetSonMenuResponse {
   repeated ContentDetail content = 4;
   repeated SonMenuData sonMenus = 5;
   repeated TitleDetail subTitle = 6;        // 子菜单标题(多语言)
+  repeated RechargeConfig rechargeConfigs = 7; // 充值配置(菜单类型为充值时)
 }
 
 message GetBotDetailRequest {
@@ -316,6 +318,7 @@ message RechargeConfig {
   string payMode = 7;
   string aliasName = 8;
   int32 sortOrder = 9;
+  int64 muneId=10;
 }
 
 message AddRechargeConfigRequest {
