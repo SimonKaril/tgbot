@@ -68,6 +68,14 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 				return
 			}
 			tgUpdate.Text = data
+
+			// 处理充值回调
+			if strings.HasPrefix(data, base.TopupCallbackPrefix) {
+				topupAction := strings.TrimPrefix(data, base.TopupCallbackPrefix)
+				tgBot, _ := botGetter.GetBot(ctx, bot.Token())
+				botmenu.HandleTopupCallback(ctx, bot, tgUpdate, topupAction, rpc, dBOperator, i18nBundle, tgBot.GetCompanyID(), tgBot.GetAgentID())
+				return
+			}
 		} else {
 			logx.WithContext(ctx).Errorf("BotHandlerFunc: Message and CallbackQuery is nil update(%+v)", update)
 			return

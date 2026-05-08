@@ -109,6 +109,9 @@ func DefaultMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct,
 	case base.MenuTypeWebLink:
 		// 网页链接类型，发送带有网页链接的按钮
 		return handleWebLinkMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, i18nBundle, companyUrls, companyId, agentId)
+	case base.MenuTypeTopup:
+		// 充值类型菜单
+		return handleTopupMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, rpc, i18nBundle, companyId, agentId)
 	default:
 		return nil
 	}

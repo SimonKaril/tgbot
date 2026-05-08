@@ -143,12 +143,37 @@ func (l *GetBotSonMenuLogic) GetBotSonMenu(in *tgbot.GetSonMenuRequest) (*tgbot.
 		return sonMenus[i].Sorting < sonMenus[j].Sorting
 	})
 
+	// 获取充值配置（菜单类型为充值时）
+	var rechargeConfigs []*tgbot.RechargeConfig
+	if menu.Type == base.MenuTypeTopup {
+		configs, err := l.svcCtx.DBOperator.TgBotRechargeCfgDao.FindByMenuID(l.ctx, menu.ID)
+		if err != nil {
+			l.Logger.Errorf("GetBotSonMenu FindByMenuID err menuID(%d) err(%+v)", menu.ID, err)
+		} else {
+			for _, cfg := range configs {
+				rechargeConfigs = append(rechargeConfigs, &tgbot.RechargeConfig{
+					Id:              cfg.ID,
+					BotId:           cfg.BotID,
+					CompanyId:       cfg.CompanyID,
+					MuneId:          cfg.MenuID,
+					WalletType:      cfg.WalletType,
+					ChannelType:     cfg.ChannelType,
+					DepositConfigId: cfg.DepositConfigID,
+					PayMode:         cfg.PayMode,
+					AliasName:       cfg.AliasName,
+					SortOrder:       cfg.SortOrder,
+				})
+			}
+		}
+	}
+
 	return &tgbot.GetSonMenuResponse{
-		BaseResponse: packageBaseResponse(svcErr.Success, svcErr.SuccessTxt),
-		MenuName:     menu.Name,
-		Type:         menu.Type,
-		Content:      menuContent,
-		SonMenus:     sonMenus,
-		SubTitle:     subTitle,
+		BaseResponse:    packageBaseResponse(svcErr.Success, svcErr.SuccessTxt),
+		MenuName:        menu.Name,
+		Type:            menu.Type,
+		Content:         menuContent,
+		SonMenus:        sonMenus,
+		SubTitle:        subTitle,
+		RechargeConfigs: rechargeConfigs,
 	}, nil
 }

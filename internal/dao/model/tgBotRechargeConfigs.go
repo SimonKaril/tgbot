@@ -5,6 +5,7 @@ const TableNameTgBotRechargeConfig = "tg_bot_recharge_configs"
 // TgBotRechargeConfig TG Bot 充值配置明细表
 type TgBotRechargeConfig struct {
 	ID              int64  `gorm:"column:id;primaryKey;autoIncrement:true;comment:主键ID" json:"id"`
+	MenuID          int64  `gorm:"column:menu_id;not null;default:0;comment:关联的 tg_bot_menus 表的 id" json:"menu_id"`
 	BotID           int64  `gorm:"column:bot_id;not null;default:0;comment:关联的 tg_bot_tokens 表的 id" json:"bot_id"`
 	CompanyID       int64  `gorm:"column:company_id;not null;default:0;comment:公司 id" json:"company_id"`
 	WalletType      string `gorm:"column:wallet_type;type:varchar(16);not null;default:'';comment:钱包类型: CNY, USDT" json:"wallet_type"`

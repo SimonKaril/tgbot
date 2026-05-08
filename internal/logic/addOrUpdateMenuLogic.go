@@ -225,6 +225,11 @@ func (l *AddOrUpdateMenuLogic) addMenu(in *tgbot.AddOrUpdateMenuRequest, menus *
 	}
 	err = l.svcCtx.DBOperator.TgBotMenuContentsDao.Create(l.ctx, menuContent)
 
+	// 保存充值配置（菜单类型为充值时）
+	if in.Type == base.MenuTypeTopup && len(in.RechargeConfigs) > 0 {
+		l.saveRechargeConfigs(menuID, in, botInfo)
+	}
+
 	go l.recordOperationLog(nil, menu, nil, &menuContent, in.UserId, true)
 
 	return packageBaseResponse(svcErr.Success, svcErr.SuccessTxt), nil
@@ -312,9 +317,80 @@ func (l *AddOrUpdateMenuLogic) updateMenu(in *tgbot.AddOrUpdateMenuRequest) (*tg
 		}
 	}
 
+	// 更新充值配置（菜单类型为充值时）
+	if in.Type == base.MenuTypeTopup {
+		l.updateRechargeConfigs(menu.ID, in, originalMenu.BotID)
+	}
+
 	go l.recordOperationLog(originalMenu, &menu, originalContent, &tgBotMenuContentToUpdate, in.UserId, false)
 
 	return packageBaseResponse(svcErr.Success, svcErr.SuccessTxt), nil
+}
+
+// saveRechargeConfigs 保存充值配置
+func (l *AddOrUpdateMenuLogic) saveRechargeConfigs(menuID int64, in *tgbot.AddOrUpdateMenuRequest, botInfo *model.TgBotToken) {
+	configs := make([]model.TgBotRechargeConfig, 0, len(in.RechargeConfigs))
+	for _, rc := range in.RechargeConfigs {
+		configs = append(configs, model.TgBotRechargeConfig{
+			MenuID:          menuID,
+			BotID:           botInfo.ID,
+			CompanyID:       in.CompanyId,
+			WalletType:      rc.WalletType,
+			ChannelType:     rc.ChannelType,
+			DepositConfigID: rc.DepositConfigId,
+			PayMode:         rc.PayMode,
+			AliasName:       rc.AliasName,
+			SortOrder:       rc.SortOrder,
+			CreateBy:        in.UserId,
+			OperatorID:      in.UserId,
+		})
+	}
+	if len(configs) > 0 {
+		err := l.svcCtx.DBOperator.TgBotRechargeCfgDao.BatchCreate(l.ctx, configs)
+		if err != nil {
+			l.Logger.Errorf("AddOrUpdateMenu saveRechargeConfigs BatchCreate err menuID(%d) err(%+v)", menuID, err)
+		}
+	}
+}
+
+// updateRechargeConfigs 更新充值配置
+func (l *AddOrUpdateMenuLogic) updateRechargeConfigs(menuID int64, in *tgbot.AddOrUpdateMenuRequest, botID int64) {
+	// 先软删除该菜单下的所有旧配置
+	err := l.svcCtx.DBOperator.TgBotRechargeCfgDao.SoftDeleteByMenuID(l.ctx, menuID, in.UserId)
+	if err != nil {
+		l.Logger.Errorf("AddOrUpdateMenu updateRechargeConfigs SoftDeleteByMenuID err menuID(%d) err(%+v)", menuID, err)
+	}
+
+	// 批量创建新的配置
+	if len(in.RechargeConfigs) > 0 {
+		configs := make([]model.TgBotRechargeConfig, 0, len(in.RechargeConfigs))
+		for _, rc := range in.RechargeConfigs {
+			configs = append(configs, model.TgBotRechargeConfig{
+				MenuID:          menuID,
+				BotID:           botID,
+				CompanyID:       in.CompanyId,
+				WalletType:      rc.WalletType,
+				ChannelType:     rc.ChannelType,
+				DepositConfigID: rc.DepositConfigId,
+				PayMode:         rc.PayMode,
+				AliasName:       rc.AliasName,
+				SortOrder:       rc.SortOrder,
+				OperatorID:      in.UserId,
+			})
+		}
+		err := l.svcCtx.DBOperator.TgBotRechargeCfgDao.BatchCreate(l.ctx, configs)
+		if err != nil {
+			l.Logger.Errorf("AddOrUpdateMenu updateRechargeConfigs BatchCreate err menuID(%d) err(%+v)", menuID, err)
+		}
+	}
+}
+
+// deleteRechargeConfigs 删除充值配置
+func (l *AddOrUpdateMenuLogic) deleteRechargeConfigs(menuID int64, operatorID int64) {
+	err := l.svcCtx.DBOperator.TgBotRechargeCfgDao.SoftDeleteByMenuID(l.ctx, menuID, operatorID)
+	if err != nil {
+		l.Logger.Errorf("AddOrUpdateMenu deleteRechargeConfigs SoftDeleteByMenuID err menuID(%d) err(%+v)", menuID, err)
+	}
 }
 
 // buildContentDetail 构建菜单内容详情，处理WebLink类型的特殊逻辑
