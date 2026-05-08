@@ -249,6 +249,11 @@ func (l *AddOrUpdateMenuLogic) checkMenuText(in *tgbot.AddOrUpdateMenuRequest) b
 		if in.Content == nil || len(in.Content) == 0 || in.Content[0].Url == "" {
 			return false
 		}
+	case base.MenuTypeTopup:
+		// 文本信息不能为空,充值配置不能为空
+		if in.Content == nil || len(in.Content) == 0 || in.Content[0].Text == "" || len(in.RechargeConfigs) == 0 {
+			return false
+		}
 	default:
 		return false
 	}
