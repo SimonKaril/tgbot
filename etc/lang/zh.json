@@ -68,5 +68,8 @@
 	"topup_no_channel": "暂无可用通道",
 	"topup_confirm": "确认",
 	"topup_self_operated": "自营",
-	"topup_third_party": "三方"
+	"topup_third_party": "三方",
+	"topup_amount_limit": "（限额 {{.Min}} - {{.Max}} {{.Currency}}）",
+	"topup_channel_info": "充值通道: {{.Channel}}\n币种: {{.Currency}}\n金额: {{.Amount}}",
+	"topup_redirecting": "正在跳转到三方充值页面..."
 }

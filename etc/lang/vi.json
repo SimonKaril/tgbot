@@ -69,5 +69,8 @@
 	"topup_no_channel": "Không có kênh khả dụng",
 	"topup_confirm": "Xác nhận",
 	"topup_self_operated": "Tự vận hành",
-	"topup_third_party": "Bên thứ ba"
+	"topup_third_party": "Bên thứ ba",
+	"topup_amount_limit": "(Giới hạn {{.Min}} - {{.Max}} {{.Currency}})",
+	"topup_channel_info": "Kênh: {{.Channel}}\nTiền tệ: {{.Currency}}\nSố tiền: {{.Amount}}",
+	"topup_redirecting": "Đang chuyển hướng đến trang thanh toán bên thứ ba..."
 }

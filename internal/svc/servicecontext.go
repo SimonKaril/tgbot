@@ -87,7 +87,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	botManager := botmanager.NewBotManager(dBOperator, c.Webhook.Url, redisCli)
 
 	i18nBundle := loadI18nBundle()
-	botManager.SetBotHandlerFunc(bothandler.NewBotHandlerFunc(rpcCli, botManager, i18nBundle, dBOperator))
+	botManager.SetBotHandlerFunc(bothandler.NewBotHandlerFunc(rpcCli, botManager, i18nBundle, dBOperator, cacheOpr.TgBotCache))
 
 	cli, err := client.Dial(client.Options{
 		HostPort:  c.Temporal.Host,
