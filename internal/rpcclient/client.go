@@ -73,9 +73,12 @@ func (r *RpcClient) GetCashflowClient() cashFlow.CashFlowClient {
 		cli, err := zrpc.NewClient(r.CashflowCfg)
 		if err != nil {
 			logx.Errorf("init cashflow rpc client err(%+v)", err)
-		} else {
-			r.CashflowCli = cli
+			return nil
 		}
+		r.CashflowCli = cli
+	}
+	if r.CashflowCli == nil {
+		return nil
 	}
 	return cashFlow.NewCashFlowClient(r.CashflowCli.Conn())
 }
