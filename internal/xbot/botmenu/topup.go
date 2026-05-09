@@ -220,13 +220,16 @@ func handleTopupChannelStep(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUp
 		)
 		// 从 RPC 获取前端展示名称，失败时 fallback 到 AliasName
 		displayName := cfg.AliasName
-		config, rpcErr := rpc.GetCashflowClient().GetDepositConfig(ctx, &cashFlow.GetDepositConfigRequest{Id: cfg.DepositConfigID})
-		if rpcErr != nil {
-			logx.WithContext(ctx).Errorf("handleTopupChannelStep GetDepositConfig err: %v, depositConfigID: %d, userId: %d", rpcErr, cfg.DepositConfigID, tgUpdate.UserId)
-		} else if config != nil && config.DepositConfig != nil && config.DepositConfig.Extra != nil {
-			names := config.DepositConfig.Extra.FrontendNames
-			if val, ok := names[userLang]; ok && val != "" {
-				displayName = val
+		cashflowCli := rpc.GetCashflowClient()
+		if cashflowCli != nil {
+			config, rpcErr := cashflowCli.GetDepositConfig(ctx, &cashFlow.GetDepositConfigRequest{Id: cfg.DepositConfigID})
+			if rpcErr != nil {
+				logx.WithContext(ctx).Errorf("handleTopupChannelStep GetDepositConfig err: %v, depositConfigID: %d, userId: %d", rpcErr, cfg.DepositConfigID, tgUpdate.UserId)
+			} else if config != nil && config.DepositConfig != nil && config.DepositConfig.Extra != nil {
+				names := config.DepositConfig.Extra.FrontendNames
+				if val, ok := names[userLang]; ok && val != "" {
+					displayName = val
+				}
 			}
 		}
 
@@ -521,6 +524,7 @@ func HandleTopupCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdat
 		}
 		walletCurrency := parts[1]
 		menuID, _ := strconv.ParseInt(parts[2], 10, 64)
+		logx.WithContext(ctx).Infof("TopupParse walletCurrency: %s, menuID: %d, userId: %d", walletCurrency, menuID, tgUpdate.UserId)
 		return handleTopupWalletCallback(ctx, b, tgUpdate, tgUpdate.LangCode, rpc, dBOperator, i18nBundle,
 			companyId, agentId, walletCurrency, menuID)
 
@@ -532,6 +536,7 @@ func HandleTopupCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdat
 		channelType, _ := strconv.ParseInt(parts[1], 10, 32)
 		walletCurrency := parts[2]
 		menuID, _ := strconv.ParseInt(parts[3], 10, 64)
+		logx.WithContext(ctx).Infof("TopupParse channelType: %d, walletCurrency: %s, menuID: %d, userId: %d", channelType, walletCurrency, menuID, tgUpdate.UserId)
 		return handleTopupTypeCallback(ctx, b, tgUpdate, tgUpdate.LangCode, rpc, dBOperator, i18nBundle,
 			companyId, agentId, int32(channelType), walletCurrency, menuID)
 
@@ -543,6 +548,7 @@ func HandleTopupCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdat
 		configID, _ := strconv.ParseInt(parts[1], 10, 64)
 		walletCurrency := parts[2]
 		menuID, _ := strconv.ParseInt(parts[3], 10, 64)
+		logx.WithContext(ctx).Infof("TopupParse configID: %d, walletCurrency: %s, menuID: %d, userId: %d", configID, walletCurrency, menuID, tgUpdate.UserId)
 		return handleTopupChannelCallback(ctx, b, tgUpdate, tgUpdate.LangCode, rpc, dBOperator, i18nBundle,
 			companyId, agentId, configID, walletCurrency, menuID)
 
@@ -555,6 +561,7 @@ func HandleTopupCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdat
 		configID, _ := strconv.ParseInt(parts[2], 10, 64)
 		walletCurrency := parts[3]
 		menuID, _ := strconv.ParseInt(parts[4], 10, 64)
+		logx.WithContext(ctx).Infof("TopupParse amount: %s, configID: %d, walletCurrency: %s, menuID: %d, userId: %d", amount, configID, walletCurrency, menuID, tgUpdate.UserId)
 		return handleTopupAmountCallback(ctx, b, tgUpdate, tgUpdate.LangCode, rpc, dBOperator, i18nBundle,
 			companyId, agentId, amount, configID, walletCurrency, menuID)
 

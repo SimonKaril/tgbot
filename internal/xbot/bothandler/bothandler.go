@@ -72,11 +72,15 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 
 			// 处理充值回调
 			if strings.HasPrefix(data, base.TopupCallbackPrefix) {
+				logx.WithContext(ctx).Infof("TopupCallback raw(encrypted): %s, decrypted: %s, userId: %d",
+					update.CallbackQuery.Data, data, tgUpdate.UserId)
 				topupAction := strings.TrimPrefix(data, base.TopupCallbackPrefix)
 				tgBot, _ := botGetter.GetBot(ctx, bot.Token())
 				if err := botmenu.HandleTopupCallback(ctx, bot, tgUpdate, topupAction, rpc, dBOperator, i18nBundle, tgBot.GetCompanyID(), tgBot.GetAgentID()); err != nil {
 					logx.WithContext(ctx).Errorf("HandleTopupCallback err: %v, userId: %d, action: %s", err, tgUpdate.UserId, topupAction)
 				}
+				// 必须响应 CallbackQuery，否则按钮会一直转圈
+				answerCallbackQuery(ctx, bot, update.CallbackQuery.ID)
 				return
 			}
 		} else {
@@ -448,6 +452,13 @@ func isEmojiRune(r rune) bool {
 }
 
 /****************** Telegram 相关 结束 ************************/
+
+// answerCallbackQuery 在包级别调用，避免闭包中 bot 变量遮蔽 bot 包名
+func answerCallbackQuery(ctx context.Context, b *bot.Bot, callbackQueryID string) {
+	b.AnswerCallbackQuery(ctx, &bot.AnswerCallbackQueryParams{
+		CallbackQueryID: callbackQueryID,
+	})
+}
 
 // isNumericText 判断文本是否为纯数字（支持小数点和负号开头）
 func isNumericText(text string) bool {

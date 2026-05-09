@@ -123,6 +123,10 @@ func loadRpcClient(c config.Config) *rpcclient.RpcClient {
 		FinanceCfg: c.FinanceRpc,
 		FinanceMtx: new(sync.Mutex),
 
+		CashflowCli: nil,
+		CashflowCfg: c.CashflowRpc,
+		CashflowMtx: new(sync.Mutex),
+
 		UserGroupMemberVipCli: nil,
 		UserGroupMemberVipCfg: c.UserGroupRpc,
 		UserGroupMemberVipMtx: new(sync.Mutex),
