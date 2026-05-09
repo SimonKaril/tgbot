@@ -12,6 +12,7 @@ import (
 	"git.168tzi.com/cash/common/protocol/system"
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/tgbot/internal/dao/cache"
 	"git.168tzi.com/cash/tgbot/internal/dao/db"
 	"git.168tzi.com/cash/tgbot/internal/rpcclient"
 	"git.168tzi.com/cash/tgbot/internal/xbot/botmanager"
@@ -24,7 +25,7 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
-func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter, i18nBundle *i18n.Bundle, dBOperator *db.DBOperator) bot.HandlerFunc {
+func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter, i18nBundle *i18n.Bundle, dBOperator *db.DBOperator, tgBotCache cache.TgBotCache) bot.HandlerFunc {
 	return func(ctx context.Context, bot *bot.Bot, update *models.Update) {
 		defer func() {
 			if r := recover(); r != nil {
@@ -73,7 +74,9 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 			if strings.HasPrefix(data, base.TopupCallbackPrefix) {
 				topupAction := strings.TrimPrefix(data, base.TopupCallbackPrefix)
 				tgBot, _ := botGetter.GetBot(ctx, bot.Token())
-				botmenu.HandleTopupCallback(ctx, bot, tgUpdate, topupAction, rpc, dBOperator, i18nBundle, tgBot.GetCompanyID(), tgBot.GetAgentID())
+				if err := botmenu.HandleTopupCallback(ctx, bot, tgUpdate, topupAction, rpc, dBOperator, i18nBundle, tgBot.GetCompanyID(), tgBot.GetAgentID()); err != nil {
+					logx.WithContext(ctx).Errorf("HandleTopupCallback err: %v, userId: %d, action: %s", err, tgUpdate.UserId, topupAction)
+				}
 				return
 			}
 		} else {
@@ -94,6 +97,16 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 		if isStartCommand {
 			handleStart(ctx, bot, tgUpdate, botGetter, i18nBundle, dBOperator, companyUrls, rpc)
 		} else {
+			// 检查是否为充值自定义金额输入
+			if tgUpdate.CallBackType == base.ChatCallBackTypeChatText && isNumericText(tgUpdate.Text) {
+				if configID, walletCurrency, menuID, err := tgBotCache.GetTopupPending(ctx, tgUpdate.UserId); err == nil {
+					tgBot, _ := botGetter.GetBot(ctx, bot.Token())
+					botmenu.HandleTopupAmountCallback(ctx, bot, tgUpdate, tgUpdate.LangCode, rpc, dBOperator, i18nBundle,
+						tgBot.GetCompanyID(), tgBot.GetAgentID(), tgUpdate.Text, configID, walletCurrency, menuID)
+					tgBotCache.DeleteTopupPending(ctx, tgUpdate.UserId)
+					return
+				}
+			}
 			handleDefault(ctx, bot, tgUpdate, rpc, botGetter, i18nBundle, dBOperator, companyUrls)
 		}
 	}
@@ -435,3 +448,32 @@ func isEmojiRune(r rune) bool {
 }
 
 /****************** Telegram 相关 结束 ************************/
+
+// isNumericText 判断文本是否为纯数字（支持小数点和负号开头）
+func isNumericText(text string) bool {
+	text = strings.TrimSpace(text)
+	if text == "" {
+		return false
+	}
+	start := 0
+	if text[0] == '-' || text[0] == '+' {
+		start = 1
+	}
+	if start >= len(text) {
+		return false
+	}
+	hasDot := false
+	for i := start; i < len(text); i++ {
+		if text[i] == '.' {
+			if hasDot {
+				return false
+			}
+			hasDot = true
+			continue
+		}
+		if text[i] < '0' || text[i] > '9' {
+			return false
+		}
+	}
+	return true
+}

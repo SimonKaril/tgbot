@@ -25,8 +25,6 @@ const (
 // 充值回调数据前缀
 const (
 	TopupCallbackPrefix = "topup:"
-	TopupTypeSelfOp     = "1" // 自营通道
-	TopupTypeThirdParty = "2" // 三方通道
 )
 
 // 充值 i18n Key
@@ -38,11 +36,13 @@ const (
 	TopupSelectType          = "topup_select_type"
 	TopupSelectMethod        = "topup_select_method"
 	TopupSelectOrEnterAmount = "topup_select_or_enter_amount"
-	TopupBack                = "topup_back"
 	TopupNoChannel           = "topup_no_channel"
 	TopupConfirm             = "topup_confirm"
 	TopupSelfOperated        = "topup_self_operated"
 	TopupThirdParty          = "topup_third_party"
+	TopupAmountLimit         = "topup_amount_limit"
+	TopupChannelInfo         = "topup_channel_info"
+	TopupRedirecting         = "topup_redirecting"
 )
 
 const (

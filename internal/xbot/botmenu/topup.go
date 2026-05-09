@@ -92,12 +92,6 @@ func handleTopupMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStr
 		inlineButtons = append(inlineButtons, row)
 	}
 
-	// 返回按钮
-	inlineButtons = append(inlineButtons, []models.InlineKeyboardButton{
-		{Text: localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.TopupBack}),
-			CallbackData: mustEncrypt(fmt.Sprintf("%sback", base.TopupCallbackPrefix), tgUpdate.UserChatId)},
-	})
-
 	_, err = b.SendMessage(ctx, &bot.SendMessageParams{
 		ChatID:      tgUpdate.UserChatId,
 		Text:        selectWalletText,
@@ -170,12 +164,6 @@ func handleTopupWalletCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.T
 		})
 	}
 
-	// 返回按钮
-	inlineButtons = append(inlineButtons, []models.InlineKeyboardButton{
-		{Text: localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.TopupBack}),
-			CallbackData: mustEncrypt(fmt.Sprintf("%sback", base.TopupCallbackPrefix), tgUpdate.UserChatId)},
-	})
-
 	_, err = b.SendMessage(ctx, &bot.SendMessageParams{
 		ChatID:      tgUpdate.UserChatId,
 		Text:        selectTypeText,
@@ -230,26 +218,26 @@ func handleTopupChannelStep(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUp
 			fmt.Sprintf("%schannel:%d:%s:%d", base.TopupCallbackPrefix, cfg.ID, walletCurrency, menuID),
 			tgUpdate.UserChatId,
 		)
-		config, _ := rpc.GetCashflowClient().GetDepositConfig(ctx, &cashFlow.GetDepositConfigRequest{Id: cfg.DepositConfigID})
-		var displayName string
-		if config != nil && config.DepositConfig != nil && config.DepositConfig.Extra != nil {
+		// 从 RPC 获取前端展示名称，失败时 fallback 到 AliasName
+		displayName := cfg.AliasName
+		config, rpcErr := rpc.GetCashflowClient().GetDepositConfig(ctx, &cashFlow.GetDepositConfigRequest{Id: cfg.DepositConfigID})
+		if rpcErr != nil {
+			logx.WithContext(ctx).Errorf("handleTopupChannelStep GetDepositConfig err: %v, depositConfigID: %d, userId: %d", rpcErr, cfg.DepositConfigID, tgUpdate.UserId)
+		} else if config != nil && config.DepositConfig != nil && config.DepositConfig.Extra != nil {
 			names := config.DepositConfig.Extra.FrontendNames
-			// 获取名称，如果不存在则使用默认值
-			if val, ok := names[userLang]; ok {
+			if val, ok := names[userLang]; ok && val != "" {
 				displayName = val
 			}
+		}
+
+		if displayName == "" {
+			displayName = cfg.AliasName
 		}
 
 		inlineButtons = append(inlineButtons, []models.InlineKeyboardButton{
 			{Text: displayName, CallbackData: callbackData},
 		})
 	}
-
-	// 返回按钮
-	inlineButtons = append(inlineButtons, []models.InlineKeyboardButton{
-		{Text: localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.TopupBack}),
-			CallbackData: mustEncrypt(fmt.Sprintf("%sback", base.TopupCallbackPrefix), tgUpdate.UserChatId)},
-	})
 
 	_, err = b.SendMessage(ctx, &bot.SendMessageParams{
 		ChatID:      tgUpdate.UserChatId,
@@ -268,20 +256,150 @@ func handleTopupChannelCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.
 	rpc *rpcclient.RpcClient, dBOperator *db.DBOperator, i18nBundle *i18n.Bundle,
 	companyId, agentId int64, configID int64, walletCurrency string, menuID int64) error {
 
+	localizer := i18n.NewLocalizer(i18nBundle, userLang)
+
 	// 查询充值配置
 	config, err := dBOperator.TgBotRechargeCfgDao.FindByID(ctx, configID)
-	//	depositConfig, _ := rpc.GetCashflowClient().GetDepositConfig(ctx, &cashFlow.GetDepositConfigRequest{Id: config.DepositConfigID})
 	if err != nil {
 		logx.WithContext(ctx).Errorf("handleTopupChannelCallback FindByID err: %v, userId: %d", err, tgUpdate.UserId)
 		return err
 	}
 
+	// 从 RPC 获取 depositConfig 的预设金额和限额
+	var presetAmounts []int32
+	var minAmount, maxAmount int64
+	depositConfig, rpcErr := rpc.GetCashflowClient().GetDepositConfig(ctx, &cashFlow.GetDepositConfigRequest{Id: config.DepositConfigID})
+	if rpcErr != nil {
+		logx.WithContext(ctx).Errorf("handleTopupChannelCallback GetDepositConfig err: %v, depositConfigID: %d, userId: %d", rpcErr, config.DepositConfigID, tgUpdate.UserId)
+	} else if depositConfig != nil && depositConfig.DepositConfig != nil && depositConfig.DepositConfig.Extra != nil {
+		presetAmounts = depositConfig.DepositConfig.Extra.ShortcutAmountList
+		minAmount = depositConfig.DepositConfig.Extra.LowestAmount
+		maxAmount = depositConfig.DepositConfig.Extra.HighestAmount
+	}
+
+	// 构建金额选择提示文案
+	selectAmountText := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.TopupSelectOrEnterAmount})
+	if minAmount > 0 && maxAmount > 0 {
+		limitText, _ := localizer.Localize(&i18n.LocalizeConfig{
+			MessageID: base.TopupAmountLimit,
+			TemplateData: map[string]interface{}{
+				"Min":      minAmount,
+				"Max":      maxAmount,
+				"Currency": walletCurrency,
+			},
+		})
+		selectAmountText = fmt.Sprintf("%s %s", selectAmountText, limitText)
+	}
+
+	// 构建金额按钮布局
+	inlineButtons := buildAmountButtons(presetAmounts, configID, walletCurrency, menuID, tgUpdate.UserChatId)
+
+	_, err = b.SendMessage(ctx, &bot.SendMessageParams{
+		ChatID:      tgUpdate.UserChatId,
+		Text:        selectAmountText,
+		ReplyMarkup: &models.InlineKeyboardMarkup{InlineKeyboard: inlineButtons},
+	})
+	return err
+}
+
+// buildAmountButtons 根据预设金额构建按钮布局
+// 1~3个:每行1个, 4个:2×2, 5个:5行×1列, 6个:2×3, 7个:7行×1列, 8个:4×2, 9个:3×3
+func buildAmountButtons(amounts []int32, configID int64, walletCurrency string, menuID int64, chatID int64) [][]models.InlineKeyboardButton {
+	if len(amounts) == 0 {
+		return nil
+	}
+
+	cols := 1
+	switch len(amounts) {
+	case 4, 8:
+		cols = 2
+	case 6, 9:
+		cols = 3
+	}
+
+	buttons := make([][]models.InlineKeyboardButton, 0)
+	row := make([]models.InlineKeyboardButton, 0)
+
+	for _, amount := range amounts {
+		amountStr := strconv.FormatInt(int64(amount), 10)
+		callbackData := mustEncrypt(
+			fmt.Sprintf("%samount:%s:%d:%s:%d", base.TopupCallbackPrefix, amountStr, configID, walletCurrency, menuID),
+			chatID,
+		)
+		row = append(row, models.InlineKeyboardButton{
+			Text:         amountStr,
+			CallbackData: callbackData,
+		})
+
+		if len(row) >= cols {
+			buttons = append(buttons, row)
+			row = make([]models.InlineKeyboardButton, 0)
+		}
+	}
+	if len(row) > 0 {
+		buttons = append(buttons, row)
+	}
+
+	return buttons
+}
+
+// HandleTopupAmountCallback 用户选择/输入金额后的处理（导出供 bothandler 调用）
+func HandleTopupAmountCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string,
+	rpc *rpcclient.RpcClient, dBOperator *db.DBOperator, i18nBundle *i18n.Bundle,
+	companyId, agentId int64, amount string, configID int64, walletCurrency string, menuID int64) error {
+
+	return handleTopupAmountCallback(ctx, b, tgUpdate, userLang, rpc, dBOperator, i18nBundle,
+		companyId, agentId, amount, configID, walletCurrency, menuID)
+}
+
+// handleTopupAmountCallback 用户选择/输入金额后的处理
+func handleTopupAmountCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string,
+	rpc *rpcclient.RpcClient, dBOperator *db.DBOperator, i18nBundle *i18n.Bundle,
+	companyId, agentId int64, amount string, configID int64, walletCurrency string, menuID int64) error {
+
+	localizer := i18n.NewLocalizer(i18nBundle, userLang)
+
+	// 查询充值配置
+	config, err := dBOperator.TgBotRechargeCfgDao.FindByID(ctx, configID)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("handleTopupAmountCallback FindByID err: %v, userId: %d", err, tgUpdate.UserId)
+		return err
+	}
+
+	// 从 RPC 获取限额信息进行校验
+	depositConfig, rpcErr := rpc.GetCashflowClient().GetDepositConfig(ctx, &cashFlow.GetDepositConfigRequest{Id: config.DepositConfigID})
+	if rpcErr != nil {
+		logx.WithContext(ctx).Errorf("handleTopupAmountCallback GetDepositConfig err: %v, depositConfigID: %d, userId: %d", rpcErr, config.DepositConfigID, tgUpdate.UserId)
+	}
+
+	if depositConfig != nil && depositConfig.DepositConfig != nil && depositConfig.DepositConfig.Extra != nil {
+		extra := depositConfig.DepositConfig.Extra
+		amountInt, err := strconv.ParseInt(amount, 10, 64)
+		if err != nil {
+			logx.WithContext(ctx).Errorf("handleTopupAmountCallback invalid amount: %s, userId: %d", amount, tgUpdate.UserId)
+			text := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.TopupAmountExceedLimit})
+			_, _ = b.SendMessage(ctx, &bot.SendMessageParams{ChatID: tgUpdate.UserChatId, Text: text})
+			return nil
+		}
+
+		if extra.LowestAmount > 0 && amountInt < extra.LowestAmount {
+			text := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.TopupAmountBelowMinimum})
+			_, _ = b.SendMessage(ctx, &bot.SendMessageParams{ChatID: tgUpdate.UserChatId, Text: text})
+			return nil
+		}
+		if extra.HighestAmount > 0 && amountInt > extra.HighestAmount {
+			text := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.TopupAmountExceedLimit})
+			_, _ = b.SendMessage(ctx, &bot.SendMessageParams{ChatID: tgUpdate.UserChatId, Text: text})
+			return nil
+		}
+	}
+
 	// 根据通道类型处理
 	switch config.ChannelType {
-	case 1: // 自营通道 - 展示自营信息文案
-		return handleSelfOperatedChannel(ctx, b, tgUpdate, userLang, dBOperator, rpc, config, i18nBundle, companyId)
-	case 2: // 三方通道 - 打开 WebApp
-		return handleThirdPartyChannel(ctx, b, tgUpdate, userLang, config, i18nBundle)
+	case 1:
+		return handleSelfOperatedChannel(ctx, b, tgUpdate, userLang, dBOperator, rpc, config, i18nBundle, companyId, amount)
+	case 2:
+		return handleThirdPartyChannel(ctx, b, tgUpdate, userLang, rpc, config, i18nBundle, amount)
 	default:
 		return fmt.Errorf("unknown channel type: %d", config.ChannelType)
 	}
@@ -291,35 +409,82 @@ func handleTopupChannelCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.
 // Step 6: 自营/三方处理
 // ============================================================
 
-// handleSelfOperatedChannel 自营通道 - 展示配置的自营信息文案
+// handleSelfOperatedChannel 自营通道 - 按菜单内容方式解析自营信息文案
 func handleSelfOperatedChannel(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string,
 	dBOperator *db.DBOperator, rpc *rpcclient.RpcClient, config *model.TgBotRechargeConfig,
-	i18nBundle *i18n.Bundle, companyId int64) error {
+	i18nBundle *i18n.Bundle, companyId int64, amount string) error {
 
-	// TODO: 从 RPC 获取 depositConfig 的详细支付信息（银行名/账号/地址/二维码等）
-	// 目前先发送配置的基本信息
-	text := fmt.Sprintf("充值通道: %s\n币种: %s", config.AliasName, config.WalletType)
+	// 获取菜单内容
+	menuContent, err := dBOperator.TgBotMenuContentsDao.FindByMenuID(ctx, config.MenuID)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("handleSelfOperatedChannel FindByMenuID err: %v, menuID: %d, userId: %d", err, config.MenuID, tgUpdate.UserId)
+		return err
+	}
 
-	_, err := b.SendMessage(ctx, &bot.SendMessageParams{
+	if menuContent == nil || len(menuContent.Content) == 0 {
+		// 没有配置文案，发送默认信息
+		localizer := i18n.NewLocalizer(i18nBundle, userLang)
+		text, _ := localizer.Localize(&i18n.LocalizeConfig{
+			MessageID: base.TopupChannelInfo,
+			TemplateData: map[string]interface{}{
+				"Channel":  config.AliasName,
+				"Currency": config.WalletType,
+				"Amount":   amount,
+			},
+		})
+		_, err = b.SendMessage(ctx, &bot.SendMessageParams{ChatID: tgUpdate.UserChatId, Text: text})
+		return err
+	}
+
+	// 获取 bot 信息（processFunctionTemplate 需要）
+	botInfo, err := dBOperator.TgBotTokensDao.FindByToken(ctx, b.Token())
+	if err != nil || botInfo == nil {
+		logx.WithContext(ctx).Errorf("handleSelfOperatedChannel FindByToken err: %v, userId: %d", err, tgUpdate.UserId)
+		return err
+	}
+
+	// 遍历内容寻找用户语言对应的文本
+	var text string
+	for _, content := range menuContent.Content {
+		langType := base.CorrectLangType(content.LangType)
+		if langType == userLang {
+			text = content.Text
+			break
+		}
+	}
+
+	// 处理模板中的功能标记 {{function_key}}
+	text = processFunctionTemplate(ctx, text, tgUpdate, dBOperator, companyId, rpc, i18nBundle, userLang, botInfo)
+	text, entities := makeStartLinkCopyable(text)
+
+	params := &bot.SendMessageParams{
 		ChatID: tgUpdate.UserChatId,
 		Text:   text,
-	})
+	}
+	if len(entities) > 0 {
+		params.Entities = entities
+	}
+	_, err = b.SendMessage(ctx, params)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("handleSelfOperatedChannel SendMessage err: %v, userId: %d", err, tgUpdate.UserId)
+	}
 	return err
 }
 
 // handleThirdPartyChannel 三方通道 - 打开 WebApp
 func handleThirdPartyChannel(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string,
-	config *model.TgBotRechargeConfig, i18nBundle *i18n.Bundle) error {
+	rpc *rpcclient.RpcClient, config *model.TgBotRechargeConfig, i18nBundle *i18n.Bundle, amount string) error {
 
 	localizer := i18n.NewLocalizer(i18nBundle, userLang)
 	confirmText := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.TopupConfirm})
+	redirectingText := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.TopupRedirecting})
 
 	// TODO: 替换为实际的 WebApp URL
-	webAppURL := fmt.Sprintf("https://example.com/topup?config_id=%d", config.ID)
+	webAppURL := fmt.Sprintf("https://example.com/topup?config_id=%d&amount=%s", config.ID, amount)
 
 	_, err := b.SendMessage(ctx, &bot.SendMessageParams{
 		ChatID: tgUpdate.UserChatId,
-		Text:   "正在跳转到三方充值页面...",
+		Text:   redirectingText,
 		ReplyMarkup: &models.InlineKeyboardMarkup{
 			InlineKeyboard: [][]models.InlineKeyboardButton{
 				{{Text: confirmText, WebApp: &models.WebAppInfo{URL: webAppURL}}},
@@ -381,8 +546,20 @@ func HandleTopupCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdat
 		return handleTopupChannelCallback(ctx, b, tgUpdate, tgUpdate.LangCode, rpc, dBOperator, i18nBundle,
 			companyId, agentId, configID, walletCurrency, menuID)
 
+	case "amount":
+		// amount:{amount}:{configID}:{walletCurrency}:{menuID}
+		if len(parts) < 5 {
+			return fmt.Errorf("invalid amount callback: %s", topupAction)
+		}
+		amount := parts[1]
+		configID, _ := strconv.ParseInt(parts[2], 10, 64)
+		walletCurrency := parts[3]
+		menuID, _ := strconv.ParseInt(parts[4], 10, 64)
+		return handleTopupAmountCallback(ctx, b, tgUpdate, tgUpdate.LangCode, rpc, dBOperator, i18nBundle,
+			companyId, agentId, amount, configID, walletCurrency, menuID)
+
 	case "back":
-		// 返回 - 不做处理，由前端/Telegram原生返回处理
+		// 忽略
 		return nil
 
 	default:
@@ -403,21 +580,6 @@ func collectConfigCurrencies(configs []*model.TgBotRechargeConfig) []string {
 		if cfg.WalletType != "" && !seen[cfg.WalletType] {
 			seen[cfg.WalletType] = true
 			result = append(result, cfg.WalletType)
-		}
-	}
-	return result
-}
-
-// intersectCurrencies 取用户钱包与配置钱包的交集
-func intersectCurrencies(userCurrencies []string, configCurrencies []string) []string {
-	userSet := make(map[string]bool)
-	for _, c := range userCurrencies {
-		userSet[c] = true
-	}
-	result := make([]string, 0)
-	for _, c := range configCurrencies {
-		if userSet[c] {
-			result = append(result, c)
 		}
 	}
 	return result

@@ -68,5 +68,8 @@
 	"topup_no_channel": "No channels available",
 	"topup_confirm": "Confirm",
 	"topup_self_operated": "Self-operated",
-	"topup_third_party": "Third-party"
+	"topup_third_party": "Third-party",
+	"topup_amount_limit": "(Limit {{.Min}} - {{.Max}} {{.Currency}})",
+	"topup_channel_info": "Channel: {{.Channel}}\nCurrency: {{.Currency}}\nAmount: {{.Amount}}",
+	"topup_redirecting": "Redirecting to third-party payment page..."
 }
