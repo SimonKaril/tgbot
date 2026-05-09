@@ -41,6 +41,13 @@ ReportsRpc:
     Key: cash.reports.rpc
   Timeout: 5000 # 5秒
 
+CashFlowRpc:
+  Etcd:
+    Hosts:
+      - etcd:2379
+    Key: cash.cashFlow.rpc
+  Timeout: 5000 # 5秒
+
 DB:
   DataSource:
     - "root:tRyf6U58C1EI@tcp(localhost:3306)/tg_bot?charset=utf8mb4&parseTime=true"
