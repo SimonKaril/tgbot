@@ -23,9 +23,9 @@ import (
 
 // 处理菜单按钮消息
 func SendStartMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, i18nBundle *i18n.Bundle,
-	dBOperator *db.DBOperator, companyId, agentId int64, botInfo *model.TgBotToken, companyUrls []string, langCode string) error {
+	dBOperator *db.DBOperator, botInfo *model.TgBotToken, companyUrls []string) error {
 	// 获取公司主菜单
-	menus, err := dBOperator.TgBotMenusDao.FindByCompanyIDAndAgentIDAndParentId(ctx, companyId, agentId, 0)
+	menus, err := dBOperator.TgBotMenusDao.FindByCompanyIDAndAgentIDAndParentId(ctx, botInfo.CompanyID, botInfo.AgentID, 0)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("SendStartMenu failed to get menus: %v", err)
 		return err
@@ -88,7 +88,7 @@ func SendStartMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 		}
 	}
 
-	return sendInlineButtons(ctx, b, tgUpdate, i18nBundle, backMenus, menuContentMap, maxRow, companyUrls, companyId, agentId, langCode, botInfo)
+	return sendInlineButtons(ctx, b, tgUpdate, i18nBundle, backMenus, menuContentMap, maxRow, companyUrls, botInfo.CompanyID, botInfo.AgentID, botInfo.DefLang, botInfo)
 }
 
 func sendReplyKeyboard(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, i18nBundle *i18n.Bundle,

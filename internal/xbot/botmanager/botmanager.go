@@ -357,7 +357,7 @@ func (m *BotManager) GetBot(ctx context.Context, token string) (*xbot.Bot, bool)
 		return nil, false
 	}
 
-	if info == nil {
+	if info == nil || !info.Running {
 		return nil, false
 	}
 

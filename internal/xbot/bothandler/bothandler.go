@@ -141,22 +141,18 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 func handleStart(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, botGetter botmanager.BotGetter,
 	i18nBundle *i18n.Bundle, dBOperator *db.DBOperator, companyUrls []string, rpc *rpcclient.RpcClient) {
 
-	exitBot, _ := botGetter.GetBot(ctx, b.Token())
-
 	botInfo, err := dBOperator.TgBotTokensDao.FindByToken(ctx, b.Token())
 	if err != nil {
 		logx.WithContext(ctx).Errorf("handleStart error FindByToken : %v", err)
 		return
 	}
 
-	langCode := botInfo.DefLang
 	// 过滤firstName、lastName
 	tgUpdate.FirstName = sanitizeTelegramName(tgUpdate.FirstName)
 	tgUpdate.LastName = sanitizeTelegramName(tgUpdate.LastName)
-	if err = botmenu.SendStartMenu(ctx, b, tgUpdate, i18nBundle, dBOperator, exitBot.GetCompanyID(), exitBot.GetAgentID(), botInfo, companyUrls, langCode); err != nil {
+	if err = botmenu.SendStartMenu(ctx, b, tgUpdate, i18nBundle, dBOperator, botInfo, companyUrls); err != nil {
 		logx.WithContext(ctx).Errorf("handleStart error sending default message: %v", err)
 	}
-
 	return
 }
 
