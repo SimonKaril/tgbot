@@ -72,5 +72,23 @@
 	"topup_third_party": "Bên thứ ba",
 	"topup_amount_limit": "(Giới hạn {{.Min}} - {{.Max}} {{.Currency}})",
 	"topup_channel_info": "Kênh: {{.Channel}}\nTiền tệ: {{.Currency}}\nSố tiền: {{.Amount}}",
-	"topup_redirecting": "Đang chuyển hướng đến trang thanh toán bên thứ ba..."
+	"topup_redirecting": "Đang chuyển hướng đến trang thanh toán bên thứ ba...",
+
+	"withdraw_submit_result": "Thông báo trả về sau khi gửi yêu cầu rút tiền",
+	"withdraw_order_complete_push": "Thông báo sau khi xử lý đơn hàng hoàn tất",
+	"withdraw_require_phone": "Cần liên kết số điện thoại để rút tiền",
+	"withdraw_bind_phone": "Vui lòng liên kết số điện thoại.",
+	"withdraw_phone_set_success": "Thiết lập thành công!",
+	"withdraw_enter_pay_password": "Vui lòng nhập mật khẩu thanh toán.",
+	"withdraw_reenter_pay_password": "Vui lòng nhập lại mật khẩu thanh toán.",
+	"withdraw_pay_password_set_success": "Đặt mật khẩu thanh toán thành công!",
+	"withdraw_format_error": "Sai định dạng, vui lòng thử lại.",
+	"withdraw_invalid_amount": "Vui lòng nhập số tiền hợp lệ.",
+	"withdraw_amount_exceed_limit": "Vượt quá hạn mức, vui lòng thử lại.",
+	"withdraw_insufficient_balance": "Số dư không đủ, vui lòng thử lại.",
+	"withdraw_wrong_password": "Mật khẩu thanh toán không đúng, vui lòng thử lại.",
+	"withdraw_turnover_not_met": "Chưa hoàn thành yêu cầu doanh thu cược.",
+	"withdraw_account_abnormal": "Tài khoản bất thường, hiện không thể rút tiền.",
+	"withdraw_set_real_name": "Vui lòng thiết lập tên thật trước",
+	"withdraw_set_real_name_button": "Thiết lập tên thật"
 }

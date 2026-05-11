@@ -616,21 +616,23 @@ func (x *BotCallbackRequest) GetToken() string {
 }
 
 type AddOrUpdateMenuRequest struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	MenuId          int64                  `protobuf:"varint,1,opt,name=menuId,proto3" json:"menuId,omitempty"`              // 菜单ID(修改时必填，新增时可为空)
-	MenuName        string                 `protobuf:"bytes,2,opt,name=menuName,proto3" json:"menuName,omitempty"`           // 菜单名称
-	Type            int32                  `protobuf:"varint,3,opt,name=type,proto3" json:"type,omitempty"`                  // 菜单类型 1=信息，2=子菜单，3=网页链接 4=充值
-	Content         []*ContentDetail       `protobuf:"bytes,4,rep,name=content,proto3" json:"content,omitempty"`             // 传过来的信息是个json
-	CompanyId       int64                  `protobuf:"varint,5,opt,name=companyId,proto3" json:"companyId,omitempty"`        // 公司id
-	ParentId        int64                  `protobuf:"varint,6,opt,name=parentId,proto3" json:"parentId,omitempty"`          // 上级菜单id(子菜单需要有)
-	MenuLocations   []*MenuLocation        `protobuf:"bytes,7,rep,name=menuLocations,proto3" json:"menuLocations,omitempty"` // 菜单位置、开关
-	UserId          int64                  `protobuf:"varint,8,opt,name=userId,proto3" json:"userId,omitempty"`              // 操作者ID
-	AgentId         int64                  `protobuf:"varint,9,opt,name=agentId,proto3" json:"agentId,omitempty"`
-	BotId           int64                  `protobuf:"varint,10,opt,name=botId,proto3" json:"botId,omitempty"`
-	Title           []*TitleDetail         `protobuf:"bytes,11,rep,name=title,proto3" json:"title,omitempty"`                     // 标题(多语言)
-	RechargeConfigs []*RechargeConfig      `protobuf:"bytes,12,rep,name=rechargeConfigs,proto3" json:"rechargeConfigs,omitempty"` //充值配置（菜单类型为充值时有）
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	MenuId             int64                  `protobuf:"varint,1,opt,name=menuId,proto3" json:"menuId,omitempty"`              // 菜单ID(修改时必填，新增时可为空)
+	MenuName           string                 `protobuf:"bytes,2,opt,name=menuName,proto3" json:"menuName,omitempty"`           // 菜单名称
+	Type               int32                  `protobuf:"varint,3,opt,name=type,proto3" json:"type,omitempty"`                  // 菜单类型 1=信息,2=子菜单,3=网页链接, 4=充值, 5=提现
+	Content            []*ContentDetail       `protobuf:"bytes,4,rep,name=content,proto3" json:"content,omitempty"`             // 菜单内容：信息则是json
+	CompanyId          int64                  `protobuf:"varint,5,opt,name=companyId,proto3" json:"companyId,omitempty"`        // 公司id
+	ParentId           int64                  `protobuf:"varint,6,opt,name=parentId,proto3" json:"parentId,omitempty"`          // 上级菜单id(子菜单才需要)
+	MenuLocations      []*MenuLocation        `protobuf:"bytes,7,rep,name=menuLocations,proto3" json:"menuLocations,omitempty"` // 菜单位置：排序
+	UserId             int64                  `protobuf:"varint,8,opt,name=userId,proto3" json:"userId,omitempty"`              // 操作者ID
+	AgentId            int64                  `protobuf:"varint,9,opt,name=agentId,proto3" json:"agentId,omitempty"`
+	BotId              int64                  `protobuf:"varint,10,opt,name=botId,proto3" json:"botId,omitempty"`
+	Title              []*TitleDetail         `protobuf:"bytes,11,rep,name=title,proto3" json:"title,omitempty"`                            // 标题(多语言)
+	RechargeConfigs    []*RechargeConfig      `protobuf:"bytes,12,rep,name=rechargeConfigs,proto3" json:"rechargeConfigs,omitempty"`        //充值配置：菜单类型为充值时传
+	ExtraContent       []*ContentDetail       `protobuf:"bytes,13,rep,name=extraContent,proto3" json:"extraContent,omitempty"`              // 完成信息 菜单类型为 提现时传
+	PhoneConfigEnabled int32                  `protobuf:"varint,14,opt,name=phoneConfigEnabled,proto3" json:"phoneConfigEnabled,omitempty"` // 手机号配置开关
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *AddOrUpdateMenuRequest) Reset() {
@@ -745,6 +747,20 @@ func (x *AddOrUpdateMenuRequest) GetRechargeConfigs() []*RechargeConfig {
 		return x.RechargeConfigs
 	}
 	return nil
+}
+
+func (x *AddOrUpdateMenuRequest) GetExtraContent() []*ContentDetail {
+	if x != nil {
+		return x.ExtraContent
+	}
+	return nil
+}
+
+func (x *AddOrUpdateMenuRequest) GetPhoneConfigEnabled() int32 {
+	if x != nil {
+		return x.PhoneConfigEnabled
+	}
+	return 0
 }
 
 type DeleteMenuRequest struct {
@@ -1132,16 +1148,18 @@ func (x *GetSonMenuRequest) GetAgentId() int64 {
 }
 
 type GetSonMenuResponse struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	BaseResponse    *BaseResponse          `protobuf:"bytes,1,opt,name=baseResponse,proto3" json:"baseResponse,omitempty"`
-	MenuName        string                 `protobuf:"bytes,2,opt,name=menuName,proto3" json:"menuName,omitempty"`
-	Type            int32                  `protobuf:"varint,3,opt,name=type,proto3" json:"type,omitempty"`
-	Content         []*ContentDetail       `protobuf:"bytes,4,rep,name=content,proto3" json:"content,omitempty"`
-	SonMenus        []*SonMenuData         `protobuf:"bytes,5,rep,name=sonMenus,proto3" json:"sonMenus,omitempty"`
-	SubTitle        []*TitleDetail         `protobuf:"bytes,6,rep,name=subTitle,proto3" json:"subTitle,omitempty"`               // 子菜单标题(多语言)
-	RechargeConfigs []*RechargeConfig      `protobuf:"bytes,7,rep,name=rechargeConfigs,proto3" json:"rechargeConfigs,omitempty"` // 充值配置(菜单类型为充值时)
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	BaseResponse       *BaseResponse          `protobuf:"bytes,1,opt,name=baseResponse,proto3" json:"baseResponse,omitempty"`
+	MenuName           string                 `protobuf:"bytes,2,opt,name=menuName,proto3" json:"menuName,omitempty"`
+	Type               int32                  `protobuf:"varint,3,opt,name=type,proto3" json:"type,omitempty"`
+	Content            []*ContentDetail       `protobuf:"bytes,4,rep,name=content,proto3" json:"content,omitempty"`
+	SonMenus           []*SonMenuData         `protobuf:"bytes,5,rep,name=sonMenus,proto3" json:"sonMenus,omitempty"`
+	SubTitle           []*TitleDetail         `protobuf:"bytes,6,rep,name=subTitle,proto3" json:"subTitle,omitempty"`                      // 子菜单标题(多语言)
+	RechargeConfigs    []*RechargeConfig      `protobuf:"bytes,7,rep,name=rechargeConfigs,proto3" json:"rechargeConfigs,omitempty"`        // 充值配置(菜单类型为充值时)
+	ExtraContent       []*ContentDetail       `protobuf:"bytes,8,rep,name=extraContent,proto3" json:"extraContent,omitempty"`              // 完成信息(菜单类型为提现时)
+	PhoneConfigEnabled int32                  `protobuf:"varint,9,opt,name=phoneConfigEnabled,proto3" json:"phoneConfigEnabled,omitempty"` // 手机号配置开关
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *GetSonMenuResponse) Reset() {
@@ -1221,6 +1239,20 @@ func (x *GetSonMenuResponse) GetRechargeConfigs() []*RechargeConfig {
 		return x.RechargeConfigs
 	}
 	return nil
+}
+
+func (x *GetSonMenuResponse) GetExtraContent() []*ContentDetail {
+	if x != nil {
+		return x.ExtraContent
+	}
+	return nil
+}
+
+func (x *GetSonMenuResponse) GetPhoneConfigEnabled() int32 {
+	if x != nil {
+		return x.PhoneConfigEnabled
+	}
+	return 0
 }
 
 type GetBotDetailRequest struct {
@@ -2978,7 +3010,7 @@ const file_tgbot_proto_rawDesc = "" +
 	"\x05botId\x18\x0e \x01(\x03R\x05botId\">\n" +
 	"\x12BotCallbackRequest\x12\x12\n" +
 	"\x04body\x18\x01 \x01(\tR\x04body\x12\x14\n" +
-	"\x05token\x18\x02 \x01(\tR\x05token\"\xb8\x03\n" +
+	"\x05token\x18\x02 \x01(\tR\x05token\"\xa2\x04\n" +
 	"\x16AddOrUpdateMenuRequest\x12\x16\n" +
 	"\x06menuId\x18\x01 \x01(\x03R\x06menuId\x12\x1a\n" +
 	"\bmenuName\x18\x02 \x01(\tR\bmenuName\x12\x12\n" +
@@ -2992,7 +3024,9 @@ const file_tgbot_proto_rawDesc = "" +
 	"\x05botId\x18\n" +
 	" \x01(\x03R\x05botId\x12(\n" +
 	"\x05title\x18\v \x03(\v2\x12.tgbot.TitleDetailR\x05title\x12?\n" +
-	"\x0frechargeConfigs\x18\f \x03(\v2\x15.tgbot.RechargeConfigR\x0frechargeConfigs\"\x91\x01\n" +
+	"\x0frechargeConfigs\x18\f \x03(\v2\x15.tgbot.RechargeConfigR\x0frechargeConfigs\x128\n" +
+	"\fextraContent\x18\r \x03(\v2\x14.tgbot.ContentDetailR\fextraContent\x12.\n" +
+	"\x12phoneConfigEnabled\x18\x0e \x01(\x05R\x12phoneConfigEnabled\"\x91\x01\n" +
 	"\x11DeleteMenuRequest\x12\x16\n" +
 	"\x06menuId\x18\x01 \x01(\x03R\x06menuId\x12\x1c\n" +
 	"\tcompanyId\x18\x02 \x01(\x03R\tcompanyId\x12\x16\n" +
@@ -3019,7 +3053,7 @@ const file_tgbot_proto_rawDesc = "" +
 	"\x11GetSonMenuRequest\x12\x16\n" +
 	"\x06menuId\x18\x01 \x01(\x03R\x06menuId\x12\x1c\n" +
 	"\tcompanyId\x18\x02 \x01(\x03R\tcompanyId\x12\x18\n" +
-	"\aagentId\x18\x03 \x01(\x03R\aagentId\"\xce\x02\n" +
+	"\aagentId\x18\x03 \x01(\x03R\aagentId\"\xb8\x03\n" +
 	"\x12GetSonMenuResponse\x127\n" +
 	"\fbaseResponse\x18\x01 \x01(\v2\x13.tgbot.BaseResponseR\fbaseResponse\x12\x1a\n" +
 	"\bmenuName\x18\x02 \x01(\tR\bmenuName\x12\x12\n" +
@@ -3027,7 +3061,9 @@ const file_tgbot_proto_rawDesc = "" +
 	"\acontent\x18\x04 \x03(\v2\x14.tgbot.ContentDetailR\acontent\x12.\n" +
 	"\bsonMenus\x18\x05 \x03(\v2\x12.tgbot.SonMenuDataR\bsonMenus\x12.\n" +
 	"\bsubTitle\x18\x06 \x03(\v2\x12.tgbot.TitleDetailR\bsubTitle\x12?\n" +
-	"\x0frechargeConfigs\x18\a \x03(\v2\x15.tgbot.RechargeConfigR\x0frechargeConfigs\"c\n" +
+	"\x0frechargeConfigs\x18\a \x03(\v2\x15.tgbot.RechargeConfigR\x0frechargeConfigs\x128\n" +
+	"\fextraContent\x18\b \x03(\v2\x14.tgbot.ContentDetailR\fextraContent\x12.\n" +
+	"\x12phoneConfigEnabled\x18\t \x01(\x05R\x12phoneConfigEnabled\"c\n" +
 	"\x13GetBotDetailRequest\x12\x1c\n" +
 	"\tcompanyId\x18\x01 \x01(\x03R\tcompanyId\x12\x18\n" +
 	"\aagentId\x18\x02 \x01(\x03R\aagentId\x12\x14\n" +
@@ -3268,71 +3304,73 @@ var file_tgbot_proto_depIdxs = []int32{
 	1,  // 4: tgbot.AddOrUpdateMenuRequest.menuLocations:type_name -> tgbot.MenuLocation
 	13, // 5: tgbot.AddOrUpdateMenuRequest.title:type_name -> tgbot.TitleDetail
 	34, // 6: tgbot.AddOrUpdateMenuRequest.rechargeConfigs:type_name -> tgbot.RechargeConfig
-	0,  // 7: tgbot.GetBotNameResponse.baseResponse:type_name -> tgbot.BaseResponse
-	0,  // 8: tgbot.GetSonMenuResponse.baseResponse:type_name -> tgbot.BaseResponse
-	12, // 9: tgbot.GetSonMenuResponse.content:type_name -> tgbot.ContentDetail
-	18, // 10: tgbot.GetSonMenuResponse.sonMenus:type_name -> tgbot.SonMenuData
-	13, // 11: tgbot.GetSonMenuResponse.subTitle:type_name -> tgbot.TitleDetail
-	34, // 12: tgbot.GetSonMenuResponse.rechargeConfigs:type_name -> tgbot.RechargeConfig
-	0,  // 13: tgbot.GetBotDetailResponse.baseResponse:type_name -> tgbot.BaseResponse
-	12, // 14: tgbot.GetBotDetailResponse.welcConts:type_name -> tgbot.ContentDetail
-	18, // 15: tgbot.GetBotDetailResponse.Menus:type_name -> tgbot.SonMenuData
-	29, // 16: tgbot.GetBotDetailResponse.pushConfig:type_name -> tgbot.PushbotInfo
-	12, // 17: tgbot.SonMenuData.welcCont:type_name -> tgbot.ContentDetail
-	0,  // 18: tgbot.GetMainMenuResponse.baseResponse:type_name -> tgbot.BaseResponse
-	18, // 19: tgbot.GetMainMenuResponse.mainMenus:type_name -> tgbot.SonMenuData
-	0,  // 20: tgbot.GetBotListResponse.baseResponse:type_name -> tgbot.BaseResponse
-	23, // 21: tgbot.GetBotListResponse.list:type_name -> tgbot.GetBotListInfo
-	0,  // 22: tgbot.CheckAddBotResponse.baseResponse:type_name -> tgbot.BaseResponse
-	27, // 23: tgbot.PushCategory.contents:type_name -> tgbot.PushContent
-	28, // 24: tgbot.PushbotInfo.categories:type_name -> tgbot.PushCategory
-	29, // 25: tgbot.UpdatePushConfigRequest.config:type_name -> tgbot.PushbotInfo
-	0,  // 26: tgbot.UpdatePushConfigResponse.baseResp:type_name -> tgbot.BaseResponse
-	0,  // 27: tgbot.ListPushBotContentsResponse.baseResp:type_name -> tgbot.BaseResponse
-	28, // 28: tgbot.ListPushBotContentsResponse.categories:type_name -> tgbot.PushCategory
-	0,  // 29: tgbot.ListRechargeConfigsResponse.baseResponse:type_name -> tgbot.BaseResponse
-	34, // 30: tgbot.ListRechargeConfigsResponse.list:type_name -> tgbot.RechargeConfig
-	2,  // 31: tgbot.TgBot.UpdateToken:input_type -> tgbot.UpdateTokenRequest
-	5,  // 32: tgbot.TgBot.UpdateBotStatus:input_type -> tgbot.UpdateBotStatusRequest
-	6,  // 33: tgbot.TgBot.AddBot:input_type -> tgbot.AddBotRequest
-	7,  // 34: tgbot.TgBot.BotCallback:input_type -> tgbot.BotCallbackRequest
-	8,  // 35: tgbot.TgBot.AddOrUpdateMenu:input_type -> tgbot.AddOrUpdateMenuRequest
-	9,  // 36: tgbot.TgBot.DeleteMenu:input_type -> tgbot.DeleteMenuRequest
-	10, // 37: tgbot.TgBot.GetBotName:input_type -> tgbot.GetBotNameRequest
-	16, // 38: tgbot.TgBot.GetBotDetail:input_type -> tgbot.GetBotDetailRequest
-	14, // 39: tgbot.TgBot.GetBotSonMenu:input_type -> tgbot.GetSonMenuRequest
-	19, // 40: tgbot.TgBot.GetBotMainMenu:input_type -> tgbot.GetMainMenuRequest
-	21, // 41: tgbot.TgBot.DeleteBot:input_type -> tgbot.DeleteBotRequest
-	22, // 42: tgbot.TgBot.GetBotList:input_type -> tgbot.GetBotListRequest
-	25, // 43: tgbot.TgBot.CheckAddBot:input_type -> tgbot.CheckAddBotRequest
-	30, // 44: tgbot.TgBot.UpdatePushbotInfo:input_type -> tgbot.UpdatePushConfigRequest
-	32, // 45: tgbot.TgBot.ListPushContents:input_type -> tgbot.ListPushBotContentsRequest
-	35, // 46: tgbot.TgBot.AddRechargeConfig:input_type -> tgbot.AddRechargeConfigRequest
-	36, // 47: tgbot.TgBot.DeleteRechargeConfig:input_type -> tgbot.DeleteRechargeConfigRequest
-	37, // 48: tgbot.TgBot.ListRechargeConfigs:input_type -> tgbot.ListRechargeConfigsRequest
-	0,  // 49: tgbot.TgBot.UpdateToken:output_type -> tgbot.BaseResponse
-	0,  // 50: tgbot.TgBot.UpdateBotStatus:output_type -> tgbot.BaseResponse
-	0,  // 51: tgbot.TgBot.AddBot:output_type -> tgbot.BaseResponse
-	0,  // 52: tgbot.TgBot.BotCallback:output_type -> tgbot.BaseResponse
-	0,  // 53: tgbot.TgBot.AddOrUpdateMenu:output_type -> tgbot.BaseResponse
-	0,  // 54: tgbot.TgBot.DeleteMenu:output_type -> tgbot.BaseResponse
-	11, // 55: tgbot.TgBot.GetBotName:output_type -> tgbot.GetBotNameResponse
-	17, // 56: tgbot.TgBot.GetBotDetail:output_type -> tgbot.GetBotDetailResponse
-	15, // 57: tgbot.TgBot.GetBotSonMenu:output_type -> tgbot.GetSonMenuResponse
-	20, // 58: tgbot.TgBot.GetBotMainMenu:output_type -> tgbot.GetMainMenuResponse
-	0,  // 59: tgbot.TgBot.DeleteBot:output_type -> tgbot.BaseResponse
-	24, // 60: tgbot.TgBot.GetBotList:output_type -> tgbot.GetBotListResponse
-	26, // 61: tgbot.TgBot.CheckAddBot:output_type -> tgbot.CheckAddBotResponse
-	31, // 62: tgbot.TgBot.UpdatePushbotInfo:output_type -> tgbot.UpdatePushConfigResponse
-	33, // 63: tgbot.TgBot.ListPushContents:output_type -> tgbot.ListPushBotContentsResponse
-	0,  // 64: tgbot.TgBot.AddRechargeConfig:output_type -> tgbot.BaseResponse
-	0,  // 65: tgbot.TgBot.DeleteRechargeConfig:output_type -> tgbot.BaseResponse
-	38, // 66: tgbot.TgBot.ListRechargeConfigs:output_type -> tgbot.ListRechargeConfigsResponse
-	49, // [49:67] is the sub-list for method output_type
-	31, // [31:49] is the sub-list for method input_type
-	31, // [31:31] is the sub-list for extension type_name
-	31, // [31:31] is the sub-list for extension extendee
-	0,  // [0:31] is the sub-list for field type_name
+	12, // 7: tgbot.AddOrUpdateMenuRequest.extraContent:type_name -> tgbot.ContentDetail
+	0,  // 8: tgbot.GetBotNameResponse.baseResponse:type_name -> tgbot.BaseResponse
+	0,  // 9: tgbot.GetSonMenuResponse.baseResponse:type_name -> tgbot.BaseResponse
+	12, // 10: tgbot.GetSonMenuResponse.content:type_name -> tgbot.ContentDetail
+	18, // 11: tgbot.GetSonMenuResponse.sonMenus:type_name -> tgbot.SonMenuData
+	13, // 12: tgbot.GetSonMenuResponse.subTitle:type_name -> tgbot.TitleDetail
+	34, // 13: tgbot.GetSonMenuResponse.rechargeConfigs:type_name -> tgbot.RechargeConfig
+	12, // 14: tgbot.GetSonMenuResponse.extraContent:type_name -> tgbot.ContentDetail
+	0,  // 15: tgbot.GetBotDetailResponse.baseResponse:type_name -> tgbot.BaseResponse
+	12, // 16: tgbot.GetBotDetailResponse.welcConts:type_name -> tgbot.ContentDetail
+	18, // 17: tgbot.GetBotDetailResponse.Menus:type_name -> tgbot.SonMenuData
+	29, // 18: tgbot.GetBotDetailResponse.pushConfig:type_name -> tgbot.PushbotInfo
+	12, // 19: tgbot.SonMenuData.welcCont:type_name -> tgbot.ContentDetail
+	0,  // 20: tgbot.GetMainMenuResponse.baseResponse:type_name -> tgbot.BaseResponse
+	18, // 21: tgbot.GetMainMenuResponse.mainMenus:type_name -> tgbot.SonMenuData
+	0,  // 22: tgbot.GetBotListResponse.baseResponse:type_name -> tgbot.BaseResponse
+	23, // 23: tgbot.GetBotListResponse.list:type_name -> tgbot.GetBotListInfo
+	0,  // 24: tgbot.CheckAddBotResponse.baseResponse:type_name -> tgbot.BaseResponse
+	27, // 25: tgbot.PushCategory.contents:type_name -> tgbot.PushContent
+	28, // 26: tgbot.PushbotInfo.categories:type_name -> tgbot.PushCategory
+	29, // 27: tgbot.UpdatePushConfigRequest.config:type_name -> tgbot.PushbotInfo
+	0,  // 28: tgbot.UpdatePushConfigResponse.baseResp:type_name -> tgbot.BaseResponse
+	0,  // 29: tgbot.ListPushBotContentsResponse.baseResp:type_name -> tgbot.BaseResponse
+	28, // 30: tgbot.ListPushBotContentsResponse.categories:type_name -> tgbot.PushCategory
+	0,  // 31: tgbot.ListRechargeConfigsResponse.baseResponse:type_name -> tgbot.BaseResponse
+	34, // 32: tgbot.ListRechargeConfigsResponse.list:type_name -> tgbot.RechargeConfig
+	2,  // 33: tgbot.TgBot.UpdateToken:input_type -> tgbot.UpdateTokenRequest
+	5,  // 34: tgbot.TgBot.UpdateBotStatus:input_type -> tgbot.UpdateBotStatusRequest
+	6,  // 35: tgbot.TgBot.AddBot:input_type -> tgbot.AddBotRequest
+	7,  // 36: tgbot.TgBot.BotCallback:input_type -> tgbot.BotCallbackRequest
+	8,  // 37: tgbot.TgBot.AddOrUpdateMenu:input_type -> tgbot.AddOrUpdateMenuRequest
+	9,  // 38: tgbot.TgBot.DeleteMenu:input_type -> tgbot.DeleteMenuRequest
+	10, // 39: tgbot.TgBot.GetBotName:input_type -> tgbot.GetBotNameRequest
+	16, // 40: tgbot.TgBot.GetBotDetail:input_type -> tgbot.GetBotDetailRequest
+	14, // 41: tgbot.TgBot.GetBotSonMenu:input_type -> tgbot.GetSonMenuRequest
+	19, // 42: tgbot.TgBot.GetBotMainMenu:input_type -> tgbot.GetMainMenuRequest
+	21, // 43: tgbot.TgBot.DeleteBot:input_type -> tgbot.DeleteBotRequest
+	22, // 44: tgbot.TgBot.GetBotList:input_type -> tgbot.GetBotListRequest
+	25, // 45: tgbot.TgBot.CheckAddBot:input_type -> tgbot.CheckAddBotRequest
+	30, // 46: tgbot.TgBot.UpdatePushbotInfo:input_type -> tgbot.UpdatePushConfigRequest
+	32, // 47: tgbot.TgBot.ListPushContents:input_type -> tgbot.ListPushBotContentsRequest
+	35, // 48: tgbot.TgBot.AddRechargeConfig:input_type -> tgbot.AddRechargeConfigRequest
+	36, // 49: tgbot.TgBot.DeleteRechargeConfig:input_type -> tgbot.DeleteRechargeConfigRequest
+	37, // 50: tgbot.TgBot.ListRechargeConfigs:input_type -> tgbot.ListRechargeConfigsRequest
+	0,  // 51: tgbot.TgBot.UpdateToken:output_type -> tgbot.BaseResponse
+	0,  // 52: tgbot.TgBot.UpdateBotStatus:output_type -> tgbot.BaseResponse
+	0,  // 53: tgbot.TgBot.AddBot:output_type -> tgbot.BaseResponse
+	0,  // 54: tgbot.TgBot.BotCallback:output_type -> tgbot.BaseResponse
+	0,  // 55: tgbot.TgBot.AddOrUpdateMenu:output_type -> tgbot.BaseResponse
+	0,  // 56: tgbot.TgBot.DeleteMenu:output_type -> tgbot.BaseResponse
+	11, // 57: tgbot.TgBot.GetBotName:output_type -> tgbot.GetBotNameResponse
+	17, // 58: tgbot.TgBot.GetBotDetail:output_type -> tgbot.GetBotDetailResponse
+	15, // 59: tgbot.TgBot.GetBotSonMenu:output_type -> tgbot.GetSonMenuResponse
+	20, // 60: tgbot.TgBot.GetBotMainMenu:output_type -> tgbot.GetMainMenuResponse
+	0,  // 61: tgbot.TgBot.DeleteBot:output_type -> tgbot.BaseResponse
+	24, // 62: tgbot.TgBot.GetBotList:output_type -> tgbot.GetBotListResponse
+	26, // 63: tgbot.TgBot.CheckAddBot:output_type -> tgbot.CheckAddBotResponse
+	31, // 64: tgbot.TgBot.UpdatePushbotInfo:output_type -> tgbot.UpdatePushConfigResponse
+	33, // 65: tgbot.TgBot.ListPushContents:output_type -> tgbot.ListPushBotContentsResponse
+	0,  // 66: tgbot.TgBot.AddRechargeConfig:output_type -> tgbot.BaseResponse
+	0,  // 67: tgbot.TgBot.DeleteRechargeConfig:output_type -> tgbot.BaseResponse
+	38, // 68: tgbot.TgBot.ListRechargeConfigs:output_type -> tgbot.ListRechargeConfigsResponse
+	51, // [51:69] is the sub-list for method output_type
+	33, // [33:51] is the sub-list for method input_type
+	33, // [33:33] is the sub-list for extension type_name
+	33, // [33:33] is the sub-list for extension extendee
+	0,  // [0:33] is the sub-list for field type_name
 }
 
 func init() { file_tgbot_proto_init() }

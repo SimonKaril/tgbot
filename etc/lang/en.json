@@ -71,5 +71,23 @@
 	"topup_third_party": "Third-party",
 	"topup_amount_limit": "(Limit {{.Min}} - {{.Max}} {{.Currency}})",
 	"topup_channel_info": "Channel: {{.Channel}}\nCurrency: {{.Currency}}\nAmount: {{.Amount}}",
-	"topup_redirecting": "Redirecting to third-party payment page..."
+	"topup_redirecting": "Redirecting to third-party payment page...",
+
+	"withdraw_submit_result": "Return message after submitting a withdrawal request",
+	"withdraw_order_complete_push": "Notification message after order processing is completed",
+	"withdraw_require_phone": "Phone number binding is required for withdrawal",
+	"withdraw_bind_phone": "Please bind your phone number.",
+	"withdraw_phone_set_success": "Set successfully!",
+	"withdraw_enter_pay_password": "Please enter your payment password.",
+	"withdraw_reenter_pay_password": "Please re-enter your payment password.",
+	"withdraw_pay_password_set_success": "Payment password set successfully!",
+	"withdraw_format_error": "Invalid format. Please try again.",
+	"withdraw_invalid_amount": "Please enter a valid amount.",
+	"withdraw_amount_exceed_limit": "Amount exceeds the limit. Please try again.",
+	"withdraw_insufficient_balance": "Insufficient balance. Please try again.",
+	"withdraw_wrong_password": "Incorrect payment password. Please try again.",
+	"withdraw_turnover_not_met": "Turnover requirement not met yet.",
+	"withdraw_account_abnormal": "Account status abnormal. Withdrawal is currently unavailable.",
+	"withdraw_set_real_name": "Please set your real name first",
+	"withdraw_set_real_name_button": "Set Real Name"
 }

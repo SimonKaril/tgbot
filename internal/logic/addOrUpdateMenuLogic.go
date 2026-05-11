@@ -216,8 +216,10 @@ func (l *AddOrUpdateMenuLogic) addMenu(in *tgbot.AddOrUpdateMenuRequest, menus *
 	}
 	// 设置内容
 	menuContent := model.TgBotMenuContent{
-		MenuID:      menuID,
-		Content:     l.buildContentDetail(in),
+		MenuID:       menuID,
+		Content:      l.buildContentDetail(in),
+		ExtraContent: l.buildExtraContentDetail(in),
+
 		SubTitle:    l.buildTitleDetail(in),
 		ContentType: in.Type,
 		CreateBy:    in.UserId,
@@ -252,6 +254,11 @@ func (l *AddOrUpdateMenuLogic) checkMenuText(in *tgbot.AddOrUpdateMenuRequest) b
 	case base.MenuTypeTopup:
 		// 文本信息不能为空,充值配置不能为空
 		if in.Content == nil || len(in.Content) == 0 || in.Content[0].Text == "" || len(in.RechargeConfigs) == 0 {
+			return false
+		}
+	case base.MenuTypeWithdraw:
+		// 文本信息不能为空
+		if in.Content == nil || len(in.Content) == 0 || in.Content[0].Text == "" {
 			return false
 		}
 	default:
@@ -292,11 +299,13 @@ func (l *AddOrUpdateMenuLogic) updateMenu(in *tgbot.AddOrUpdateMenuRequest) (*tg
 	}
 	// 修改内容
 	tgBotMenuContentToUpdate := model.TgBotMenuContent{
-		MenuID:      menu.ID,
-		Content:     l.buildContentDetail(in),
-		SubTitle:    l.buildTitleDetail(in),
-		ContentType: in.Type,
-		UpdateBy:    in.UserId,
+		MenuID:             menu.ID,
+		Content:            l.buildContentDetail(in),
+		ExtraContent:       l.buildExtraContentDetail(in),
+		PhoneConfigEnabled: in.PhoneConfigEnabled,
+		SubTitle:           l.buildTitleDetail(in),
+		ContentType:        in.Type,
+		UpdateBy:           in.UserId,
 	}
 	err = l.svcCtx.DBOperator.TgBotMenuContentsDao.UpdateByMenuID(l.ctx, tgBotMenuContentToUpdate)
 	if err != nil {
@@ -442,6 +451,21 @@ func (l *AddOrUpdateMenuLogic) buildTitleDetail(in *tgbot.AddOrUpdateMenuRequest
 		})
 	}
 	return title
+}
+
+// buildExtraContentDetail 构建完成信息内容（提款菜单用）
+func (l *AddOrUpdateMenuLogic) buildExtraContentDetail(in *tgbot.AddOrUpdateMenuRequest) datatypes.JSONSlice[model.ContentDetail] {
+	content := datatypes.JSONSlice[model.ContentDetail]{}
+	for _, c := range in.ExtraContent {
+		langType := base.CorrectLangType(c.LangType)
+		detail := model.ContentDetail{
+			LangType: langType,
+			Text:     c.Text,
+			Url:      c.Url,
+		}
+		content = append(content, detail)
+	}
+	return content
 }
 
 func (l *AddOrUpdateMenuLogic) recordOperationLog(original, updated *model.TgBotMenu, originalContent, updatedContent *model.TgBotMenuContent, targetUserId int64, isCreate bool) {

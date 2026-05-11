@@ -10,15 +10,22 @@ const TableNameTgBotMenuContent = "tg_bot_menu_contents"
 
 // TgBotMenuContent 电报机器人菜单内容表
 type TgBotMenuContent struct {
-	ID          int64                              `gorm:"column:id;primaryKey;autoIncrement:true;comment:内容ID" json:"id"`                                                  // 内容ID
-	MenuID      int64                              `gorm:"column:menu_id;not null;default:1;comment:关联的菜单ID" json:"menu_id"`                                                // 关联的菜单ID
-	ContentType int32                              `gorm:"column:content_type;not null;default:1;comment:内容类型：1=纯文本信息，2=功能信息包括替换符号（getUserID等），3=网页链接" json:"content_type"` // 内容类型：1=纯文本信息，2=功能信息包括替换符号（getUserID等），3=网页链接
-	Content     datatypes.JSONSlice[ContentDetail] `gorm:"column:content;default:json_array();comment:菜单内容：对于信息类型存储文本内容，对于网页链接类型存储URL" json:"content"`                      // 菜单内容：对于信息类型存储文本内容，对于网页链接类型存储URL
-	SubTitle    datatypes.JSONSlice[TitleDetail]   `gorm:"column:sub_title;default:json_array();comment:子菜单标题(多语言)" json:"sub_title"`                                       // 子菜单标题(多语言)
-	CreatedAt   int64                              `gorm:"column:created_at;not null;autoCreateTime:milli;comment:创建时间" json:"created_at"`                                  // 创建时间
-	UpdatedAt   int64                              `gorm:"column:updated_at;not null;autoUpdateTime:milli;comment:更新时间" json:"updated_at"`                                  // 更新时间
-	CreateBy    int64                              `gorm:"column:create_by;comment:创建者" json:"create_by"`                                                                   // 创建者
-	UpdateBy    int64                              `gorm:"column:update_by;comment:更新者" json:"update_by"`                                                                   // 更新者
+	ID                 int64                              `gorm:"column:id;primaryKey;autoIncrement:true;comment:内容ID" json:"id"`                                                  // 内容ID
+	MenuID             int64                              `gorm:"column:menu_id;not null;default:1;comment:关联的菜单ID" json:"menu_id"`                                                // 关联的菜单ID
+	ContentType        int32                              `gorm:"column:content_type;not null;default:1;comment:内容类型：1=纯文本信息，2=功能信息包括替换符号（getUserID等），3=网页链接" json:"content_type"` // 内容类型：1=纯文本信息，2=功能信息包括替换符号（getUserID等），3=网页链接
+	Content            datatypes.JSONSlice[ContentDetail] `gorm:"column:content;default:json_array();comment:菜单内容：对于信息类型存储文本内容，对于网页链接类型存储URL" json:"content"`                      // 菜单内容
+	ExtraContent       datatypes.JSONSlice[ContentDetail] `gorm:"column:extra_content;default:json_array();comment:扩展内容：提款菜单的完成信息" json:"extra_content"`                           // 扩展内容：提款菜单的完成信息
+	PhoneConfigEnabled int32                              `gorm:"column:phone_config_enabled;type:tinyint(1);comment:手机号配置是否开启" json:"phone_config_enabled"`
+	SubTitle           datatypes.JSONSlice[TitleDetail]   `gorm:"column:sub_title;default:json_array();comment:子菜单标题(多语言)" json:"sub_title"`      // 子菜单标题(多语言)
+	CreatedAt          int64                              `gorm:"column:created_at;not null;autoCreateTime:milli;comment:创建时间" json:"created_at"` // 创建时间
+	UpdatedAt          int64                              `gorm:"column:updated_at;not null;autoUpdateTime:milli;comment:更新时间" json:"updated_at"` // 更新时间
+	CreateBy           int64                              `gorm:"column:create_by;comment:创建者" json:"create_by"`                                  // 创建者
+	UpdateBy           int64                              `gorm:"column:update_by;comment:更新者" json:"update_by"`                                  // 更新者
+}
+
+// PhoneConfigDetail 手机号配置
+type PhoneConfigDetail struct {
+	Enabled bool `json:"enabled"` // 是否开启
 }
 
 type ContentDetail struct {

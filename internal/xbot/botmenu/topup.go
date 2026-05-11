@@ -218,23 +218,14 @@ func handleTopupChannelStep(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUp
 			fmt.Sprintf("%schannel:%d:%s:%d", base.TopupCallbackPrefix, cfg.ID, walletCurrency, menuID),
 			tgUpdate.UserChatId,
 		)
-		// 从 RPC 获取前端展示名称，失败时 fallback 到 AliasName
 		displayName := cfg.AliasName
-		cashflowCli := rpc.GetCashflowClient()
-		if cashflowCli != nil {
-			config, rpcErr := cashflowCli.GetDepositConfig(ctx, &cashFlow.GetDepositConfigRequest{Id: cfg.DepositConfigID})
-			if rpcErr != nil {
-				logx.WithContext(ctx).Errorf("handleTopupChannelStep GetDepositConfig err: %v, depositConfigID: %d, userId: %d", rpcErr, cfg.DepositConfigID, tgUpdate.UserId)
-			} else if config != nil && config.DepositConfig != nil && config.DepositConfig.Extra != nil {
-				names := config.DepositConfig.Extra.FrontendNames
-				if val, ok := names[userLang]; ok && val != "" {
-					displayName = val
-				}
-			}
-		}
-
-		if displayName == "" {
-			displayName = cfg.AliasName
+		config, rpcErr := rpc.GetCashflowClient().GetDepositConfig(ctx, &cashFlow.GetDepositConfigRequest{Id: cfg.DepositConfigID})
+		if rpcErr != nil {
+			logx.WithContext(ctx).Errorf("handleTopupChannelStep GetDepositConfig err: %v, depositConfigID: %d, userId: %d", rpcErr, cfg.DepositConfigID, tgUpdate.UserId)
+		} else if config != nil && config.DepositConfig != nil && config.DepositConfig.Extra != nil {
+			names := config.DepositConfig.Extra.FrontendNames
+			val, _ := names[userLang]
+			displayName = val
 		}
 
 		inlineButtons = append(inlineButtons, []models.InlineKeyboardButton{

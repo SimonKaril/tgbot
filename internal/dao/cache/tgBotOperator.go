@@ -2,6 +2,7 @@ package cache
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strconv"
 	"strings"
@@ -13,9 +14,11 @@ import (
 )
 
 const (
-	NameTime        = "cash:tgbot:name_time:%s"
-	TopupPending    = "cash:tgbot:topup_pending:%d"
-	TopupPendingTTL = 10 * 60 // 10 分钟过期
+	NameTime           = "cash:tgbot:name_time:%s"
+	TopupPending       = "cash:tgbot:topup_pending:%d"
+	TopupPendingTTL    = 10 * 60 // 10 分钟过期
+	WithdrawSessionKey = "cash:tgbot:withdraw_session:%d"
+	WithdrawSessionTTL = 30 * 60 // 30 分钟过期
 )
 
 type tgBotOpr struct {
@@ -64,6 +67,42 @@ func (p *tgBotOpr) GetTopupPending(ctx context.Context, userId int64) (configID 
 // DeleteTopupPending 删除充值会话上下文
 func (p *tgBotOpr) DeleteTopupPending(ctx context.Context, userId int64) error {
 	_, err := p.rdsCli.DelCtx(ctx, fmt.Sprintf(TopupPending, userId))
+	return err
+}
+
+// SetWithdrawSession 保存提款会话
+func (p *tgBotOpr) SetWithdrawSession(ctx context.Context, userId int64, session *WithdrawSession) error {
+	data, err := json.Marshal(session)
+	if err != nil {
+		return err
+	}
+	return p.rdsCli.SetexCtx(ctx, fmt.Sprintf(WithdrawSessionKey, userId), string(data), WithdrawSessionTTL)
+}
+
+// GetWithdrawSession 获取提款会话
+func (p *tgBotOpr) GetWithdrawSession(ctx context.Context, userId int64) (*WithdrawSession, error) {
+	data, err := p.rdsCli.GetCtx(ctx, fmt.Sprintf(WithdrawSessionKey, userId))
+	if err != nil {
+		return nil, err
+	}
+	if data == "" {
+		return nil, fmt.Errorf("no withdraw session")
+	}
+	var session WithdrawSession
+	if err := json.Unmarshal([]byte(data), &session); err != nil {
+		return nil, err
+	}
+	// 检查30分钟超时
+	if time.Now().Unix()-session.CreatedAt > WithdrawSessionTTL {
+		p.DeleteWithdrawSession(ctx, userId)
+		return nil, fmt.Errorf("withdraw session expired")
+	}
+	return &session, nil
+}
+
+// DeleteWithdrawSession 删除提款会话
+func (p *tgBotOpr) DeleteWithdrawSession(ctx context.Context, userId int64) error {
+	_, err := p.rdsCli.DelCtx(ctx, fmt.Sprintf(WithdrawSessionKey, userId))
 	return err
 }
 
