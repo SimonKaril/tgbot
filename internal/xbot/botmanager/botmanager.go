@@ -700,23 +700,6 @@ func (m *BotManager) AddBot(ctx context.Context, companyID, agentId int64, token
 			return err
 		}
 
-		// 检查bot是否已绑定webhook，如果已绑定则删除
-		webhookInfo, err := b.GetClient().GetWebhookInfo(ctx)
-		if err != nil {
-			logx.WithContext(ctx).Errorf("AddBot failed to get webhook info: %v", err)
-			return err
-		}
-
-		if webhookInfo.URL != "" && webhookInfo.URL != m.webhookUrl {
-			logx.WithContext(ctx).Infof("AddBot bot has webhook bound, deleting webhook: %s", webhookInfo.URL)
-			if _, err = b.GetClient().DeleteWebhook(ctx, &bot.DeleteWebhookParams{
-				DropPendingUpdates: false,
-			}); err != nil {
-				logx.WithContext(ctx).Errorf("AddBot failed to delete existing webhook: %v", err)
-				return err
-			}
-		}
-
 		// 启动Bot
 		if err = b.Start(ctx); err != nil {
 			logx.WithContext(ctx).Errorf("AddBot failed to start bot: %v", err)
