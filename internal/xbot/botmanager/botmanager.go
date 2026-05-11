@@ -677,18 +677,22 @@ func (m *BotManager) AddBot(ctx context.Context, companyID, agentId int64, token
 
 	return m.withLock(ctx, token, func() error {
 		// 检查本地缓存是否已存在
-		if _, ok := m.getLocalCache(token); ok {
-			logx.WithContext(ctx).Errorf("AddBot failed to add, existing bot token(%s) in local cache, companyId(%d)", token, companyID)
-			return nil
+		if tgInfo, ok := m.getLocalCache(token); ok {
+			if tgInfo.IsRunning() {
+				logx.WithContext(ctx).Errorf("AddBot failed to add, existing bot token(%s) in local cache, companyId(%d)", token, companyID)
+				return nil
+			}
 		}
 
 		// 检查 Redis 中是否已存在
-		exists, err := m.existsBotInfo(ctx, token)
+		// 本地缓存没有，从 Redis 获取
+		tgInfo, err := m.getBotInfo(ctx, token)
 		if err != nil {
-			logx.WithContext(ctx).Errorf("AddBot failed to check bot exists in redis: %v", err)
+			logx.WithContext(ctx).Errorf("GetBot failed to get bot info from redis: %v", err)
+			return nil
 		}
 
-		if exists {
+		if tgInfo != nil && tgInfo.Running {
 			logx.WithContext(ctx).Errorf("AddBot failed to add, existing bot token(%s), companyId(%d)", token, companyID)
 			return nil
 		}
