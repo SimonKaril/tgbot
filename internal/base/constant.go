@@ -14,12 +14,13 @@ const (
 	Switch_Off = 2 // 关闭
 )
 
-// 菜单类型 1=信息，2=子菜单，3=网页链接 4=充值
+// 菜单类型 1=信息，2=子菜单，3=网页链接 4=充值 5=提款
 const (
 	MenuTypeInformation = 1
 	MenuTypeSubMenu     = 2
 	MenuTypeWebLink     = 3
 	MenuTypeTopup       = 4
+	MenuTypeWithdraw    = 5
 )
 
 // 充值回调数据前缀
@@ -43,6 +44,43 @@ const (
 	TopupAmountLimit         = "topup_amount_limit"
 	TopupChannelInfo         = "topup_channel_info"
 	TopupRedirecting         = "topup_redirecting"
+)
+
+// 提款回调数据前缀
+const (
+	WithdrawCallbackPrefix = "withdraw:"
+)
+
+// 提款会话步骤
+const (
+	WithdrawStepPhone          = "phone"
+	WithdrawStepPassword1      = "password_1"
+	WithdrawStepPassword2      = "password_2"
+	WithdrawStepRealName       = "realname"
+	WithdrawStepAmount         = "amount"
+	WithdrawStepAddress        = "address"
+	WithdrawStepPasswordVerify = "password_verify"
+)
+
+// 提款 i18n Key
+const (
+	WithdrawSubmitResult        = "withdraw_submit_result"
+	WithdrawOrderCompletePush   = "withdraw_order_complete_push"
+	WithdrawRequirePhone        = "withdraw_require_phone"
+	WithdrawBindPhone           = "withdraw_bind_phone"
+	WithdrawPhoneSetSuccess     = "withdraw_phone_set_success"
+	WithdrawEnterPayPassword    = "withdraw_enter_pay_password"
+	WithdrawReenterPayPassword  = "withdraw_reenter_pay_password"
+	WithdrawPayPasswordSuccess  = "withdraw_pay_password_set_success"
+	WithdrawFormatError         = "withdraw_format_error"
+	WithdrawInvalidAmount       = "withdraw_invalid_amount"
+	WithdrawAmountExceedLimit   = "withdraw_amount_exceed_limit"
+	WithdrawInsufficientBalance = "withdraw_insufficient_balance"
+	WithdrawWrongPassword       = "withdraw_wrong_password"
+	WithdrawTurnoverNotMet      = "withdraw_turnover_not_met"
+	WithdrawAccountAbnormal     = "withdraw_account_abnormal"
+	WithdrawSetRealName         = "withdraw_set_real_name"
+	WithdrawSetRealNameButton   = "withdraw_set_real_name_button"
 )
 
 const (

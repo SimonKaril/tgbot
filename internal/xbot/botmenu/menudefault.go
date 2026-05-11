@@ -28,6 +28,7 @@ import (
 	"github.com/nicksnyder/go-i18n/v2/i18n"
 
 	"git.168tzi.com/cash/tgbot/internal/base"
+	"git.168tzi.com/cash/tgbot/internal/dao/cache"
 	"git.168tzi.com/cash/tgbot/internal/dao/model"
 	"github.com/go-telegram/bot"
 	"github.com/go-telegram/bot/models"
@@ -36,7 +37,7 @@ import (
 
 // DefaultMenu 处理用户发送的消息，实现菜单功能
 func DefaultMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string, companyId, agentId int64,
-	dBOperator *db.DBOperator, rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle, companyUrls []string) error {
+	dBOperator *db.DBOperator, rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle, companyUrls []string, tgBotCache cache.TgBotCache) error {
 
 	// 获取用户输入的文本
 	userText := tgUpdate.Text
@@ -112,6 +113,9 @@ func DefaultMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct,
 	case base.MenuTypeTopup:
 		// 充值类型菜单
 		return handleTopupMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, rpc, i18nBundle, companyId, agentId)
+	case base.MenuTypeWithdraw:
+		// 提款类型菜单
+		return handleWithdrawMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, rpc, i18nBundle, companyId, agentId, tgBotCache)
 	default:
 		return nil
 	}

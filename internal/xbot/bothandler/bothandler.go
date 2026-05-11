@@ -50,6 +50,7 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 			tgUpdate.UserName = message.From.Username
 			tgUpdate.Text = message.Text
 			tgUpdate.UserId = message.From.ID
+			tgUpdate.MessageID = message.ID
 			tgUpdate.CallBackType = base.ChatCallBackTypeChatText
 			tgUpdate.CommandArguments = message.CommandArguments()
 		} else if update.CallbackQuery != nil {
@@ -83,6 +84,17 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 				answerCallbackQuery(ctx, bot, update.CallbackQuery.ID)
 				return
 			}
+
+			// 处理提款回调
+			if strings.HasPrefix(data, base.WithdrawCallbackPrefix) {
+				logx.WithContext(ctx).Infof("WithdrawCallback raw(encrypted): %s, decrypted: %s, userId: %d",
+					update.CallbackQuery.Data, data, tgUpdate.UserId)
+				withdrawAction := strings.TrimPrefix(data, base.WithdrawCallbackPrefix)
+				tgBot, _ := botGetter.GetBot(ctx, bot.Token())
+				botmenu.HandleWithdrawCallback(ctx, bot, tgUpdate, withdrawAction, rpc, dBOperator, i18nBundle, tgBot.GetCompanyID(), tgBot.GetAgentID(), tgBotCache)
+				answerCallbackQuery(ctx, bot, update.CallbackQuery.ID)
+				return
+			}
 		} else {
 			logx.WithContext(ctx).Errorf("BotHandlerFunc: Message and CallbackQuery is nil update(%+v)", update)
 			return
@@ -111,7 +123,16 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 					return
 				}
 			}
-			handleDefault(ctx, bot, tgUpdate, rpc, botGetter, i18nBundle, dBOperator, companyUrls)
+			// 检查是否为提款流程中文本输入
+			if tgUpdate.CallBackType == base.ChatCallBackTypeChatText {
+				if withdrawSession, err := tgBotCache.GetWithdrawSession(ctx, tgUpdate.UserId); err == nil && withdrawSession != nil {
+					tgBot, _ := botGetter.GetBot(ctx, bot.Token())
+					botmenu.HandleWithdrawTextInput(ctx, bot, tgUpdate, tgUpdate.LangCode, rpc, dBOperator, i18nBundle,
+						tgBot.GetCompanyID(), tgBot.GetAgentID(), tgBotCache)
+					return
+				}
+			}
+			handleDefault(ctx, bot, tgUpdate, rpc, botGetter, i18nBundle, dBOperator, companyUrls, tgBotCache)
 		}
 	}
 }
@@ -141,7 +162,7 @@ func handleStart(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct,
 
 // 处理默认消息
 func handleDefault(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, rpc *rpcclient.RpcClient,
-	botGetter botmanager.BotGetter, i18nBundle *i18n.Bundle, dBOperator *db.DBOperator, companyUrls []string) {
+	botGetter botmanager.BotGetter, i18nBundle *i18n.Bundle, dBOperator *db.DBOperator, companyUrls []string, tgBotCache cache.TgBotCache) {
 
 	botInfo, err := dBOperator.TgBotTokensDao.FindByToken(ctx, b.Token())
 	if err != nil {
@@ -156,7 +177,7 @@ func handleDefault(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 	//}
 	exitBot, _ := botGetter.GetBot(ctx, b.Token())
 
-	if err = botmenu.DefaultMenu(ctx, b, tgUpdate, userLang, exitBot.GetCompanyID(), exitBot.GetAgentID(), dBOperator, rpc, i18nBundle, companyUrls); err != nil {
+	if err = botmenu.DefaultMenu(ctx, b, tgUpdate, userLang, exitBot.GetCompanyID(), exitBot.GetAgentID(), dBOperator, rpc, i18nBundle, companyUrls, tgBotCache); err != nil {
 		logx.WithContext(ctx).Errorf("HandleDefault error sending default message: %v", err)
 	}
 	return

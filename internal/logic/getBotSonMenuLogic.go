@@ -4,6 +4,7 @@ import (
 	"context"
 	"sort"
 
+	"git.168tzi.com/cash/common/protocol/cashFlow"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/tgbot/internal/base"
 	"git.168tzi.com/cash/tgbot/internal/dao/model"
@@ -98,7 +99,10 @@ func (l *GetBotSonMenuLogic) GetBotSonMenu(in *tgbot.GetSonMenuRequest) (*tgbot.
 
 	// 组装数据
 	welcContMap := make(map[int64][]*tgbot.ContentDetail)
+	extraContMap := make(map[int64][]*tgbot.ContentDetail)
+	phoneConfigEnabledMap := make(map[int64]int32)
 	for _, v := range *content {
+		// 主内容
 		for _, vv := range v.Content {
 			langtype := base.CorrectLangType(vv.LangType)
 			welcContMap[v.MenuID] = append(welcContMap[v.MenuID], &tgbot.ContentDetail{
@@ -107,6 +111,17 @@ func (l *GetBotSonMenuLogic) GetBotSonMenu(in *tgbot.GetSonMenuRequest) (*tgbot.
 				Url:      vv.Url,
 			})
 		}
+		// 完成信息（ExtraContent）
+		for _, vv := range v.ExtraContent {
+			langtype := base.CorrectLangType(vv.LangType)
+			extraContMap[v.MenuID] = append(extraContMap[v.MenuID], &tgbot.ContentDetail{
+				LangType: langtype,
+				Text:     vv.Text,
+				Url:      vv.Url,
+			})
+		}
+		// 手机号配置开关
+		phoneConfigEnabledMap[v.MenuID] = v.PhoneConfigEnabled
 	}
 
 	// 组装子菜单内容数据
@@ -150,7 +165,31 @@ func (l *GetBotSonMenuLogic) GetBotSonMenu(in *tgbot.GetSonMenuRequest) (*tgbot.
 		if err != nil {
 			l.Logger.Errorf("GetBotSonMenu FindByMenuID err menuID(%d) err(%+v)", menu.ID, err)
 		} else {
+			// 从 RPC 查询充值配置的别名和支付模式
+			rpcCli := l.svcCtx.RpcCli.GetCashflowClient()
 			for _, cfg := range configs {
+				aliasName := cfg.AliasName
+				payMode := cfg.PayMode
+
+				if rpcCli != nil && cfg.DepositConfigID > 0 {
+					depositConfigResp, rpcErr := rpcCli.GetDepositConfig(l.ctx, &cashFlow.GetDepositConfigRequest{Id: cfg.DepositConfigID})
+					if rpcErr == nil && depositConfigResp != nil && depositConfigResp.DepositConfig != nil {
+						dc := depositConfigResp.DepositConfig
+						// 从 PayMode 获取别名
+						if dc.PayMode != nil {
+							if dc.PayMode.Alias != "" {
+								aliasName = dc.PayMode.Alias
+							}
+							// PayMode 名称（使用默认语言 "en"，B端展示用）
+							if dc.PayMode.Names != nil {
+								if name, ok := dc.PayMode.Names["en"]; ok && name != "" {
+									payMode = name
+								}
+							}
+						}
+					}
+				}
+
 				rechargeConfigs = append(rechargeConfigs, &tgbot.RechargeConfig{
 					Id:              cfg.ID,
 					BotId:           cfg.BotID,
@@ -159,8 +198,8 @@ func (l *GetBotSonMenuLogic) GetBotSonMenu(in *tgbot.GetSonMenuRequest) (*tgbot.
 					WalletType:      cfg.WalletType,
 					ChannelType:     cfg.ChannelType,
 					DepositConfigId: cfg.DepositConfigID,
-					PayMode:         cfg.PayMode,
-					AliasName:       cfg.AliasName,
+					PayMode:         payMode,
+					AliasName:       aliasName,
 					SortOrder:       cfg.SortOrder,
 				})
 			}
@@ -168,12 +207,14 @@ func (l *GetBotSonMenuLogic) GetBotSonMenu(in *tgbot.GetSonMenuRequest) (*tgbot.
 	}
 
 	return &tgbot.GetSonMenuResponse{
-		BaseResponse:    packageBaseResponse(svcErr.Success, svcErr.SuccessTxt),
-		MenuName:        menu.Name,
-		Type:            menu.Type,
-		Content:         menuContent,
-		SonMenus:        sonMenus,
-		SubTitle:        subTitle,
-		RechargeConfigs: rechargeConfigs,
+		BaseResponse:       packageBaseResponse(svcErr.Success, svcErr.SuccessTxt),
+		MenuName:           menu.Name,
+		Type:               menu.Type,
+		Content:            menuContent,
+		SonMenus:           sonMenus,
+		SubTitle:           subTitle,
+		RechargeConfigs:    rechargeConfigs,
+		ExtraContent:       extraContMap[menu.ID],
+		PhoneConfigEnabled: phoneConfigEnabledMap[menu.ID],
 	}, nil
 }
