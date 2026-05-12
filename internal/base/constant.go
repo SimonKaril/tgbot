@@ -113,6 +113,10 @@ const (
 	TgBotDefaultLangEG     = "eg"
 	TgBotDefaultLangZH     = "zh"
 	TgBotDefaultLangZHHANS = "zh-hans"
+	//cashflow的多语言key
+	CashflowLangEN = "en-US"
+	CashflowLangVI = "vi-VN"
+	CashflowLangZH = "zh-CN"
 )
 
 const (

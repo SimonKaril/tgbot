@@ -34,3 +34,12 @@ func CorrectLangType(langType string) string {
 	}
 	return langType
 }
+func CorrectLangCashFlowType(langType string) string {
+	if langType == TgBotDefaultLangZH {
+		return CashflowLangZH
+	}
+	if langType == TgBotDefaultLangEN {
+		langType = CashflowLangEN
+	}
+	return langType
+}

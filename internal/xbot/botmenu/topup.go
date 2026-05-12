@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	"git.168tzi.com/cash/common/protocol/cashFlow"
+	"git.168tzi.com/cash/common/protocol/users"
+	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/tgbot/internal/base"
 	"git.168tzi.com/cash/tgbot/internal/dao/db"
 	"git.168tzi.com/cash/tgbot/internal/dao/model"
@@ -216,6 +218,7 @@ func handleTopupChannelStep(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUp
 
 	// 展示通道按钮：一行一个（AliasName 作为按钮文本）
 	inlineButtons := make([][]models.InlineKeyboardButton, 0)
+	lang := base.CorrectLangCashFlowType(userLang)
 	for _, cfg := range filtered {
 		callbackData := mustEncrypt(
 			fmt.Sprintf("%schannel:%d:%s:%d", base.TopupCallbackPrefix, cfg.ID, walletCurrency, menuID),
@@ -230,7 +233,7 @@ func handleTopupChannelStep(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUp
 			logx.WithContext(ctx).Errorf("handleTopupChannelStep GetDepositConfig err: %v, depositConfigID: %d, userId: %d", rpcErr, cfg.DepositConfigID, tgUpdate.UserId)
 		} else if config != nil && config.DepositConfig != nil && config.DepositConfig.Extra != nil {
 			names := config.DepositConfig.Extra.FrontendNames
-			val, _ := names[userLang]
+			val, _ := names[lang]
 			displayName = val
 		}
 
@@ -448,7 +451,34 @@ func handleSelfOperatedChannel(ctx context.Context, b *bot.Bot, tgUpdate *base.T
 		logx.WithContext(ctx).Errorf("handleSelfOperatedChannel FindByToken err: %v, userId: %d", err, tgUpdate.UserId)
 		return err
 	}
-
+	account := "tg" + strconv.FormatInt(tgUpdate.UserId, 10)
+	userResp, err := rpc.GetUserRpcClient().GetUserInfoByAccount(ctx, &users.AccountRequest{Account: account, CompanyId: companyId})
+	if err != nil || userResp.BaseResp.Code != svcErr.Success {
+		logx.WithContext(ctx).Errorf("createTemplateFunctions getUserInfoByAccount error: %+v", err)
+		userResp.User.Id = 0
+	}
+	//创建充值订单
+	req := &cashFlow.CreateDepositOrderRequest{
+		Amount:          amount,
+		UserId:          userResp.User.Id,
+		DepositConfigId: config.DepositConfigID,
+		Timezone:        "",
+		CompanyId:       companyId,
+		CreatorId:       userResp.User.Id,
+		PayAmount:       amount,
+		Currency:        config.WalletType,
+		BankName:        "",
+		ExRate:          "",
+		UserAccountId:   0,
+		BackUrl:         "",
+		RealName:        "",
+		DeviceType:      "",
+	}
+	logx.WithContext(ctx).Infof("CreateDepositOrderRequest (%v)", req)
+	order, err := rpc.GetCashflowClient().CreateDepositOrder(ctx, req)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("CreateDepositOrder err (%v) resp (%v)", err, order)
+	}
 	// 遍历内容寻找用户语言对应的文本
 	var text string
 	for _, content := range menuContent.Content {
@@ -484,9 +514,14 @@ func handleThirdPartyChannel(ctx context.Context, b *bot.Bot, tgUpdate *base.TgU
 	localizer := i18n.NewLocalizer(i18nBundle, userLang)
 	confirmText := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.TopupConfirm})
 	redirectingText := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.TopupRedirecting})
-
-	// TODO: 替换为实际的 WebApp URL
-	webAppURL := fmt.Sprintf("https://example.com/topup?config_id=%d&amount=%s", config.ID, amount)
+	//rpc.GetCashflowClient().CreateDepositOrder(ctx, &cashFlow.CreateDepositOrderRequest{
+	//	Amount:          amount,
+	//	BackUrl:         "https://test-marble-h5.tzi789.com",
+	//	DepositConfigId: config.DepositConfigID,
+	//	UserId:
+	//
+	//})
+	webAppURL := fmt.Sprintf("https://gemini.google.com/app")
 
 	_, err := b.SendMessage(ctx, &bot.SendMessageParams{
 		ChatID: tgUpdate.UserChatId,
