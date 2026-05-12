@@ -645,7 +645,7 @@ func handleSubMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 	if len(inlineButtons) > 0 {
 		// 优先取父菜单配置的子菜单标题(多语言)，为空再回落到默认的 base.SelectAnOption
 		selectText := ""
-		parentMenuContent, parentErr := dBOperator.TgBotMenuContentsDao.FindByMenuID(ctx, menu.ParentID)
+		parentMenuContent, parentErr := dBOperator.TgBotMenuContentsDao.FindByMenuID(ctx, menu.ID)
 		if parentErr != nil {
 			logx.WithContext(ctx).Errorf("handleSubMenu failed to get parent menu content menuId(%d) err(%+v)", menu.ID, parentErr)
 		} else if parentMenuContent != nil {
