@@ -216,14 +216,14 @@ func (l *AddOrUpdateMenuLogic) addMenu(in *tgbot.AddOrUpdateMenuRequest, menus *
 	}
 	// 设置内容
 	menuContent := model.TgBotMenuContent{
-		MenuID:       menuID,
-		Content:      l.buildContentDetail(in),
-		ExtraContent: l.buildExtraContentDetail(in),
-
-		SubTitle:    l.buildTitleDetail(in),
-		ContentType: in.Type,
-		CreateBy:    in.UserId,
-		UpdateBy:    in.UserId,
+		MenuID:             menuID,
+		Content:            l.buildContentDetail(in),
+		ExtraContent:       l.buildExtraContentDetail(in),
+		PhoneConfigEnabled: in.PhoneConfigEnabled,
+		SubTitle:           l.buildTitleDetail(in),
+		ContentType:        in.Type,
+		CreateBy:           in.UserId,
+		UpdateBy:           in.UserId,
 	}
 	err = l.svcCtx.DBOperator.TgBotMenuContentsDao.Create(l.ctx, menuContent)
 

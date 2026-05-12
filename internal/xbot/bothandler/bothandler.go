@@ -101,6 +101,10 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 		}
 
 		tgBot, _ := botGetter.GetBot(ctx, bot.Token())
+		if tgBot == nil {
+			logx.WithContext(ctx).Errorf("BotHandlerFunc: bot is nil or not running, token(%s)", bot.Token())
+			return
+		}
 		if !checkCompanyTgBotIsOpen(ctx, rpc, tgBot.GetCompanyID()) {
 			logx.WithContext(ctx).Errorf("checkCompanyTgBotIsOpen companyID(%d) tgBot is not open", tgBot.GetCompanyID())
 			return

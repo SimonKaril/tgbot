@@ -29,6 +29,9 @@ func handleTopupMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStr
 	dBOperator *db.DBOperator, menu *model.TgBotMenu, rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle,
 	companyId, agentId int64) error {
 
+	logx.WithContext(ctx).Infof("handleTopupMenu IN userId:%d, menuId:%d, menuName:%s, text:%s, chatId:%d",
+		tgUpdate.UserId, menu.ID, menu.Name, tgUpdate.Text, tgUpdate.UserChatId)
+
 	// 查询菜单下所有充值配置
 	configs, err := dBOperator.TgBotRechargeCfgDao.FindByMenuID(ctx, menu.ID)
 	if err != nil {
@@ -219,7 +222,10 @@ func handleTopupChannelStep(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUp
 			tgUpdate.UserChatId,
 		)
 		displayName := cfg.AliasName
-		config, rpcErr := rpc.GetCashflowClient().GetDepositConfig(ctx, &cashFlow.GetDepositConfigRequest{Id: cfg.DepositConfigID})
+		req := &cashFlow.GetDepositConfigRequest{Id: cfg.DepositConfigID}
+		logx.WithContext(ctx).Infof("RPC GetDepositConfig req: %+v, userId: %d", req, tgUpdate.UserId)
+		config, rpcErr := rpc.GetCashflowClient().GetDepositConfig(ctx, req)
+		logx.WithContext(ctx).Infof("RPC GetDepositConfig resp: %+v, err: %v, userId: %d", config, rpcErr, tgUpdate.UserId)
 		if rpcErr != nil {
 			logx.WithContext(ctx).Errorf("handleTopupChannelStep GetDepositConfig err: %v, depositConfigID: %d, userId: %d", rpcErr, cfg.DepositConfigID, tgUpdate.UserId)
 		} else if config != nil && config.DepositConfig != nil && config.DepositConfig.Extra != nil {
@@ -262,7 +268,10 @@ func handleTopupChannelCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.
 	// 从 RPC 获取 depositConfig 的预设金额和限额
 	var presetAmounts []int32
 	var minAmount, maxAmount int64
-	depositConfig, rpcErr := rpc.GetCashflowClient().GetDepositConfig(ctx, &cashFlow.GetDepositConfigRequest{Id: config.DepositConfigID})
+	req := &cashFlow.GetDepositConfigRequest{Id: config.DepositConfigID}
+	logx.WithContext(ctx).Infof("RPC GetDepositConfig req: %+v, userId: %d", req, tgUpdate.UserId)
+	depositConfig, rpcErr := rpc.GetCashflowClient().GetDepositConfig(ctx, req)
+	logx.WithContext(ctx).Infof("RPC GetDepositConfig resp: %+v, err: %v, userId: %d", depositConfig, rpcErr, tgUpdate.UserId)
 	if rpcErr != nil {
 		logx.WithContext(ctx).Errorf("handleTopupChannelCallback GetDepositConfig err: %v, depositConfigID: %d, userId: %d", rpcErr, config.DepositConfigID, tgUpdate.UserId)
 	} else if depositConfig != nil && depositConfig.DepositConfig != nil && depositConfig.DepositConfig.Extra != nil {
@@ -361,7 +370,10 @@ func handleTopupAmountCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.T
 	}
 
 	// 从 RPC 获取限额信息进行校验
-	depositConfig, rpcErr := rpc.GetCashflowClient().GetDepositConfig(ctx, &cashFlow.GetDepositConfigRequest{Id: config.DepositConfigID})
+	req := &cashFlow.GetDepositConfigRequest{Id: config.DepositConfigID}
+	logx.WithContext(ctx).Infof("RPC GetDepositConfig req: %+v, userId: %d", req, tgUpdate.UserId)
+	depositConfig, rpcErr := rpc.GetCashflowClient().GetDepositConfig(ctx, req)
+	logx.WithContext(ctx).Infof("RPC GetDepositConfig resp: %+v, err: %v, userId: %d", depositConfig, rpcErr, tgUpdate.UserId)
 	if rpcErr != nil {
 		logx.WithContext(ctx).Errorf("handleTopupAmountCallback GetDepositConfig err: %v, depositConfigID: %d, userId: %d", rpcErr, config.DepositConfigID, tgUpdate.UserId)
 	}
