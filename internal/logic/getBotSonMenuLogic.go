@@ -102,6 +102,8 @@ func (l *GetBotSonMenuLogic) GetBotSonMenu(in *tgbot.GetSonMenuRequest) (*tgbot.
 	extraContMap := make(map[int64][]*tgbot.ContentDetail)
 	phoneConfigEnabledMap := make(map[int64]int32)
 	for _, v := range *content {
+		logx.WithContext(l.ctx).Infof("GetBotSonMenu menuID(%d) Content(%d) ExtraContent(%d) PhoneConfig(%d)",
+			v.MenuID, len(v.Content), len(v.ExtraContent), v.PhoneConfigEnabled)
 		// 主内容
 		for _, vv := range v.Content {
 			langtype := base.CorrectLangType(vv.LangType)
@@ -180,7 +182,7 @@ func (l *GetBotSonMenuLogic) GetBotSonMenu(in *tgbot.GetSonMenuRequest) (*tgbot.
 							if dc.PayMode.Alias != "" {
 								aliasName = dc.PayMode.Alias
 							}
-							// PayMode 名称（使用默认语言 "en"，B端展示用）
+							// PayMode 名称
 							if dc.PayMode.Names != nil {
 								if name, ok := dc.PayMode.Names["en"]; ok && name != "" {
 									payMode = name

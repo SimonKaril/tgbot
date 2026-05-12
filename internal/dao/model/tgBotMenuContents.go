@@ -23,11 +23,6 @@ type TgBotMenuContent struct {
 	UpdateBy           int64                              `gorm:"column:update_by;comment:更新者" json:"update_by"`                                  // 更新者
 }
 
-// PhoneConfigDetail 手机号配置
-type PhoneConfigDetail struct {
-	Enabled bool `json:"enabled"` // 是否开启
-}
-
 type ContentDetail struct {
 	LangType string // 语言类型
 	Text     string // 文本内容
