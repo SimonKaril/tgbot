@@ -194,7 +194,7 @@ func handleTopupChannelStep(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUp
 	companyId, agentId int64, walletCurrency string, menuID int64, channelType int32) error {
 
 	localizer := i18n.NewLocalizer(i18nBundle, userLang)
-
+	logx.WithContext(ctx).Infof("handleTopupChannelStep userLang: %+v,walletCurrency: %v, menuID: %v, channelType: %d", userLang, walletCurrency, menuID, channelType)
 	// 查询该菜单下充值配置，按钱包币种 + 通道类型过滤
 
 	configs, err := dBOperator.TgBotRechargeCfgDao.FindByMenuID(ctx, menuID)
