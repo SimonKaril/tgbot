@@ -55,28 +55,19 @@ func handleWithdrawMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdate
 	userId := userResp.User.Id
 
 	// Step 2: 手机号校验（受 phoneConfigEnabled 开关控制）
-	phoneConfigEnabled := false
+	var phoneConfigEnabled int32
 	if dBOperator != nil {
 		menuContent, mcErr := dBOperator.TgBotMenuContentsDao.FindByMenuID(ctx, menu.ID)
 		if mcErr == nil && menuContent != nil {
-			phoneConfigEnabled = menuContent.PhoneConfigEnabled == 1
+			phoneConfigEnabled = menuContent.PhoneConfigEnabled
 		}
 	}
+	userResp, _ = rpc.GetUserRpcClient().GetUserInfoByAccount(ctx, &users.AccountRequest{Account: account, CompanyId: companyId})
+	phoneStatus := userResp.User.PhoneStatus
 
-	if phoneConfigEnabled {
-		reqCheckUserBindPhone := &users.AccountVerifyRequest{
-			Account:   account,
-			CompanyId: companyId,
-		}
-		logx.WithContext(ctx).Infof("RPC CheckUserBindPhone req: %+v, userId: %d", reqCheckUserBindPhone, tgUpdate.UserId)
-		phoneResp, err := rpc.GetUserRpcClient().CheckUserBindPhone(ctx, reqCheckUserBindPhone)
-		logx.WithContext(ctx).Infof("RPC CheckUserBindPhone resp: %+v, err: %v, userId: %d", phoneResp, err, tgUpdate.UserId)
-		if err != nil {
-			logx.WithContext(ctx).Errorf("handleWithdrawMenu CheckUserBindPhone err: %v, userId: %d", err, tgUpdate.UserId)
-			return err
-		}
+	if phoneConfigEnabled == 1 {
 
-		if phoneResp.Code != svcErr.Success {
+		if phoneStatus != int32(users.PhoneStatus_Verify) {
 			// 未绑定手机号，创建会话并进入手机号输入
 			session := &cache.WithdrawSession{
 				Step:      base.WithdrawStepPhone,
@@ -109,16 +100,11 @@ func handleWithdrawCheckPassword(ctx context.Context, b *bot.Bot, tgUpdate *base
 	companyId, agentId int64, tgBotCache cache.TgBotCache, userId int64) error {
 
 	localizer := i18n.NewLocalizer(i18nBundle, userLang)
-
+	account := "tg" + strconv.FormatInt(tgUpdate.UserId, 10)
+	userResp, _ := rpc.GetUserRpcClient().GetUserInfoByAccount(ctx, &users.AccountRequest{Account: account, CompanyId: companyId})
+	//pdw 是否为空判断设置密码 name是否为空判断实名
 	// 检测支付密码是否已设置
-	reqVerifyPayPassword := &users.VerifyPayPasswordRequest{
-		UserId:   userId,
-		Password: "check_placeholder",
-	}
-	logx.WithContext(ctx).Infof("RPC VerifyPayPassword req: %+v, userId: %d", reqVerifyPayPassword, userId)
-	pwdResp, err := rpc.GetUserRpcClient().VerifyPayPassword(ctx, reqVerifyPayPassword)
-	logx.WithContext(ctx).Infof("RPC VerifyPayPassword resp: %+v, err: %v, userId: %d", pwdResp, err, userId)
-	if err == nil && pwdResp.BaseResp.Code == svcErr.Success {
+	if userResp != nil && userResp.User != nil && userResp.User.PayPwd != "" {
 		// 已设置支付密码，继续检测实名
 		return handleWithdrawCheckRealName(ctx, b, tgUpdate, userLang, rpc, dBOperator, i18nBundle,
 			companyId, agentId, tgBotCache, userId)
@@ -132,11 +118,11 @@ func handleWithdrawCheckPassword(ctx context.Context, b *bot.Bot, tgUpdate *base
 	tgBotCache.SetWithdrawSession(ctx, tgUpdate.UserId, session)
 
 	pwdText := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawEnterPayPassword})
-	_, err = b.SendMessage(ctx, &bot.SendMessageParams{
+	_, _ = b.SendMessage(ctx, &bot.SendMessageParams{
 		ChatID: tgUpdate.UserChatId,
 		Text:   pwdText,
 	})
-	return err
+	return nil
 }
 
 // ============================================================
@@ -149,21 +135,11 @@ func handleWithdrawCheckRealName(ctx context.Context, b *bot.Bot, tgUpdate *base
 	companyId, agentId int64, tgBotCache cache.TgBotCache, userId int64) error {
 
 	localizer := i18n.NewLocalizer(i18nBundle, userLang)
-
-	// 查询用户实名信息（通过 phone 字段判断）
-	reqGetUserInfoByUserId := &users.GetUserInfoByUserIdRequest{
-		UserId: userId,
-	}
-	logx.WithContext(ctx).Infof("RPC GetUserInfoByUserId req: %+v, userId: %d", reqGetUserInfoByUserId, userId)
-	userInfoResp, err := rpc.GetUserRpcClient().GetUserInfoByUserId(ctx, reqGetUserInfoByUserId)
-	logx.WithContext(ctx).Infof("RPC GetUserInfoByUserId resp: %+v, err: %v, userId: %d", userInfoResp, err, userId)
-	if err != nil || userInfoResp.BaseResp.Code != svcErr.Success {
-		logx.WithContext(ctx).Errorf("handleWithdrawCheckRealName GetUserInfoByUserId err: %v, userId: %d", err, userId)
-		return err
-	}
-
-	// 已实名认证（以 Phone 非空作为已认证判断），进入提款
-	if userInfoResp.User.Phone != "" {
+	account := "tg" + strconv.FormatInt(tgUpdate.UserId, 10)
+	userResp, _ := rpc.GetUserRpcClient().GetUserInfoByAccount(ctx, &users.AccountRequest{Account: account, CompanyId: companyId})
+	// name是否为空判断实名
+	if userResp != nil && userResp.User != nil && userResp.User.NickName != "" {
+		// 已实名认证，进入提款
 		return handleWithdrawShowPage(ctx, b, tgUpdate, userLang, rpc, dBOperator, i18nBundle,
 			companyId, agentId, tgBotCache, userId)
 	}
@@ -177,7 +153,7 @@ func handleWithdrawCheckRealName(ctx context.Context, b *bot.Bot, tgUpdate *base
 		tgUpdate.UserChatId,
 	)
 
-	_, err = b.SendMessage(ctx, &bot.SendMessageParams{
+	_, _ = b.SendMessage(ctx, &bot.SendMessageParams{
 		ChatID: tgUpdate.UserChatId,
 		Text:   realNameText,
 		ReplyMarkup: &models.InlineKeyboardMarkup{
@@ -186,7 +162,7 @@ func handleWithdrawCheckRealName(ctx context.Context, b *bot.Bot, tgUpdate *base
 			},
 		},
 	})
-	return err
+	return nil
 }
 
 // ============================================================
@@ -342,23 +318,37 @@ func handleWithdrawPhoneInput(ctx context.Context, b *bot.Bot, tgUpdate *base.Tg
 	tgBotCache cache.TgBotCache, userId int64, session *cache.WithdrawSession) error {
 
 	localizer := i18n.NewLocalizer(i18nBundle, userLang)
-	phone := strings.TrimSpace(tgUpdate.Text)
-
-	// 校验：纯数字
-	if phone == "" || !isNumericOnly(phone) {
-		text := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawFormatError})
-		b.AnswerCallbackQuery(ctx, &bot.AnswerCallbackQueryParams{
-			CallbackQueryID: "",
-			Text:            text,
-			ShowAlert:       true,
-		})
+	phone, normOK := normalizeWithdrawPhoneInput(tgUpdate.Text)
+	if !normOK || phone == "" {
+		withdrawSendPhoneHint(ctx, b, tgUpdate.UserChatId,
+			localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawPhoneInvalidFormat}))
 		return nil
 	}
 
-	// 绑定手机号（不验证验证码）
+	regionLimits, err := loadWithdrawPhoneRegionLimits(ctx, rpc)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("handleWithdrawPhoneInput ListCountryPhoneCodeInfo err: %v, userId: %d", err, tgUpdate.UserId)
+		withdrawSendPhoneHint(ctx, b, tgUpdate.UserChatId,
+			localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawFormatError}))
+		return nil
+	}
+
+	normalized, unsupported, invalid := validateWithdrawPhone(phone, regionLimits)
+	switch {
+	case invalid:
+		withdrawSendPhoneHint(ctx, b, tgUpdate.UserChatId,
+			localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawPhoneInvalidFormat}))
+		return nil
+	case unsupported:
+		withdrawSendPhoneHint(ctx, b, tgUpdate.UserChatId,
+			localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawPhoneRegionNotSupported}))
+		return nil
+	}
+
+	// 绑定手机号（不验证验证码），使用 E.164 无加号数字串
 	reqPutMemberPhone := &users.PutMemberPhoneRequest{
 		UserId:       userId,
-		Phone:        phone,
+		Phone:        normalized,
 		IsVerifyCode: false,
 	}
 	logx.WithContext(ctx).Infof("RPC PutMemberPhone req: %+v, userId: %d", reqPutMemberPhone, userId)
@@ -369,12 +359,14 @@ func handleWithdrawPhoneInput(ctx context.Context, b *bot.Bot, tgUpdate *base.Tg
 		return err
 	}
 
-	// 弹窗"设置成功！"
+	if phoneResp == nil || phoneResp.GetCode() != svcErr.Success {
+		withdrawSendPhoneHint(ctx, b, tgUpdate.UserChatId,
+			localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawFormatError}))
+		return nil
+	}
+
 	successText := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawPhoneSetSuccess})
-	b.AnswerCallbackQuery(ctx, &bot.AnswerCallbackQueryParams{
-		ShowAlert: true,
-		Text:      successText,
-	})
+	withdrawSendPhoneHint(ctx, b, tgUpdate.UserChatId, successText)
 
 	// 进入支付密码设置
 	return handleWithdrawCheckPassword(ctx, b, tgUpdate, userLang, rpc, nil, i18nBundle,

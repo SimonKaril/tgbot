@@ -82,6 +82,8 @@
 	"withdraw_reenter_pay_password": "请再次输入支付密码！",
 	"withdraw_pay_password_set_success": "支付密码设置成功！",
 	"withdraw_format_error": "格式错误，请重试。",
+	"withdraw_phone_invalid_format": "手机号格式错误：请使用「国家区号+号码」且仅输入数字，并核对位数后重试。",
+	"withdraw_phone_region_not_supported": "不支持该国家或地区号，请使用系统已开放区号的手机号。",
 	"withdraw_invalid_amount": "请输入正确金额。",
 	"withdraw_amount_exceed_limit": "超出限额，请重试。",
 	"withdraw_insufficient_balance": "余额不足，请重试。",
