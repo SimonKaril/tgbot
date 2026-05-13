@@ -3,6 +3,7 @@ package botmenu
 import (
 	"context"
 	"fmt"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -169,36 +170,36 @@ func handleWithdrawCheckRealName(ctx context.Context, b *bot.Bot, tgUpdate *base
 // Step 6: 显示提款页面
 // ============================================================
 
-// handleWithdrawShowPage 显示提款页面（余额+钱包提示）
+// handleWithdrawShowPage 显示提款说明，并进入「选币种 → 选地址 → 输入金额」流程
 func handleWithdrawShowPage(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string,
 	rpc *rpcclient.RpcClient, dBOperator *db.DBOperator, i18nBundle *i18n.Bundle,
 	companyId, agentId int64, tgBotCache cache.TgBotCache, userId int64) error {
 
-	// 获取会话中的菜单ID
+	localizer := i18n.NewLocalizer(i18nBundle, userLang)
+
 	session, _ := tgBotCache.GetWithdrawSession(ctx, tgUpdate.UserId)
 	var menuID int64
 	if session != nil {
 		menuID = session.MenuID
 	}
 
-	// 查询用户余额
 	defaultCurrency := ""
-	reqGetUserInfoByUserId2 := &users.GetUserInfoByUserIdRequest{
-		UserId: userId,
-	}
+	reqGetUserInfoByUserId2 := &users.GetUserInfoByUserIdRequest{UserId: userId}
 	logx.WithContext(ctx).Infof("RPC GetUserInfoByUserId req: %+v, userId: %d", reqGetUserInfoByUserId2, userId)
 	userInfoResp, err := rpc.GetUserRpcClient().GetUserInfoByUserId(ctx, reqGetUserInfoByUserId2)
 	logx.WithContext(ctx).Infof("RPC GetUserInfoByUserId resp: %+v, err: %v, userId: %d", userInfoResp, err, userId)
-	if err == nil && userInfoResp.BaseResp.Code == svcErr.Success {
+	if err == nil && userInfoResp.BaseResp.Code == svcErr.Success && userInfoResp.User != nil {
 		defaultCurrency = userInfoResp.User.DefaultCurrency
 	}
 
 	balance := "0"
+	financeWalletType := finance.WalletType_Cash
 	if defaultCurrency != "" {
+		financeWalletType = resolveFinanceWalletTypeByCurrency(ctx, rpc, userId, defaultCurrency)
 		reqGetUserWalletBalances := &finance.GetUserWalletBalancesRequest{
 			UserId:   userId,
 			Currency: defaultCurrency,
-			Type:     1, // 现金钱包
+			Type:     financeWalletType,
 		}
 		logx.WithContext(ctx).Infof("RPC GetUserWalletBalances req: %+v, userId: %d", reqGetUserWalletBalances, userId)
 		walletResp, rpcErr := rpc.GetFinanceRpcClient().GetUserWalletBalances(ctx, reqGetUserWalletBalances)
@@ -208,14 +209,17 @@ func handleWithdrawShowPage(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUp
 		}
 	}
 
-	// 获取菜单内容（提现信息）
-	withdrawText := fmt.Sprintf("账户余额：%s %s\n请输入您需要提现的金额和地址\n例如：提现 200 %s",
-		balance, defaultCurrency, defaultCurrency)
+	withdrawText := localizer.MustLocalize(&i18n.LocalizeConfig{
+		MessageID: base.WithdrawPromptDefault,
+		TemplateData: map[string]interface{}{
+			"Balance":  balance,
+			"Currency": defaultCurrency,
+		},
+	})
 
 	if menuID > 0 && dBOperator != nil {
 		menuContent, contentErr := dBOperator.TgBotMenuContentsDao.FindByMenuID(ctx, menuID)
 		if contentErr == nil && menuContent != nil && len(menuContent.Content) > 0 {
-			// 按语言匹配提现信息文案
 			for _, content := range menuContent.Content {
 				langType := base.CorrectLangType(content.LangType)
 				if langType == userLang && content.Text != "" {
@@ -223,7 +227,6 @@ func handleWithdrawShowPage(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUp
 					break
 				}
 			}
-			// 处理模板 {{function_key}}
 			botInfo, botErr := dBOperator.TgBotTokensDao.FindByToken(ctx, b.Token())
 			if botErr == nil && botInfo != nil {
 				withdrawText = processFunctionTemplate(ctx, withdrawText, tgUpdate, dBOperator, companyId, rpc, i18nBundle, userLang, botInfo)
@@ -231,17 +234,61 @@ func handleWithdrawShowPage(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUp
 		}
 	}
 
-	// 创建会话，进入金额输入
+	selectable, listErr := listWithdrawSelectableCurrencies(ctx, rpc, userId, companyId)
+	if listErr != nil {
+		logx.WithContext(ctx).Errorf("listWithdrawSelectableCurrencies err: %v, userId: %d", listErr, userId)
+		_, err = b.SendMessage(ctx, &bot.SendMessageParams{
+			ChatID: tgUpdate.UserChatId,
+			Text:   localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawFormatError}),
+		})
+		return err
+	}
+	if len(selectable) == 0 {
+		_, err = b.SendMessage(ctx, &bot.SendMessageParams{
+			ChatID: tgUpdate.UserChatId,
+			Text:   localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawNoSelectableCurrency}),
+		})
+		return err
+	}
+
 	withdrawSession := &cache.WithdrawSession{
-		Step:      base.WithdrawStepAmount,
 		MenuID:    menuID,
 		CreatedAt: time.Now().Unix(),
 	}
-	tgBotCache.SetWithdrawSession(ctx, tgUpdate.UserId, withdrawSession)
 
-	_, err = b.SendMessage(ctx, &bot.SendMessageParams{
+	if _, err = b.SendMessage(ctx, &bot.SendMessageParams{
 		ChatID: tgUpdate.UserChatId,
 		Text:   withdrawText,
+	}); err != nil {
+		return err
+	}
+
+	if len(selectable) == 1 {
+		cur := selectable[0]
+		wt := resolveFinanceWalletTypeByCurrency(ctx, rpc, userId, cur)
+		withdrawSession.WithdrawCurrency = cur
+		withdrawSession.FinanceWalletType = int32(wt)
+		withdrawSession.Step = base.WithdrawStepAddress
+		tgBotCache.SetWithdrawSession(ctx, tgUpdate.UserId, withdrawSession)
+		return sendWithdrawAddressStep(ctx, b, tgUpdate, userLang, rpc, i18nBundle, companyId, userId, withdrawSession, tgBotCache)
+	}
+
+	withdrawSession.Step = base.WithdrawStepCurrency
+	tgBotCache.SetWithdrawSession(ctx, tgUpdate.UserId, withdrawSession)
+
+	selectText := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawSelectWalletCurrency})
+	inlineButtons := make([][]models.InlineKeyboardButton, 0, len(selectable))
+	for _, cur := range selectable {
+		inner := fmt.Sprintf("%scurrency:%s", base.WithdrawCallbackPrefix, cur)
+		cb := mustEncrypt(inner, tgUpdate.UserChatId)
+		inlineButtons = append(inlineButtons, []models.InlineKeyboardButton{
+			{Text: cur, CallbackData: cb},
+		})
+	}
+	_, err = b.SendMessage(ctx, &bot.SendMessageParams{
+		ChatID:      tgUpdate.UserChatId,
+		Text:        selectText,
+		ReplyMarkup: &models.InlineKeyboardMarkup{InlineKeyboard: inlineButtons},
 	})
 	return err
 }
@@ -298,11 +345,17 @@ func HandleWithdrawTextInput(ctx context.Context, b *bot.Bot, tgUpdate *base.TgU
 	case base.WithdrawStepRealName:
 		return handleWithdrawRealNameInput(ctx, b, tgUpdate, userLang, rpc, dBOperator, i18nBundle, companyId, tgBotCache, userId, session)
 
+	case base.WithdrawStepCurrency:
+		localizer := i18n.NewLocalizer(i18nBundle, userLang)
+		withdrawSendPhoneHint(ctx, b, tgUpdate.UserChatId,
+			localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawUseButtonSelectCurrency}))
+		return nil
+
 	case base.WithdrawStepAmount:
 		return handleWithdrawAmountInput(ctx, b, tgUpdate, userLang, rpc, i18nBundle, companyId, tgBotCache, userId, session)
 
 	case base.WithdrawStepAddress:
-		return handleWithdrawAddressInput(ctx, b, tgUpdate, userLang, rpc, i18nBundle, companyId, tgBotCache, userId, session)
+		return handleWithdrawAddressInput(ctx, b, tgUpdate, userLang, rpc, dBOperator, i18nBundle, companyId, tgBotCache, userId, session)
 
 	case base.WithdrawStepPasswordVerify:
 		return handleWithdrawPasswordVerifyInput(ctx, b, tgUpdate, userLang, rpc, dBOperator, i18nBundle, companyId, tgBotCache, userId, session)
@@ -484,7 +537,7 @@ func handleWithdrawRealNameInput(ctx context.Context, b *bot.Bot, tgUpdate *base
 		companyId, 0, tgBotCache, userId)
 }
 
-// Step 7: 金额输入
+// Step 7: 金额输入（地址与币种已选定）
 func handleWithdrawAmountInput(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string,
 	rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle, companyId int64,
 	tgBotCache cache.TgBotCache, userId int64, session *cache.WithdrawSession) error {
@@ -492,42 +545,42 @@ func handleWithdrawAmountInput(ctx context.Context, b *bot.Bot, tgUpdate *base.T
 	localizer := i18n.NewLocalizer(i18nBundle, userLang)
 	text := strings.TrimSpace(tgUpdate.Text)
 
-	// 解析 "提现 金额 地址" 格式
-	amount, address, parseErr := parseWithdrawCommand(text)
-	if parseErr != nil {
+	amount, err := parseWithdrawAmountNumeric(text)
+	if err != nil {
 		errText := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawFormatError})
-		b.AnswerCallbackQuery(ctx, &bot.AnswerCallbackQueryParams{
-			ShowAlert: true,
-			Text:      errText,
-		})
+		withdrawSendPhoneHint(ctx, b, tgUpdate.UserChatId, errText)
 		return nil
 	}
 
-	// 金额校验
-	amountFloat, _ := strconv.ParseFloat(amount, 64)
-	if amountFloat <= 0 {
+	amountFloat, parseFloatErr := strconv.ParseFloat(amount, 64)
+	if parseFloatErr != nil || amountFloat <= 0 {
 		errText := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawInvalidAmount})
-		b.AnswerCallbackQuery(ctx, &bot.AnswerCallbackQueryParams{
-			ShowAlert: true,
-			Text:      errText,
-		})
+		withdrawSendPhoneHint(ctx, b, tgUpdate.UserChatId, errText)
 		return nil
 	}
 
-	// 校验余额
-	defaultCurrency := ""
-	reqGetUserInfoByUserId3 := &users.GetUserInfoByUserIdRequest{UserId: userId}
-	logx.WithContext(ctx).Infof("RPC GetUserInfoByUserId req: %+v, userId: %d", reqGetUserInfoByUserId3, userId)
-	userInfoResp, rpcErr := rpc.GetUserRpcClient().GetUserInfoByUserId(ctx, reqGetUserInfoByUserId3)
-	logx.WithContext(ctx).Infof("RPC GetUserInfoByUserId resp: %+v, err: %v, userId: %d", userInfoResp, rpcErr, userId)
-	if rpcErr == nil && userInfoResp.BaseResp.Code == svcErr.Success {
-		defaultCurrency = userInfoResp.User.DefaultCurrency
+	withdrawCurrency := strings.TrimSpace(session.WithdrawCurrency)
+	if withdrawCurrency == "" {
+		reqGetUserInfoByUserId3 := &users.GetUserInfoByUserIdRequest{UserId: userId}
+		userInfoResp, rpcErr := rpc.GetUserRpcClient().GetUserInfoByUserId(ctx, reqGetUserInfoByUserId3)
+		if rpcErr == nil && userInfoResp.BaseResp.Code == svcErr.Success && userInfoResp.User != nil {
+			withdrawCurrency = strings.TrimSpace(userInfoResp.User.DefaultCurrency)
+		}
 	}
-	if defaultCurrency != "" {
+
+	if withdrawCurrency != "" {
+		wt := finance.WalletType_Cash
+		if session.FinanceWalletType != 0 {
+			wt = finance.WalletType(session.FinanceWalletType)
+		} else {
+			wt = resolveFinanceWalletTypeByCurrency(ctx, rpc, userId, withdrawCurrency)
+			session.FinanceWalletType = int32(wt)
+			tgBotCache.SetWithdrawSession(ctx, tgUpdate.UserId, session)
+		}
 		reqGetUserWalletBalances2 := &finance.GetUserWalletBalancesRequest{
 			UserId:   userId,
-			Currency: defaultCurrency,
-			Type:     1, // 现金钱包
+			Currency: withdrawCurrency,
+			Type:     wt,
 		}
 		logx.WithContext(ctx).Infof("RPC GetUserWalletBalances req: %+v, userId: %d", reqGetUserWalletBalances2, userId)
 		walletResp, wErr := rpc.GetFinanceRpcClient().GetUserWalletBalances(ctx, reqGetUserWalletBalances2)
@@ -536,29 +589,29 @@ func handleWithdrawAmountInput(ctx context.Context, b *bot.Bot, tgUpdate *base.T
 			balanceFloat, _ := strconv.ParseFloat(walletResp.WalletList[0].Amount, 64)
 			if amountFloat > balanceFloat {
 				errText := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawInsufficientBalance})
-				b.AnswerCallbackQuery(ctx, &bot.AnswerCallbackQueryParams{ShowAlert: true, Text: errText})
+				withdrawSendPhoneHint(ctx, b, tgUpdate.UserChatId, errText)
 				return nil
 			}
 		}
 	}
 
-	// 校验单笔限额（从 GlobalWithdrawSetting 获取）
-	if defaultCurrency != "" {
+	if withdrawCurrency != "" {
 		reqGetGlobalWithdrawSetting := &cashFlow.GetGlobalWithdrawSettingRequest{UserId: userId}
 		logx.WithContext(ctx).Infof("RPC GetGlobalWithdrawSetting req: %+v, userId: %d", reqGetGlobalWithdrawSetting, userId)
 		gwsResp, gwsErr := rpc.GetCashflowClient().GetGlobalWithdrawSetting(ctx, reqGetGlobalWithdrawSetting)
 		logx.WithContext(ctx).Infof("RPC GetGlobalWithdrawSetting resp: %+v, err: %v, userId: %d", gwsResp, gwsErr, userId)
 		if gwsErr == nil && gwsResp.BaseResp.Code == 0 && gwsResp.Setting != nil && gwsResp.Setting.Extra != nil {
 			for _, cs := range gwsResp.Setting.Extra.CurrencyWithdrawSettingList {
-				if cs.Currency == defaultCurrency {
+				logx.WithContext(ctx).Infof("strings.EqualFold Currency(%v) withdrawCurrency(%v)", cs.Currency, withdrawCurrency)
+				if strings.EqualFold(cs.Currency, withdrawCurrency) {
 					if cs.HighestAmount > 0 && amountFloat > float64(cs.HighestAmount) {
 						errText := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawAmountExceedLimit})
-						b.AnswerCallbackQuery(ctx, &bot.AnswerCallbackQueryParams{ShowAlert: true, Text: errText})
+						withdrawSendPhoneHint(ctx, b, tgUpdate.UserChatId, errText)
 						return nil
 					}
 					if cs.LowestAmount > 0 && amountFloat < float64(cs.LowestAmount) {
 						errText := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawInvalidAmount})
-						b.AnswerCallbackQuery(ctx, &bot.AnswerCallbackQueryParams{ShowAlert: true, Text: errText})
+						withdrawSendPhoneHint(ctx, b, tgUpdate.UserChatId, errText)
 						return nil
 					}
 					break
@@ -568,81 +621,6 @@ func handleWithdrawAmountInput(ctx context.Context, b *bot.Bot, tgUpdate *base.T
 	}
 
 	session.Amount = amount
-	session.Address = address
-
-	// 如果地址在命令中已提供，直接进入密码验证
-	if address != "" {
-		session.Step = base.WithdrawStepPasswordVerify
-		tgBotCache.SetWithdrawSession(ctx, tgUpdate.UserId, session)
-
-		pwdText := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawEnterPayPassword})
-		b.SendMessage(ctx, &bot.SendMessageParams{
-			ChatID: tgUpdate.UserChatId,
-			Text:   pwdText,
-		})
-		return nil
-	}
-
-	// 没有地址，需要输入
-	session.Step = base.WithdrawStepAddress
-	tgBotCache.SetWithdrawSession(ctx, tgUpdate.UserId, session)
-
-	// 查询已保存的地址
-	reqListUserAccount := &cashFlow.ListUserAccountRequest{
-		UserId: userId,
-	}
-	logx.WithContext(ctx).Infof("RPC ListUserAccount req: %+v, userId: %d", reqListUserAccount, userId)
-	listResp, err := rpc.GetCashflowClient().ListUserAccount(ctx, reqListUserAccount)
-	logx.WithContext(ctx).Infof("RPC ListUserAccount resp: %+v, err: %v, userId: %d", listResp, err, userId)
-	if err == nil && len(listResp.UserAccounts) > 0 {
-		// 有已保存地址，展示按钮列表
-		inlineButtons := make([][]models.InlineKeyboardButton, 0)
-		for _, account := range listResp.UserAccounts {
-			addr := ""
-			if account.Fields != nil {
-				if val, ok := account.Fields["value"]; ok {
-					addr = val
-				}
-			}
-			btnText := fmt.Sprintf("%s %s", account.Alias, addr)
-			callbackData := mustEncrypt(
-				fmt.Sprintf("%saddress_select:%s:%s", base.WithdrawCallbackPrefix, addr, account.Alias),
-				tgUpdate.UserChatId,
-			)
-			inlineButtons = append(inlineButtons, []models.InlineKeyboardButton{
-				{Text: btnText, CallbackData: callbackData},
-			})
-		}
-
-		b.SendMessage(ctx, &bot.SendMessageParams{
-			ChatID:      tgUpdate.UserChatId,
-			Text:        "请选择提现地址",
-			ReplyMarkup: &models.InlineKeyboardMarkup{InlineKeyboard: inlineButtons},
-		})
-	} else {
-		// 无已保存地址，提示输入
-		b.SendMessage(ctx, &bot.SendMessageParams{
-			ChatID: tgUpdate.UserChatId,
-			Text:   "请输入提现地址",
-		})
-	}
-
-	return nil
-}
-
-// Step 8: 地址输入（文本）
-func handleWithdrawAddressInput(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string,
-	rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle, companyId int64,
-	tgBotCache cache.TgBotCache, userId int64, session *cache.WithdrawSession) error {
-
-	localizer := i18n.NewLocalizer(i18nBundle, userLang)
-	address := strings.TrimSpace(tgUpdate.Text)
-
-	if address == "" {
-		return nil
-	}
-
-	session.Address = address
 	session.Step = base.WithdrawStepPasswordVerify
 	tgBotCache.SetWithdrawSession(ctx, tgUpdate.UserId, session)
 
@@ -652,6 +630,60 @@ func handleWithdrawAddressInput(ctx context.Context, b *bot.Bot, tgUpdate *base.
 		Text:   pwdText,
 	})
 	return nil
+}
+
+// Step 8: 地址输入（文本）— 仅当该币种无已保存地址时允许；新地址通过 CreateUserAccount 保存到 C 端
+func handleWithdrawAddressInput(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string,
+	rpc *rpcclient.RpcClient, dBOperator *db.DBOperator, i18nBundle *i18n.Bundle, companyId int64,
+	tgBotCache cache.TgBotCache, userId int64, session *cache.WithdrawSession) error {
+
+	localizer := i18n.NewLocalizer(i18nBundle, userLang)
+	address := withdrawSanitizeCryptoAddressInput(tgUpdate.Text)
+	if address == "" {
+		return nil
+	}
+	if !isLikelyCryptoWithdrawAddress(address) {
+		hint := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawInvalidCryptoAddress})
+		withdrawSendPhoneHint(ctx, b, tgUpdate.UserChatId, hint)
+		return nil
+	}
+
+	withdrawCurrency := strings.TrimSpace(session.WithdrawCurrency)
+	if withdrawCurrency == "" {
+		reqUser := &users.GetUserInfoByUserIdRequest{UserId: userId}
+		userInfoResp, rpcErr := rpc.GetUserRpcClient().GetUserInfoByUserId(ctx, reqUser)
+		if rpcErr == nil && userInfoResp.BaseResp.Code == svcErr.Success && userInfoResp.User != nil {
+			withdrawCurrency = strings.TrimSpace(userInfoResp.User.DefaultCurrency)
+		}
+	}
+	if withdrawCurrency == "" {
+		withdrawSendPhoneHint(ctx, b, tgUpdate.UserChatId,
+			localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawFormatError}))
+		return nil
+	}
+
+	saved := listWithdrawCryptoUserAccountsForCurrency(ctx, rpc, userId, companyId, withdrawCurrency)
+	if len(saved) > 0 {
+		withdrawSendPhoneHint(ctx, b, tgUpdate.UserChatId,
+			localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawAddressTextDisabled}))
+		return nil
+	}
+
+	accID, err := saveWithdrawCryptoUserAccount(ctx, rpc, userId, companyId, withdrawCurrency, address)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("handleWithdrawAddressInput saveWithdrawCryptoUserAccount err: %v, userId: %d", err, userId)
+		withdrawSendPhoneHint(ctx, b, tgUpdate.UserChatId,
+			localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawFormatError}))
+		return nil
+	}
+
+	session.Address = address
+	session.AddressName = aliasForNewWithdrawCryptoAccount(address)
+	session.UserAccountId = accID
+	session.Step = base.WithdrawStepAmount
+	tgBotCache.SetWithdrawSession(ctx, tgUpdate.UserId, session)
+
+	return sendWithdrawAmountPrompt(ctx, b, tgUpdate, userLang, rpc, dBOperator, i18nBundle, companyId, userId, session, tgBotCache)
 }
 
 // Step 9: 密码验证
@@ -694,23 +726,37 @@ func handleWithdrawSubmit(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpda
 
 	localizer := i18n.NewLocalizer(i18nBundle, userLang)
 
-	// 获取用户默认币种
 	defaultCurrency := ""
 	reqGetUserInfoByUserId4 := &users.GetUserInfoByUserIdRequest{UserId: userId}
 	logx.WithContext(ctx).Infof("RPC GetUserInfoByUserId req: %+v, userId: %d", reqGetUserInfoByUserId4, userId)
 	userInfoResp, err := rpc.GetUserRpcClient().GetUserInfoByUserId(ctx, reqGetUserInfoByUserId4)
 	logx.WithContext(ctx).Infof("RPC GetUserInfoByUserId resp: %+v, err: %v, userId: %d", userInfoResp, err, userId)
-	if err == nil && userInfoResp.BaseResp.Code == svcErr.Success {
-		defaultCurrency = userInfoResp.User.DefaultCurrency
+	if err == nil && userInfoResp.BaseResp.Code == svcErr.Success && userInfoResp.User != nil {
+		defaultCurrency = strings.TrimSpace(userInfoResp.User.DefaultCurrency)
+	}
+
+	orderCurrency := strings.TrimSpace(session.WithdrawCurrency)
+	if orderCurrency == "" {
+		orderCurrency = defaultCurrency
+	}
+
+	submitWalletType := finance.WalletType_Cash
+	if orderCurrency != "" {
+		if session.FinanceWalletType != 0 {
+			submitWalletType = finance.WalletType(session.FinanceWalletType)
+		} else {
+			submitWalletType = resolveFinanceWalletTypeByCurrency(ctx, rpc, userId, orderCurrency)
+		}
 	}
 
 	// 调用 cashflow CreateWithdrawOrder 提交提款
 	reqCreateWithdrawOrder := &cashFlow.CreateWithdrawOrderRequest{
-		Amount:     session.Amount,
-		UserId:     userId,
-		WalletType: 1, // 现金钱包
-		Currency:   defaultCurrency,
-		CompanyId:  companyId,
+		Amount:        session.Amount,
+		UserId:        userId,
+		WalletType:    cashFlow.WalletType(submitWalletType),
+		Currency:      orderCurrency,
+		CompanyId:     companyId,
+		UserAccountId: session.UserAccountId,
 	}
 	logx.WithContext(ctx).Infof("RPC CreateWithdrawOrder req: %+v, userId: %d", reqCreateWithdrawOrder, userId)
 	withdrawResp, err := rpc.GetCashflowClient().CreateWithdrawOrder(ctx, reqCreateWithdrawOrder)
@@ -792,55 +838,293 @@ func HandleWithdrawCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUp
 		return nil
 
 	case "address_select":
-		// 用户从按钮选择了已保存地址
-		if len(parts) >= 3 {
-			session, err := tgBotCache.GetWithdrawSession(ctx, tgUpdate.UserId)
-			if err == nil && session != nil {
-				session.Address = parts[1]
-				session.AddressName = parts[2]
-				session.Step = base.WithdrawStepPasswordVerify
-				tgBotCache.SetWithdrawSession(ctx, tgUpdate.UserId, session)
-
-				localizer := i18n.NewLocalizer(i18nBundle, tgUpdate.LangCode)
-				pwdText := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawEnterPayPassword})
-				b.SendMessage(ctx, &bot.SendMessageParams{
-					ChatID: tgUpdate.UserChatId,
-					Text:   pwdText,
-				})
-			}
+		userAccountID, addr, alias, ok := parseWithdrawAddressSelectCallback(parts)
+		if !ok || addr == "" {
+			return nil
 		}
-		return nil
+		session, err := tgBotCache.GetWithdrawSession(ctx, tgUpdate.UserId)
+		if err != nil || session == nil {
+			return nil
+		}
+		userId, uErr := withdrawResolveUserID(ctx, rpc, companyId, tgUpdate.UserId)
+		if uErr != nil || userId == 0 {
+			logx.WithContext(ctx).Errorf("HandleWithdrawCallback address_select withdrawResolveUserID err: %v", uErr)
+			return nil
+		}
+		session.UserAccountId = userAccountID
+		session.Address = addr
+		session.AddressName = alias
+		session.Step = base.WithdrawStepAmount
+		tgBotCache.SetWithdrawSession(ctx, tgUpdate.UserId, session)
+
+		return sendWithdrawAmountPrompt(ctx, b, tgUpdate, tgUpdate.LangCode, rpc, dBOperator, i18nBundle, companyId, userId, session, tgBotCache)
+
+	case "currency":
+		if len(parts) < 2 {
+			return nil
+		}
+		picked := strings.TrimSpace(strings.ToUpper(parts[1]))
+		if picked == "" {
+			return nil
+		}
+		userId, uErr := withdrawResolveUserID(ctx, rpc, companyId, tgUpdate.UserId)
+		if uErr != nil || userId == 0 {
+			logx.WithContext(ctx).Errorf("HandleWithdrawCallback currency withdrawResolveUserID err: %v", uErr)
+			return nil
+		}
+		selectable, listErr := listWithdrawSelectableCurrencies(ctx, rpc, userId, companyId)
+		if listErr != nil || !withdrawCurrencyInList(picked, selectable) {
+			logx.WithContext(ctx).Infof("HandleWithdrawCallback currency invalid: %s", picked)
+			return nil
+		}
+		session, err := tgBotCache.GetWithdrawSession(ctx, tgUpdate.UserId)
+		if err != nil || session == nil {
+			return nil
+		}
+		wt := resolveFinanceWalletTypeByCurrency(ctx, rpc, userId, picked)
+		session.WithdrawCurrency = picked
+		session.FinanceWalletType = int32(wt)
+		session.Step = base.WithdrawStepAddress
+		tgBotCache.SetWithdrawSession(ctx, tgUpdate.UserId, session)
+
+		return sendWithdrawAddressStep(ctx, b, tgUpdate, tgUpdate.LangCode, rpc, i18nBundle, companyId, userId, session, tgBotCache)
 
 	default:
 		return fmt.Errorf("unknown withdraw action: %s", action)
 	}
 }
 
+// listWithdrawSelectableCurrencies 用户开放币种（含默认）与公司开放币种的交集；默认币种在交集中时排首位。
+func listWithdrawSelectableCurrencies(ctx context.Context, rpc *rpcclient.RpcClient, userId, companyId int64) ([]string, error) {
+	userResp, err := rpc.GetUserRpcClient().GetUserInfoByUserId(ctx, &users.GetUserInfoByUserIdRequest{UserId: userId})
+	if err != nil || userResp == nil || userResp.BaseResp.Code != svcErr.Success || userResp.User == nil {
+		return nil, err
+	}
+	u := userResp.User
+	userCur := make(map[string]struct{})
+	add := func(s string) {
+		s = strings.TrimSpace(strings.ToUpper(s))
+		if s == "" {
+			return
+		}
+		userCur[s] = struct{}{}
+	}
+	for _, c := range u.OpenCurrency {
+		add(c)
+	}
+	add(u.DefaultCurrency)
+	if len(userCur) == 0 {
+		return nil, nil
+	}
+
+	companyResp, err := rpc.GetUserRpcClient().GetCompanyDetails(ctx, &users.GetCompanyDetailsRequest{Id: companyId})
+	if err != nil || companyResp == nil || companyResp.BaseResp.Code != svcErr.Success {
+		return nil, err
+	}
+	if companyResp.Element == nil || companyResp.Element.Company == nil || companyResp.Element.Company.User == nil {
+		return nil, nil
+	}
+	companyOpen := companyResp.Element.Company.User.OpenCurrency
+
+	inter := make([]string, 0)
+	seen := make(map[string]struct{})
+	for _, c := range companyOpen {
+		key := strings.TrimSpace(strings.ToUpper(c))
+		if key == "" {
+			continue
+		}
+		if _, ok := userCur[key]; !ok {
+			continue
+		}
+		if _, dup := seen[key]; dup {
+			continue
+		}
+		seen[key] = struct{}{}
+		inter = append(inter, key)
+	}
+	sort.Strings(inter)
+
+	def := strings.TrimSpace(strings.ToUpper(u.DefaultCurrency))
+	if def != "" {
+		for i, c := range inter {
+			if c == def {
+				return append([]string{def}, append(inter[:i], inter[i+1:]...)...), nil
+			}
+		}
+	}
+	return inter, nil
+}
+
+func withdrawResolveUserID(ctx context.Context, rpc *rpcclient.RpcClient, companyId, tgUserId int64) (int64, error) {
+	account := "tg" + strconv.FormatInt(tgUserId, 10)
+	resp, err := rpc.GetUserRpcClient().GetUserInfoByAccount(ctx, &users.AccountRequest{Account: account, CompanyId: companyId})
+	if err != nil || resp == nil || resp.BaseResp.Code != svcErr.Success || resp.User == nil || resp.User.Id == 0 {
+		return 0, fmt.Errorf("no user")
+	}
+	return resp.User.Id, nil
+}
+
+func withdrawCurrencyInList(picked string, list []string) bool {
+	p := strings.TrimSpace(strings.ToUpper(picked))
+	for _, c := range list {
+		if strings.EqualFold(strings.TrimSpace(c), p) {
+			return true
+		}
+	}
+	return false
+}
+
+// sendWithdrawAddressStep 在已选定 WithdrawCurrency 后，发送地址选择或手输提示。
+func sendWithdrawAddressStep(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string,
+	rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle, companyId, userId int64, session *cache.WithdrawSession, tgBotCache cache.TgBotCache) error {
+
+	localizer := i18n.NewLocalizer(i18nBundle, userLang)
+	cur := strings.TrimSpace(session.WithdrawCurrency)
+	if cur == "" {
+		return nil
+	}
+
+	session.Step = base.WithdrawStepAddress
+	tgBotCache.SetWithdrawSession(ctx, tgUpdate.UserId, session)
+
+	cryptoAccounts := listWithdrawCryptoUserAccountsForCurrency(ctx, rpc, userId, companyId, cur)
+	logx.WithContext(ctx).Infof("withdraw saved crypto accounts count=%d, userId: %d, currency: %s", len(cryptoAccounts), userId, cur)
+	if len(cryptoAccounts) > 0 {
+		inlineButtons := make([][]models.InlineKeyboardButton, 0, len(cryptoAccounts))
+		for _, account := range cryptoAccounts {
+			addr := ""
+			if account.Fields != nil {
+				if val, ok := account.Fields["value"]; ok {
+					addr = strings.TrimSpace(val)
+				}
+			}
+			if addr == "" {
+				continue
+			}
+			btnText := withdrawCryptoAccountButtonLabel(account.GetAlias(), addr)
+			inner := fmt.Sprintf("%saddress_select:%d%s%s%s%s",
+				base.WithdrawCallbackPrefix, account.GetId(), withdrawCallbackSep, addr, withdrawCallbackSep, account.GetAlias())
+			callbackData := mustEncrypt(inner, tgUpdate.UserChatId)
+			inlineButtons = append(inlineButtons, []models.InlineKeyboardButton{
+				{Text: btnText, CallbackData: callbackData},
+			})
+		}
+		if len(inlineButtons) > 0 {
+			pickText := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawSelectCryptoAddress})
+			_, err := b.SendMessage(ctx, &bot.SendMessageParams{
+				ChatID:      tgUpdate.UserChatId,
+				Text:        pickText,
+				ReplyMarkup: &models.InlineKeyboardMarkup{InlineKeyboard: inlineButtons},
+			})
+			return err
+		}
+	}
+
+	enterText := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawEnterCryptoAddress})
+	_, err := b.SendMessage(ctx, &bot.SendMessageParams{
+		ChatID: tgUpdate.UserChatId,
+		Text:   enterText,
+	})
+	return err
+}
+
+// sendWithdrawAmountPrompt 在地址选定后，提示输入提现金额（展示当前选中币种余额）。
+func sendWithdrawAmountPrompt(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string,
+	rpc *rpcclient.RpcClient, dBOperator *db.DBOperator, i18nBundle *i18n.Bundle, companyId, userId int64, session *cache.WithdrawSession, tgBotCache cache.TgBotCache) error {
+
+	localizer := i18n.NewLocalizer(i18nBundle, userLang)
+	cur := strings.TrimSpace(session.WithdrawCurrency)
+	if cur == "" {
+		req := &users.GetUserInfoByUserIdRequest{UserId: userId}
+		resp, err := rpc.GetUserRpcClient().GetUserInfoByUserId(ctx, req)
+		if err == nil && resp != nil && resp.BaseResp.Code == svcErr.Success && resp.User != nil {
+			cur = strings.TrimSpace(resp.User.DefaultCurrency)
+		}
+	}
+	if cur == "" {
+		_, err := b.SendMessage(ctx, &bot.SendMessageParams{
+			ChatID: tgUpdate.UserChatId,
+			Text:   localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawFormatError}),
+		})
+		return err
+	}
+
+	wt := finance.WalletType_Cash
+	if session.FinanceWalletType != 0 {
+		wt = finance.WalletType(session.FinanceWalletType)
+	} else {
+		wt = resolveFinanceWalletTypeByCurrency(ctx, rpc, userId, cur)
+		session.FinanceWalletType = int32(wt)
+	}
+
+	balance := "0"
+	reqBal := &finance.GetUserWalletBalancesRequest{UserId: userId, Currency: cur, Type: wt}
+	walletResp, rpcErr := rpc.GetFinanceRpcClient().GetUserWalletBalances(ctx, reqBal)
+	if rpcErr == nil && walletResp != nil && walletResp.BaseResp.Code == svcErr.Success && len(walletResp.WalletList) > 0 {
+		balance = walletResp.WalletList[0].Amount
+	}
+
+	prompt := localizer.MustLocalize(&i18n.LocalizeConfig{
+		MessageID: base.WithdrawPromptDefault,
+		TemplateData: map[string]interface{}{
+			"Balance":  balance,
+			"Currency": cur,
+		},
+	})
+	if session.MenuID > 0 && dBOperator != nil {
+		menuContent, contentErr := dBOperator.TgBotMenuContentsDao.FindByMenuID(ctx, session.MenuID)
+		if contentErr == nil && menuContent != nil && len(menuContent.Content) > 0 {
+			for _, content := range menuContent.Content {
+				langType := base.CorrectLangType(content.LangType)
+				if langType == userLang && content.Text != "" {
+					prompt = content.Text
+					break
+				}
+			}
+			botInfo, botErr := dBOperator.TgBotTokensDao.FindByToken(ctx, b.Token())
+			if botErr == nil && botInfo != nil {
+				prompt = processFunctionTemplate(ctx, prompt, tgUpdate, dBOperator, companyId, rpc, i18nBundle, userLang, botInfo)
+			}
+		}
+	}
+
+	session.Step = base.WithdrawStepAmount
+	tgBotCache.SetWithdrawSession(ctx, tgUpdate.UserId, session)
+
+	_, err := b.SendMessage(ctx, &bot.SendMessageParams{
+		ChatID: tgUpdate.UserChatId,
+		Text:   prompt,
+	})
+	return err
+}
+
 // ============================================================
 // 工具函数
 // ============================================================
 
-// parseWithdrawCommand 解析 "提现 金额 地址" 格式
-func parseWithdrawCommand(text string) (amount string, address string, err error) {
-	text = strings.TrimSpace(text)
-
-	// 支持 "提现 金额 地址" 格式
-	if strings.HasPrefix(text, "提现") {
-		text = strings.TrimPrefix(text, "提现")
-		text = strings.TrimSpace(text)
+// parseWithdrawAmountNumeric 提款金额步仅允许数字及至多一个小数点。
+func parseWithdrawAmountNumeric(s string) (string, error) {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return "", fmt.Errorf("empty")
 	}
-
-	parts := strings.Fields(text)
-	if len(parts) < 1 {
-		return "", "", fmt.Errorf("empty command")
+	dots := 0
+	for _, r := range s {
+		switch {
+		case r >= '0' && r <= '9':
+		case r == '.':
+			dots++
+			if dots > 1 {
+				return "", fmt.Errorf("multiple dots")
+			}
+		default:
+			return "", fmt.Errorf("invalid character")
+		}
 	}
-
-	amount = parts[0]
-	if len(parts) >= 2 {
-		address = parts[1]
+	if s == "." {
+		return "", fmt.Errorf("invalid")
 	}
-
-	return amount, address, nil
+	return s, nil
 }
 
 // isNumericOnly 判断字符串是否为纯数字

@@ -82,6 +82,10 @@
 	"withdraw_enter_pay_password": "Vui lòng nhập mật khẩu thanh toán.",
 	"withdraw_reenter_pay_password": "Vui lòng nhập lại mật khẩu thanh toán.",
 	"withdraw_pay_password_set_success": "Đặt mật khẩu thanh toán thành công!",
+	"withdraw_default_prompt": "Số dư tài khoản: {{.Balance}} {{.Currency}}\nVui lòng nhập số tiền rút (chỉ chữ số; cho phép dấu thập phân).",
+	"withdraw_select_crypto_address": "Chọn ví rút (địa chỉ tiền mã hóa).",
+	"withdraw_enter_crypto_address": "Nhập địa chỉ rút tiền mã hóa (sẽ được lưu vào tài khoản để lần sau chọn nhanh).",
+	"withdraw_invalid_crypto_address": "Địa chỉ không đúng định dạng ví tiền mã hóa. Vui lòng kiểm tra và thử lại.",
 	"withdraw_format_error": "Sai định dạng, vui lòng thử lại.",
 	"withdraw_phone_invalid_format": "Sai định dạng số điện thoại: hãy nhập mã quốc gia + số (chỉ chữ số) và đúng độ dài, rồi thử lại.",
 	"withdraw_phone_region_not_supported": "Mã quốc gia/vùng không được hỗ trợ. Vui lòng dùng số thuộc mã vùng được hệ thống mở.",
@@ -92,5 +96,9 @@
 	"withdraw_turnover_not_met": "Chưa hoàn thành yêu cầu doanh thu cược.",
 	"withdraw_account_abnormal": "Tài khoản bất thường, hiện không thể rút tiền.",
 	"withdraw_set_real_name": "Vui lòng thiết lập tên thật trước",
-	"withdraw_set_real_name_button": "Thiết lập tên thật"
+	"withdraw_set_real_name_button": "Thiết lập tên thật",
+	"withdraw_select_wallet_currency": "Vui lòng chọn ví rút (loại tiền).",
+	"withdraw_use_button_select_currency": "Vui lòng chạm nút loại tiền ở trên, không nhập chữ trong khung chat.",
+	"withdraw_address_text_disabled": "Bạn đã có địa chỉ đã lưu cho loại tiền này. Vui lòng chạm nút để chọn, không nhập địa chỉ trực tiếp.",
+	"withdraw_no_selectable_currency": "Hiện không có loại tiền rút khả dụng. Vui lòng thử lại sau hoặc liên hệ hỗ trợ."
 }

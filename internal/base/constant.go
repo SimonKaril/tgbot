@@ -57,6 +57,7 @@ const (
 	WithdrawStepPassword1      = "password_1"
 	WithdrawStepPassword2      = "password_2"
 	WithdrawStepRealName       = "realname"
+	WithdrawStepCurrency       = "currency"
 	WithdrawStepAmount         = "amount"
 	WithdrawStepAddress        = "address"
 	WithdrawStepPasswordVerify = "password_verify"
@@ -75,6 +76,10 @@ const (
 	WithdrawFormatError             = "withdraw_format_error"
 	WithdrawPhoneInvalidFormat      = "withdraw_phone_invalid_format"
 	WithdrawPhoneRegionNotSupported = "withdraw_phone_region_not_supported"
+	WithdrawPromptDefault           = "withdraw_default_prompt"
+	WithdrawSelectCryptoAddress     = "withdraw_select_crypto_address"
+	WithdrawEnterCryptoAddress      = "withdraw_enter_crypto_address"
+	WithdrawInvalidCryptoAddress    = "withdraw_invalid_crypto_address"
 	WithdrawInvalidAmount           = "withdraw_invalid_amount"
 	WithdrawAmountExceedLimit       = "withdraw_amount_exceed_limit"
 	WithdrawInsufficientBalance     = "withdraw_insufficient_balance"
@@ -83,6 +88,10 @@ const (
 	WithdrawAccountAbnormal         = "withdraw_account_abnormal"
 	WithdrawSetRealName             = "withdraw_set_real_name"
 	WithdrawSetRealNameButton       = "withdraw_set_real_name_button"
+	WithdrawSelectWalletCurrency    = "withdraw_select_wallet_currency"
+	WithdrawUseButtonSelectCurrency = "withdraw_use_button_select_currency"
+	WithdrawAddressTextDisabled     = "withdraw_address_text_disabled"
+	WithdrawNoSelectableCurrency    = "withdraw_no_selectable_currency"
 )
 
 const (
