@@ -422,10 +422,21 @@ func (p *MenuCacheSync) InvalidateChildrenIndexes(ctx context.Context, companyId
 	if len(parentIds) == 0 {
 		return
 	}
-	pps := append([]int64(nil), parentIds...)
+	pps := uniqInt64(parentIds)
+	if len(pps) == 0 {
+		return
+	}
 	cid, aid := companyId, agentId
 	p.asyncDelete(ctx, fmt.Sprintf("InvalidateChildrenIndexes-c%d-a%d", cid, aid), func(c context.Context) error {
 		return p.MenuCache.DeleteChildrenIndexes(c, cid, aid, pps)
+	})
+}
+
+// InvalidateAllIndex 失效 (company, agent) 维度的全集索引
+func (p *MenuCacheSync) InvalidateAllIndex(ctx context.Context, companyId, agentId int64) {
+	cid, aid := companyId, agentId
+	p.asyncDelete(ctx, fmt.Sprintf("InvalidateAllIndex-c%d-a%d", cid, aid), func(c context.Context) error {
+		return p.MenuCache.DeleteAllIndex(c, cid, aid)
 	})
 }
 
