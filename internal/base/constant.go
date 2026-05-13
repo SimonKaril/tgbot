@@ -79,7 +79,6 @@ const (
 	WithdrawPromptDefault           = "withdraw_default_prompt"
 	WithdrawSelectCryptoAddress     = "withdraw_select_crypto_address"
 	WithdrawEnterCryptoAddress      = "withdraw_enter_crypto_address"
-	WithdrawInvalidCryptoAddress    = "withdraw_invalid_crypto_address"
 	WithdrawInvalidAmount           = "withdraw_invalid_amount"
 	WithdrawAmountExceedLimit       = "withdraw_amount_exceed_limit"
 	WithdrawInsufficientBalance     = "withdraw_insufficient_balance"

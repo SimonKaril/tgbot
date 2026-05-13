@@ -234,7 +234,7 @@ func handleWithdrawShowPage(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUp
 		}
 	}
 
-	selectable, listErr := listWithdrawSelectableCurrencies(ctx, rpc, userId, companyId)
+	selectable, listErr := listWithdrawSelectableCurrencies(ctx, rpc, userId)
 	if listErr != nil {
 		logx.WithContext(ctx).Errorf("listWithdrawSelectableCurrencies err: %v, userId: %d", listErr, userId)
 		_, err = b.SendMessage(ctx, &bot.SendMessageParams{
@@ -261,16 +261,6 @@ func handleWithdrawShowPage(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUp
 		Text:   withdrawText,
 	}); err != nil {
 		return err
-	}
-
-	if len(selectable) == 1 {
-		cur := selectable[0]
-		wt := resolveFinanceWalletTypeByCurrency(ctx, rpc, userId, cur)
-		withdrawSession.WithdrawCurrency = cur
-		withdrawSession.FinanceWalletType = int32(wt)
-		withdrawSession.Step = base.WithdrawStepAddress
-		tgBotCache.SetWithdrawSession(ctx, tgUpdate.UserId, withdrawSession)
-		return sendWithdrawAddressStep(ctx, b, tgUpdate, userLang, rpc, i18nBundle, companyId, userId, withdrawSession, tgBotCache)
 	}
 
 	withdrawSession.Step = base.WithdrawStepCurrency
@@ -642,11 +632,6 @@ func handleWithdrawAddressInput(ctx context.Context, b *bot.Bot, tgUpdate *base.
 	if address == "" {
 		return nil
 	}
-	if !isLikelyCryptoWithdrawAddress(address) {
-		hint := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawInvalidCryptoAddress})
-		withdrawSendPhoneHint(ctx, b, tgUpdate.UserChatId, hint)
-		return nil
-	}
 
 	withdrawCurrency := strings.TrimSpace(session.WithdrawCurrency)
 	if withdrawCurrency == "" {
@@ -872,7 +857,7 @@ func HandleWithdrawCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUp
 			logx.WithContext(ctx).Errorf("HandleWithdrawCallback currency withdrawResolveUserID err: %v", uErr)
 			return nil
 		}
-		selectable, listErr := listWithdrawSelectableCurrencies(ctx, rpc, userId, companyId)
+		selectable, listErr := listWithdrawSelectableCurrencies(ctx, rpc, userId)
 		if listErr != nil || !withdrawCurrencyInList(picked, selectable) {
 			logx.WithContext(ctx).Infof("HandleWithdrawCallback currency invalid: %s", picked)
 			return nil
@@ -894,46 +879,18 @@ func HandleWithdrawCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUp
 	}
 }
 
-// listWithdrawSelectableCurrencies 用户开放币种（含默认）与公司开放币种的交集；默认币种在交集中时排首位。
-func listWithdrawSelectableCurrencies(ctx context.Context, rpc *rpcclient.RpcClient, userId, companyId int64) ([]string, error) {
+// listWithdrawSelectableCurrencies 仅 GetUserInfoByUserId 的 virtualCurrency；去重、排序；DefaultCurrency 在列表中时置顶。
+func listWithdrawSelectableCurrencies(ctx context.Context, rpc *rpcclient.RpcClient, userId int64) ([]string, error) {
 	userResp, err := rpc.GetUserRpcClient().GetUserInfoByUserId(ctx, &users.GetUserInfoByUserIdRequest{UserId: userId})
 	if err != nil || userResp == nil || userResp.BaseResp.Code != svcErr.Success || userResp.User == nil {
 		return nil, err
 	}
 	u := userResp.User
-	userCur := make(map[string]struct{})
-	add := func(s string) {
-		s = strings.TrimSpace(strings.ToUpper(s))
-		if s == "" {
-			return
-		}
-		userCur[s] = struct{}{}
-	}
-	for _, c := range u.OpenCurrency {
-		add(c)
-	}
-	add(u.DefaultCurrency)
-	if len(userCur) == 0 {
-		return nil, nil
-	}
-
-	companyResp, err := rpc.GetUserRpcClient().GetCompanyDetails(ctx, &users.GetCompanyDetailsRequest{Id: companyId})
-	if err != nil || companyResp == nil || companyResp.BaseResp.Code != svcErr.Success {
-		return nil, err
-	}
-	if companyResp.Element == nil || companyResp.Element.Company == nil || companyResp.Element.Company.User == nil {
-		return nil, nil
-	}
-	companyOpen := companyResp.Element.Company.User.OpenCurrency
-
-	inter := make([]string, 0)
 	seen := make(map[string]struct{})
-	for _, c := range companyOpen {
+	inter := make([]string, 0)
+	for _, c := range u.GetVirtualCurrency() {
 		key := strings.TrimSpace(strings.ToUpper(c))
 		if key == "" {
-			continue
-		}
-		if _, ok := userCur[key]; !ok {
 			continue
 		}
 		if _, dup := seen[key]; dup {
