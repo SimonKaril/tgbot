@@ -349,3 +349,7 @@ const (
 	IsAdd    = 1
 	IsUpdate = 2
 )
+
+const (
+	CacheExpireJitter = 180 // 防雪崩随机抖动上限（秒）
+)

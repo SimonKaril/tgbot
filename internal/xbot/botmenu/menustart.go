@@ -11,6 +11,7 @@ import (
 	netUrl "net/url"
 
 	"git.168tzi.com/cash/tgbot/internal/base"
+	"git.168tzi.com/cash/tgbot/internal/dao/cacheSync"
 	"git.168tzi.com/cash/tgbot/internal/dao/db"
 	"git.168tzi.com/cash/tgbot/internal/dao/model"
 	"github.com/go-telegram/bot"
@@ -23,9 +24,10 @@ import (
 
 // 处理菜单按钮消息
 func SendStartMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, i18nBundle *i18n.Bundle,
-	dBOperator *db.DBOperator, botInfo *model.TgBotToken, companyUrls []string) error {
-	// 获取公司主菜单
-	menus, err := dBOperator.TgBotMenusDao.FindByCompanyIDAndAgentIDAndParentId(ctx, botInfo.CompanyID, botInfo.AgentID, 0)
+	dBOperator *db.DBOperator, botInfo *model.TgBotToken, companyUrls []string,
+	menuCacheSync *cacheSync.MenuCacheSync) error {
+	// 获取公司主菜单（走缓存：children 索引 + items）
+	mainMenus, contentsMap, err := menuCacheSync.GetMainMenusBundle(ctx, botInfo.CompanyID, botInfo.AgentID)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("SendStartMenu failed to get menus: %v", err)
 		return err
@@ -37,40 +39,26 @@ func SendStartMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 	}
 
 	// 没有菜单或菜单为空返回空
-	if menus == nil || len(*menus) == 0 {
+	if len(mainMenus) == 0 {
 		return nil
 	}
 
 	// 按照菜单类型进行分组
 	backMenus := make([]model.TgBotMenu, 0)
-	// 收集所有菜单的ID，用于批量获取菜单内容
-	menuIds := make([]int64, 0)
 
-	for _, menu := range *menus {
+	for _, menu := range mainMenus {
 		// 只处理启用的菜单
 		if menu.Enabled != base.Switch_On {
 			continue
 		}
-
 		backMenus = append(backMenus, menu)
-		menuIds = append(menuIds, menu.ID)
 	}
 
-	// 批量获取菜单内容
-	var menuContents *[]model.TgBotMenuContent
-	if len(menuIds) > 0 {
-		menuContents, err = dBOperator.TgBotMenuContentsDao.FindByMenuIDs(ctx, menuIds)
-		if err != nil {
-			logx.WithContext(ctx).Errorf("SendStartMenu failed to get menu contents: %v", err)
-			return err
-		}
-	}
-
-	// 构建菜单内容映射
-	menuContentMap := make(map[int64]model.TgBotMenuContent)
-	if menuContents != nil {
-		for _, content := range *menuContents {
-			menuContentMap[content.MenuID] = content
+	// 构建菜单内容映射（来自缓存 bundle）
+	menuContentMap := make(map[int64]model.TgBotMenuContent, len(contentsMap))
+	for id, c := range contentsMap {
+		if c != nil {
+			menuContentMap[id] = *c
 		}
 	}
 

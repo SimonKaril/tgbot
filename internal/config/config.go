@@ -26,6 +26,9 @@ type Config struct {
 	ReportsRpc   zrpc.RpcClientConf
 	CashflowRpc  zrpc.RpcClientConf
 	Temporal     Temporal
+
+	// CacheExpire 缓存基础 TTL（秒），默认 86400
+	CacheExpire int `json:",default=86400"`
 }
 
 type Temporal struct {

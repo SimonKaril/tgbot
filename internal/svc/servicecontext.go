@@ -10,6 +10,7 @@ import (
 	"git.168tzi.com/cash/tgbot/internal/base"
 	"git.168tzi.com/cash/tgbot/internal/config"
 	"git.168tzi.com/cash/tgbot/internal/dao/cache"
+	"git.168tzi.com/cash/tgbot/internal/dao/cacheSync"
 	"git.168tzi.com/cash/tgbot/internal/dao/db"
 	"git.168tzi.com/cash/tgbot/internal/rpcclient"
 	"git.168tzi.com/cash/tgbot/internal/xbot/bothandler"
@@ -33,6 +34,7 @@ type ServiceContext struct {
 	Kafka         broker.Broker
 	CacheOperator *CacheOperator
 	TemporalCli   client.Client
+	MenuCacheSync *cacheSync.MenuCacheSync
 }
 
 // 缓存
@@ -86,8 +88,12 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	// 初始化Bot管理器
 	botManager := botmanager.NewBotManager(dBOperator, c.Webhook.Url, redisCli)
 
+	// 初始化菜单缓存同步层
+	menuCacheSync := cacheSync.NewMenuCacheSync(&c, redisCli, _conn)
+
 	i18nBundle := loadI18nBundle()
-	botManager.SetBotHandlerFunc(bothandler.NewBotHandlerFunc(rpcCli, botManager, i18nBundle, dBOperator, cacheOpr.TgBotCache))
+
+	botManager.SetBotHandlerFunc(bothandler.NewBotHandlerFunc(rpcCli, botManager, i18nBundle, dBOperator, cacheOpr.TgBotCache, menuCacheSync))
 
 	cli, err := client.Dial(client.Options{
 		HostPort:  c.Temporal.Host,
@@ -106,6 +112,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		CacheOperator: cacheOpr,
 		TemporalCli:   cli,
 		I18nBundle:    i18nBundle,
+		MenuCacheSync: menuCacheSync,
 	}
 }
 

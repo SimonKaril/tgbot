@@ -21,6 +21,7 @@ import (
 	"git.168tzi.com/cash/common/protocol/userGroup"
 
 	"git.168tzi.com/cash/common/protocol/users"
+	"git.168tzi.com/cash/tgbot/internal/dao/cacheSync"
 	"git.168tzi.com/cash/tgbot/internal/rpcclient"
 
 	"git.168tzi.com/cash/tgbot/internal/dao/db"
@@ -37,19 +38,19 @@ import (
 
 // DefaultMenu 处理用户发送的消息，实现菜单功能
 func DefaultMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string, companyId, agentId int64,
-	dBOperator *db.DBOperator, rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle, companyUrls []string, tgBotCache cache.TgBotCache) error {
+	dBOperator *db.DBOperator, rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle, companyUrls []string, tgBotCache cache.TgBotCache, menuCacheSync *cacheSync.MenuCacheSync) error {
 
 	// 获取用户输入的文本
 	userText := tgUpdate.Text
 
-	// 根据公司ID获取该公司配置的所有菜单
-	menus, err := dBOperator.TgBotMenusDao.FindByCompanyIdAndAgentId(ctx, companyId, agentId)
+	// 根据公司ID获取该公司配置的所有菜单（走缓存：all 索引 + items）
+	menus, _, err := menuCacheSync.GetAllMenusBundle(ctx, companyId, agentId)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("DefaultMenu failed to get menus: %v", err)
 		return err
 	}
 
-	if menus == nil || len(*menus) == 0 {
+	if len(menus) == 0 {
 		// 没有找到菜单，不处理
 		return nil
 	}
@@ -71,7 +72,8 @@ func DefaultMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct,
 
 	// 将用户输入的文本与菜单名称进行匹配
 	var matchedMenu *model.TgBotMenu
-	for _, menu := range *menus {
+	for i := range menus {
+		menu := menus[i]
 		// 只处理启用状态的菜单
 		if menu.Enabled != base.Switch_On {
 			continue
@@ -103,13 +105,13 @@ func DefaultMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct,
 	switch matchedMenu.Type {
 	case base.MenuTypeInformation:
 		// 信息类型菜单，获取并发送菜单内容
-		return handleInformationMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, rpc, i18nBundle)
+		return handleInformationMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, rpc, i18nBundle, menuCacheSync)
 	case base.MenuTypeSubMenu:
 		// 子菜单类型，获取并发送子菜单
-		return handleSubMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, rpc, i18nBundle, companyUrls, companyId, agentId)
+		return handleSubMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, rpc, i18nBundle, companyUrls, companyId, agentId, menuCacheSync)
 	case base.MenuTypeWebLink:
 		// 网页链接类型，发送带有网页链接的按钮
-		return handleWebLinkMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, i18nBundle, companyUrls, companyId, agentId)
+		return handleWebLinkMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, i18nBundle, companyUrls, companyId, agentId, menuCacheSync)
 	case base.MenuTypeTopup:
 		// 充值类型菜单
 		return handleTopupMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, rpc, i18nBundle, companyId, agentId)
@@ -122,12 +124,18 @@ func DefaultMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct,
 }
 
 // 处理信息类型菜单
-func handleInformationMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string, dBOperator *db.DBOperator, menu *model.TgBotMenu, rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle) error {
-	// 获取菜单内容
-	menuContent, err := dBOperator.TgBotMenuContentsDao.FindByMenuID(ctx, menu.ID)
+func handleInformationMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string,
+	dBOperator *db.DBOperator, menu *model.TgBotMenu, rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle,
+	menuCacheSync *cacheSync.MenuCacheSync) error {
+	// 获取菜单内容（走缓存：menu item 含 content）
+	cachedItem, err := menuCacheSync.GetMenuItem(ctx, menu.ID)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("handleInformationMenu failed to get menu(%d) content err(%+v) ", menu.ID, err)
 		return err
+	}
+	var menuContent *model.TgBotMenuContent
+	if cachedItem != nil {
+		menuContent = cachedItem.Content
 	}
 
 	botInfo, err := dBOperator.TgBotTokensDao.FindByToken(ctx, b.Token())
@@ -497,17 +505,16 @@ func createTemplateFunctions(ctx context.Context, companyID int64, account strin
 // 处理子菜单类型
 // 这类菜单会展示下一级菜单的所有选项供用户选择
 func handleSubMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string, dBOperator *db.DBOperator,
-	menu *model.TgBotMenu, rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle, companyUrls []string, companyId, agentId int64) error {
-	// 获取子菜单
-	// 根据公司ID和当前菜单ID获取所有子菜单
-	subMenus, err := dBOperator.TgBotMenusDao.FindByCompanyIDAndParentIdAndAgentId(ctx, menu.CompanyID, menu.ID, agentId)
+	menu *model.TgBotMenu, rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle, companyUrls []string, companyId, agentId int64, menuCacheSync *cacheSync.MenuCacheSync) error {
+	// 获取子菜单（走缓存：children 索引 + items）
+	subMenus, contentsMap, err := menuCacheSync.GetSubMenusBundle(ctx, menu.CompanyID, agentId, menu.ID)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("handleSubMenu failed to get sub menus: %v", err)
 		return err
 	}
 
 	// 子菜单为空则返回提示信息
-	if subMenus == nil || len(*subMenus) == 0 {
+	if len(subMenus) == 0 {
 		noFunctionsFound := i18n.NewLocalizer(i18nBundle, userLang).MustLocalize(&i18n.LocalizeConfig{
 			MessageID: base.NoFunctionsFound,
 		})
@@ -519,34 +526,21 @@ func handleSubMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 		return err
 	}
 
-	// 收集所有菜单的ID，用于批量获取菜单内容
-	menuIds := make([]int64, 0)
-	backMenus := make([]model.TgBotMenu, 0)
+	backMenus := make([]model.TgBotMenu, 0, len(subMenus))
 
 	// 只处理启用状态的子菜单
-	for _, subMenu := range *subMenus {
+	for _, subMenu := range subMenus {
 		if subMenu.Enabled != base.Switch_On {
 			continue
 		}
 		backMenus = append(backMenus, subMenu)
-		menuIds = append(menuIds, subMenu.ID)
 	}
 
-	// 批量获取菜单内容
-	var menuContents *[]model.TgBotMenuContent
-	if len(menuIds) > 0 {
-		menuContents, err = dBOperator.TgBotMenuContentsDao.FindByMenuIDs(ctx, menuIds)
-		if err != nil {
-			logx.WithContext(ctx).Errorf("handleSubMenu failed to get menu contents: %v", err)
-			return err
-		}
-	}
-
-	// 构建菜单内容映射
-	menuContentMap := make(map[int64]model.TgBotMenuContent)
-	if menuContents != nil {
-		for _, content := range *menuContents {
-			menuContentMap[content.MenuID] = content
+	// 构建菜单内容映射（来自缓存 bundle）
+	menuContentMap := make(map[int64]model.TgBotMenuContent, len(contentsMap))
+	for id, c := range contentsMap {
+		if c != nil {
+			menuContentMap[id] = *c
 		}
 	}
 
@@ -691,12 +685,17 @@ func handleSubMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 
 // 处理网页链接类型菜单
 func handleWebLinkMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string,
-	dBOperator *db.DBOperator, menu *model.TgBotMenu, i18nBundle *i18n.Bundle, companyUrls []string, companyId, agentId int64) error {
-	// 从数据库获取该菜单ID对应的内容记录
-	menuContent, err := dBOperator.TgBotMenuContentsDao.FindByMenuID(ctx, menu.ID)
+	dBOperator *db.DBOperator, menu *model.TgBotMenu, i18nBundle *i18n.Bundle, companyUrls []string, companyId, agentId int64,
+	menuCacheSync *cacheSync.MenuCacheSync) error {
+	// 从缓存获取该菜单ID对应的内容记录
+	cachedItem, err := menuCacheSync.GetMenuItem(ctx, menu.ID)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("handleWebLinkMenu failed to get menu content: %v", err)
 		return err
+	}
+	var menuContent *model.TgBotMenuContent
+	if cachedItem != nil {
+		menuContent = cachedItem.Content
 	}
 
 	// 内容为空则返回提示信息

@@ -84,3 +84,5 @@ Redis:
 Temporal:
   Host: "localhost:7233"
   Namespace: "default"
+
+CacheExpire: 86400       # 基础 TTL（秒）
