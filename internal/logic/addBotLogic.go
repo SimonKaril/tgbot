@@ -256,6 +256,11 @@ func (l *AddBotLogic) createBot(in *tgbot.AddBotRequest, botInfo *model.TgBotTok
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
 
+	// 失效 bot info 缓存（覆盖旧的"不存在"哨兵）
+	if l.svcCtx.MenuCacheSync != nil {
+		l.svcCtx.MenuCacheSync.InvalidateBotInfo(l.ctx, in.BotToken)
+	}
+
 	// 启动bot
 	if err = l.svcCtx.BotManager.CreateToken(l.ctx, in.CompanyId, in.AgentId, in.BotToken, in.Des); err != nil {
 		l.Logger.Errorf("AddBot CreateToken err in(%+v), err(%+v)", in, err)
@@ -294,6 +299,11 @@ func (l *AddBotLogic) updateBot(in *tgbot.AddBotRequest, botInfo *model.TgBotTok
 	if err != nil {
 		l.Logger.Errorf("AddBot Update err in(%+v), err(%+v)", in, err)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
+	}
+
+	// 失效 bot info 缓存：含旧 token + 新 token（token 可能被替换）
+	if l.svcCtx.MenuCacheSync != nil {
+		l.svcCtx.MenuCacheSync.InvalidateBotInfos(l.ctx, []string{botInfo.BotToken, in.BotToken})
 	}
 
 	if botInfo.BotToken != in.BotToken {

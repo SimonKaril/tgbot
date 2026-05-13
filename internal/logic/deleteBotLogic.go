@@ -78,6 +78,11 @@ func (l *DeleteBotLogic) DeleteBot(in *tgbot.DeleteBotRequest) (*tgbot.BaseRespo
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
 
+	// 失效 bot info 缓存（旧 token 已被清空）
+	if l.svcCtx.MenuCacheSync != nil {
+		l.svcCtx.MenuCacheSync.InvalidateBotInfo(l.ctx, botInfo.BotToken)
+	}
+
 	go l.recordOperationLog(botInfo, &updateBotTokenInfo, in.UserId)
 
 	return packageBaseResponse(svcErr.Success, svcErr.SuccessTxt), nil

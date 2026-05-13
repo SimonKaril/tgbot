@@ -95,6 +95,10 @@ func (l *AddOrUpdateMenuLogic) AddOrUpdateMenu(in *tgbot.AddOrUpdateMenuRequest)
 			l.Logger.Errorf("AddOrUpdateMenu TgBotTokensDao.Update err companyId(%d) agentId(%d) err(%+v)", in.CompanyId, in.AgentId, err)
 			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 		}
+		// 失效 bot info 缓存（UpdatedAt/UpdateBy 已变更）
+		if l.svcCtx.MenuCacheSync != nil {
+			l.svcCtx.MenuCacheSync.InvalidateBotInfo(l.ctx, botInfo.BotToken)
+		}
 	} else {
 		// 先找出当前菜单（兜底，防止没传parentId）
 		exitMenu, _ := lo.Find(*menus, func(menu model.TgBotMenu) bool {
@@ -120,6 +124,10 @@ func (l *AddOrUpdateMenuLogic) AddOrUpdateMenu(in *tgbot.AddOrUpdateMenuRequest)
 		if err != nil {
 			l.Logger.Errorf("AddOrUpdateMenu TgBotTokensDao.Update err companyId(%d) agentId(%d) err(%+v)", in.CompanyId, in.AgentId, err)
 			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
+		}
+		// 失效 bot info 缓存（UpdatedAt/UpdateBy 已变更）
+		if l.svcCtx.MenuCacheSync != nil {
+			l.svcCtx.MenuCacheSync.InvalidateBotInfo(l.ctx, botInfo.BotToken)
 		}
 
 	}

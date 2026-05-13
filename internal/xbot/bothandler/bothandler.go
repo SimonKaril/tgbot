@@ -147,9 +147,13 @@ func handleStart(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct,
 	i18nBundle *i18n.Bundle, dBOperator *db.DBOperator, companyUrls []string, rpc *rpcclient.RpcClient,
 	menuCacheSync *cacheSync.MenuCacheSync) {
 
-	botInfo, err := dBOperator.TgBotTokensDao.FindByToken(ctx, b.Token())
+	botInfo, err := menuCacheSync.GetBotInfoByToken(ctx, b.Token())
 	if err != nil {
-		logx.WithContext(ctx).Errorf("handleStart error FindByToken : %v", err)
+		logx.WithContext(ctx).Errorf("handleStart error GetBotInfoByToken : %v", err)
+		return
+	}
+	if botInfo == nil {
+		logx.WithContext(ctx).Errorf("handleStart bot info not found token(%s)", b.Token())
 		return
 	}
 
@@ -166,9 +170,13 @@ func handleStart(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct,
 func handleDefault(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, rpc *rpcclient.RpcClient,
 	botGetter botmanager.BotGetter, i18nBundle *i18n.Bundle, dBOperator *db.DBOperator, companyUrls []string, tgBotCache cache.TgBotCache, menuCacheSync *cacheSync.MenuCacheSync) {
 
-	botInfo, err := dBOperator.TgBotTokensDao.FindByToken(ctx, b.Token())
+	botInfo, err := menuCacheSync.GetBotInfoByToken(ctx, b.Token())
 	if err != nil {
-		logx.WithContext(ctx).Errorf("handleDefault error FindByToken : %v", err)
+		logx.WithContext(ctx).Errorf("handleDefault error GetBotInfoByToken : %v", err)
+		return
+	}
+	if botInfo == nil {
+		logx.WithContext(ctx).Errorf("handleDefault bot info not found token(%s)", b.Token())
 		return
 	}
 
