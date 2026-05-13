@@ -84,7 +84,6 @@
 	"withdraw_default_prompt": "Account balance: {{.Balance}} {{.Currency}}\nPlease enter the withdrawal amount (digits only; decimal point allowed).",
 	"withdraw_select_crypto_address": "Select a withdrawal wallet (crypto address).",
 	"withdraw_enter_crypto_address": "Enter your crypto withdrawal address (it will be saved to your account for next time).",
-	"withdraw_invalid_crypto_address": "This does not look like a valid crypto address. Please check and try again.",
 	"withdraw_format_error": "Invalid format. Please try again.",
 	"withdraw_phone_invalid_format": "Invalid phone format: use country code + number (digits only) and check the length, then try again.",
 	"withdraw_phone_region_not_supported": "This country or region code is not supported. Please use a phone number from an allowed dialing code.",

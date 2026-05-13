@@ -23,31 +23,6 @@ func cashflowBaseOK(br *cashFlow.BaseResponse) bool {
 	return c == svcErr.Success || c == 0
 }
 
-// isLikelyCryptoWithdrawAddress 粗校验虚拟币链上地址（排除纯数字银行卡号形态）。
-func isLikelyCryptoWithdrawAddress(s string) bool {
-	s = strings.TrimSpace(s)
-	if len(s) < 10 || len(s) > 200 {
-		return false
-	}
-	allDigit := true
-	for _, r := range s {
-		if r < '0' || r > '9' {
-			allDigit = false
-			break
-		}
-	}
-	if allDigit && len(s) >= 12 && len(s) <= 19 {
-		return false
-	}
-	for _, r := range s {
-		if (r >= '0' && r <= '9') || (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') {
-			continue
-		}
-		return false
-	}
-	return true
-}
-
 func filterWithdrawCryptoUserAccounts(list []*cashFlow.UserAccount) []*cashFlow.UserAccount {
 	out := make([]*cashFlow.UserAccount, 0, len(list))
 	for _, a := range list {
@@ -58,7 +33,7 @@ func filterWithdrawCryptoUserAccounts(list []*cashFlow.UserAccount) []*cashFlow.
 		if a.Fields != nil {
 			addr = strings.TrimSpace(a.Fields["value"])
 		}
-		if addr == "" || !isLikelyCryptoWithdrawAddress(addr) {
+		if addr == "" {
 			continue
 		}
 		out = append(out, a)
@@ -66,7 +41,7 @@ func filterWithdrawCryptoUserAccounts(list []*cashFlow.UserAccount) []*cashFlow.
 	return out
 }
 
-// filterWithdrawCryptoUserAccountsForCurrency 在链上地址形态过滤后，再按收款账户币种收窄（Currency 为空则保留，兼容旧数据）。
+// filterWithdrawCryptoUserAccountsForCurrency 在过滤空地址后，再按收款账户币种收窄（Currency 为空则保留，兼容旧数据）。
 func filterWithdrawCryptoUserAccountsForCurrency(list []*cashFlow.UserAccount, currency string) []*cashFlow.UserAccount {
 	base := filterWithdrawCryptoUserAccounts(list)
 	cur := strings.TrimSpace(currency)

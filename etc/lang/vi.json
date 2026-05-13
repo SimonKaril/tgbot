@@ -85,7 +85,6 @@
 	"withdraw_default_prompt": "Số dư tài khoản: {{.Balance}} {{.Currency}}\nVui lòng nhập số tiền rút (chỉ chữ số; cho phép dấu thập phân).",
 	"withdraw_select_crypto_address": "Chọn ví rút (địa chỉ tiền mã hóa).",
 	"withdraw_enter_crypto_address": "Nhập địa chỉ rút tiền mã hóa (sẽ được lưu vào tài khoản để lần sau chọn nhanh).",
-	"withdraw_invalid_crypto_address": "Địa chỉ không đúng định dạng ví tiền mã hóa. Vui lòng kiểm tra và thử lại.",
 	"withdraw_format_error": "Sai định dạng, vui lòng thử lại.",
 	"withdraw_phone_invalid_format": "Sai định dạng số điện thoại: hãy nhập mã quốc gia + số (chỉ chữ số) và đúng độ dài, rồi thử lại.",
 	"withdraw_phone_region_not_supported": "Mã quốc gia/vùng không được hỗ trợ. Vui lòng dùng số thuộc mã vùng được hệ thống mở.",
