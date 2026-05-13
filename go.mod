@@ -6,6 +6,7 @@ require (
 	git.168tzi.com/cash/common v1.1.285-0.20260508060818-eaa9602f6487
 	github.com/go-telegram/bot v1.20.0
 	github.com/nicksnyder/go-i18n/v2 v2.5.1
+	github.com/nyaruka/phonenumbers v1.4.0
 	github.com/pkg/errors v0.9.1
 	github.com/rivo/uniseg v0.2.0
 	github.com/samber/lo v1.50.0

@@ -83,6 +83,8 @@
 	"withdraw_reenter_pay_password": "Vui lòng nhập lại mật khẩu thanh toán.",
 	"withdraw_pay_password_set_success": "Đặt mật khẩu thanh toán thành công!",
 	"withdraw_format_error": "Sai định dạng, vui lòng thử lại.",
+	"withdraw_phone_invalid_format": "Sai định dạng số điện thoại: hãy nhập mã quốc gia + số (chỉ chữ số) và đúng độ dài, rồi thử lại.",
+	"withdraw_phone_region_not_supported": "Mã quốc gia/vùng không được hỗ trợ. Vui lòng dùng số thuộc mã vùng được hệ thống mở.",
 	"withdraw_invalid_amount": "Vui lòng nhập số tiền hợp lệ.",
 	"withdraw_amount_exceed_limit": "Vượt quá hạn mức, vui lòng thử lại.",
 	"withdraw_insufficient_balance": "Số dư không đủ, vui lòng thử lại.",
