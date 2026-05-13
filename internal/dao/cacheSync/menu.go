@@ -24,6 +24,7 @@ const (
 	sfMenuItem     = "tgbotMenuItem-%d"
 	sfMenuChildren = "tgbotMenuChildren-c%d-a%d-p%d"
 	sfMenuAll      = "tgbotMenuAll-c%d-a%d"
+	sfBotToken     = "tgbotBotToken-%s"
 )
 
 // AsyncMetrics 异步操作指标
@@ -36,8 +37,10 @@ type AsyncMetrics struct {
 // MenuCacheSync 菜单缓存同步层（singleflight + 异步写 + 失效）
 type MenuCacheSync struct {
 	MenuCache       cache.MenuCache
+	BotTokenCache   cache.BotTokenCache
 	MenusDao        db.TgBotMenusDao
 	MenuContentsDao db.TgBotMenuContentsDao
+	BotTokensDao    db.TgBotTokensDao
 	conf            *config.Config
 	async           *fanout.Fanout
 	sf              syncx.SingleFlight
@@ -48,8 +51,10 @@ type MenuCacheSync struct {
 func NewMenuCacheSync(c *config.Config, rdCli *redis.Redis, conn *gorm.DB) *MenuCacheSync {
 	return &MenuCacheSync{
 		MenuCache:       cache.NewMenuOpr(rdCli, c.CacheExpire, base.CacheExpireJitter),
+		BotTokenCache:   cache.NewBotTokenOpr(rdCli, c.CacheExpire, base.CacheExpireJitter),
 		MenusDao:        db.NewTgBotMenusOpr(*conn),
 		MenuContentsDao: db.NewTgBotMenuContentsOpr(*conn),
+		BotTokensDao:    db.NewTgBotTokensOpr(*conn),
 		conf:            c,
 		async:           fanout.New("tgbot-menu-cache", fanout.Worker(20), fanout.Buffer(2048)),
 		sf:              syncx.NewSingleFlight(),
@@ -455,6 +460,131 @@ func (p *MenuCacheSync) InvalidateOnDelete(ctx context.Context, deletedMenu *mod
 	p.asyncDelete(ctx, fmt.Sprintf("InvalidateOnDelete-all-c%d-a%d", cid, aid), func(c context.Context) error {
 		return p.MenuCache.DeleteAllIndex(c, cid, aid)
 	})
+}
+
+// ============================ Bot Token Cache ============================
+
+// asyncSetBotInfo 异步写 bot info（关键操作：队列满时降级同步）
+func (p *MenuCacheSync) asyncSetBotInfo(ctx context.Context, token string, info *model.TgBotToken) {
+	if token == "" {
+		return
+	}
+	if err := p.async.Do(ctx, func(asyncCtx context.Context) {
+		timeoutCtx, cancel := trace.NewContextWithTraceAndTimeout(asyncCtx, 2*time.Second)
+		defer cancel()
+		if err := p.BotTokenCache.SetBotInfo(timeoutCtx, token, info); err != nil {
+			p.recordFailCount("asyncSetBotInfo", err)
+			logx.WithContext(timeoutCtx).Errorf("MenuCacheSync asyncSetBotInfo err token(%s) err(%+v)", token, err)
+			return
+		}
+		atomic.AddInt64(&p.metrics.SuccessCount, 1)
+	}); err != nil {
+		p.recordQueueFullCount("asyncSetBotInfo")
+		syncCtx, cancel := trace.NewContextWithTraceAndTimeout(ctx, 2*time.Second)
+		defer cancel()
+		if syncErr := p.BotTokenCache.SetBotInfo(syncCtx, token, info); syncErr != nil {
+			logx.WithContext(syncCtx).Errorf("MenuCacheSync asyncSetBotInfo fallback sync err token(%s) err(%+v)", token, syncErr)
+		}
+	}
+}
+
+// loadAndCacheBotInfoFromDB 从 DB 加载 bot info 并异步缓存
+// 返回 nil 表示不存在（已写哨兵）
+func (p *MenuCacheSync) loadAndCacheBotInfoFromDB(ctx context.Context, token string) (*model.TgBotToken, error) {
+	dbCtx, cancel := trace.NewContextWithTraceAndTimeout(ctx, 2*time.Second)
+	defer cancel()
+
+	info, err := p.BotTokensDao.FindByToken(dbCtx, token)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			p.asyncSetBotInfo(ctx, token, nil)
+			return nil, nil
+		}
+		return nil, err
+	}
+	p.asyncSetBotInfo(ctx, token, info)
+	return info, nil
+}
+
+// singleflightLoadBotInfo singleflight + 回源
+func (p *MenuCacheSync) singleflightLoadBotInfo(ctx context.Context, token string) (*model.TgBotToken, error) {
+	res, err := p.sf.Do(fmt.Sprintf(sfBotToken, token), func() (interface{}, error) {
+		// 双重检查：可能在排队期间已被别的请求填回缓存
+		if cached, hit, cErr := p.BotTokenCache.GetBotInfo(ctx, token); cErr == nil && hit {
+			return cached, nil
+		}
+		return p.loadAndCacheBotInfoFromDB(ctx, token)
+	})
+	if err != nil {
+		return nil, err
+	}
+	if res == nil {
+		return nil, nil
+	}
+	info, ok := res.(*model.TgBotToken)
+	if !ok {
+		return nil, nil
+	}
+	return info, nil
+}
+
+// GetBotInfoByToken 取单 bot info；不存在返回 (nil, nil)
+func (p *MenuCacheSync) GetBotInfoByToken(ctx context.Context, token string) (*model.TgBotToken, error) {
+	if token == "" {
+		return nil, nil
+	}
+	info, hit, err := p.BotTokenCache.GetBotInfo(ctx, token)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("GetBotInfoByToken cache err token(%s) err(%+v)", token, err)
+	} else if hit {
+		return info, nil
+	}
+	return p.singleflightLoadBotInfo(ctx, token)
+}
+
+// InvalidateBotInfo 单 token 失效（异步删除 + 队列满降级同步）
+func (p *MenuCacheSync) InvalidateBotInfo(ctx context.Context, token string) {
+	if token == "" {
+		return
+	}
+	t := token
+	p.asyncDelete(ctx, fmt.Sprintf("InvalidateBotInfo-%s", t), func(c context.Context) error {
+		return p.BotTokenCache.DeleteBotInfo(c, t)
+	})
+}
+
+// InvalidateBotInfos 批量失效（用于 token 变更等场景，需同时失效旧/新 token）
+func (p *MenuCacheSync) InvalidateBotInfos(ctx context.Context, tokens []string) {
+	if len(tokens) == 0 {
+		return
+	}
+	tks := uniqString(tokens)
+	if len(tks) == 0 {
+		return
+	}
+	p.asyncDelete(ctx, "InvalidateBotInfos", func(c context.Context) error {
+		return p.BotTokenCache.DeleteBotInfos(c, tks)
+	})
+}
+
+// uniqString 简单去重 + 过滤空值
+func uniqString(in []string) []string {
+	if len(in) == 0 {
+		return in
+	}
+	seen := make(map[string]struct{}, len(in))
+	out := make([]string, 0, len(in))
+	for _, v := range in {
+		if v == "" {
+			continue
+		}
+		if _, ok := seen[v]; ok {
+			continue
+		}
+		seen[v] = struct{}{}
+		out = append(out, v)
+	}
+	return out
 }
 
 // uniqInt64 简单去重

@@ -138,7 +138,7 @@ func handleInformationMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpd
 		menuContent = cachedItem.Content
 	}
 
-	botInfo, err := dBOperator.TgBotTokensDao.FindByToken(ctx, b.Token())
+	botInfo, err := menuCacheSync.GetBotInfoByToken(ctx, b.Token())
 	if err != nil || botInfo == nil {
 		logx.WithContext(ctx).Errorf("handleInformationMenu failed to get bot info: %v", err)
 		return err

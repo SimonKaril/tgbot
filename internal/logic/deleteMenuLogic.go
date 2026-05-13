@@ -156,6 +156,8 @@ func (l *DeleteMenuLogic) DeleteMenu(in *tgbot.DeleteMenuRequest) (*tgbot.BaseRe
 
 	// 失效缓存：删除菜单 → 失效 item + 父级 children 索引 + all 索引（含递归子树）
 	if l.svcCtx.MenuCacheSync != nil {
+		// bot info 也变更（UpdatedAt/UpdateBy）
+		l.svcCtx.MenuCacheSync.InvalidateBotInfo(l.ctx, tgbotInfo.BotToken)
 		l.svcCtx.MenuCacheSync.InvalidateOnDelete(l.ctx, menuToDelete, recursiveIds, recursiveParentIds)
 		// 排序变化的同级菜单 item 也一并失效
 		if len(menusToUpdate) > 0 {

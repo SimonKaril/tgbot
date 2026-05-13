@@ -62,6 +62,11 @@ func (l *UpdateBotStatusLogic) UpdateBotStatus(in *tgbot.UpdateBotStatusRequest)
 		return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 	}
 
+	// 失效 bot info 缓存（status 已变更）
+	if l.svcCtx.MenuCacheSync != nil {
+		l.svcCtx.MenuCacheSync.InvalidateBotInfo(l.ctx, tokenInfo.BotToken)
+	}
+
 	updatedTokenInfo := *tokenInfo
 	updatedTokenInfo.Status = in.Status
 	updatedTokenInfo.UpdateBy = in.UserId

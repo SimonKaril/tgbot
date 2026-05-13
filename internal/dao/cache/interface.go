@@ -2,6 +2,8 @@ package cache
 
 import (
 	"context"
+
+	"git.168tzi.com/cash/tgbot/internal/dao/model"
 )
 
 type TgBotCache interface {
@@ -29,6 +31,14 @@ type WithdrawSession struct {
 	Address     string `json:"address"`      // 提现地址
 	AddressName string `json:"address_name"` // 地址别名
 	CreatedAt   int64  `json:"created_at"`   // 创建时间
+}
+
+// BotTokenCache bot token info 缓存接口（按 bot_token 维度缓存 *model.TgBotToken）
+type BotTokenCache interface {
+	SetBotInfo(ctx context.Context, token string, info *model.TgBotToken) error
+	GetBotInfo(ctx context.Context, token string) (*model.TgBotToken, bool, error)
+	DeleteBotInfo(ctx context.Context, token string) error
+	DeleteBotInfos(ctx context.Context, tokens []string) error
 }
 
 // MenuCache 菜单缓存接口（两层粒度：单菜单 item + parentId/all 索引）
