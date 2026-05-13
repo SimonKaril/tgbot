@@ -81,6 +81,10 @@
 	"withdraw_enter_pay_password": "请输入支付密码！",
 	"withdraw_reenter_pay_password": "请再次输入支付密码！",
 	"withdraw_pay_password_set_success": "支付密码设置成功！",
+	"withdraw_default_prompt": "账户余额：{{.Balance}} {{.Currency}}\n请输入提现金额（仅支持数字，可使用小数点）。",
+	"withdraw_select_crypto_address": "请选择提现钱包（虚拟币地址）",
+	"withdraw_enter_crypto_address": "请输入虚拟币提现地址（将保存到您的账户，下次可直接选择）",
+	"withdraw_invalid_crypto_address": "地址格式不符合虚拟币地址要求，请检查后重试。",
 	"withdraw_format_error": "格式错误，请重试。",
 	"withdraw_phone_invalid_format": "手机号格式错误：请使用「国家区号+号码」且仅输入数字，并核对位数后重试。",
 	"withdraw_phone_region_not_supported": "不支持该国家或地区号，请使用系统已开放区号的手机号。",
@@ -91,5 +95,9 @@
 	"withdraw_turnover_not_met": "还需完成流水。",
 	"withdraw_account_abnormal": "账号状态异常，暂无法提款。",
 	"withdraw_set_real_name": "请先设置真实姓名",
-	"withdraw_set_real_name_button": "设置真实姓名"
+	"withdraw_set_real_name_button": "设置真实姓名",
+	"withdraw_select_wallet_currency": "请选择提现钱包（币种）。",
+	"withdraw_use_button_select_currency": "请点击上方按钮选择币种，勿直接输入文字。",
+	"withdraw_address_text_disabled": "您已有该币种的保存地址，请点击按钮选择，勿直接输入地址。",
+	"withdraw_no_selectable_currency": "当前没有可用的提现币种，请稍后再试或联系客服。"
 }

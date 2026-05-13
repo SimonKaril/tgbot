@@ -81,6 +81,10 @@
 	"withdraw_enter_pay_password": "Please enter your payment password.",
 	"withdraw_reenter_pay_password": "Please re-enter your payment password.",
 	"withdraw_pay_password_set_success": "Payment password set successfully!",
+	"withdraw_default_prompt": "Account balance: {{.Balance}} {{.Currency}}\nPlease enter the withdrawal amount (digits only; decimal point allowed).",
+	"withdraw_select_crypto_address": "Select a withdrawal wallet (crypto address).",
+	"withdraw_enter_crypto_address": "Enter your crypto withdrawal address (it will be saved to your account for next time).",
+	"withdraw_invalid_crypto_address": "This does not look like a valid crypto address. Please check and try again.",
 	"withdraw_format_error": "Invalid format. Please try again.",
 	"withdraw_phone_invalid_format": "Invalid phone format: use country code + number (digits only) and check the length, then try again.",
 	"withdraw_phone_region_not_supported": "This country or region code is not supported. Please use a phone number from an allowed dialing code.",
@@ -91,5 +95,9 @@
 	"withdraw_turnover_not_met": "Turnover requirement not met yet.",
 	"withdraw_account_abnormal": "Account status abnormal. Withdrawal is currently unavailable.",
 	"withdraw_set_real_name": "Please set your real name first",
-	"withdraw_set_real_name_button": "Set Real Name"
+	"withdraw_set_real_name_button": "Set Real Name",
+	"withdraw_select_wallet_currency": "Please select a withdrawal wallet (currency).",
+	"withdraw_use_button_select_currency": "Please tap a currency button above. Do not type in chat.",
+	"withdraw_address_text_disabled": "You already have saved addresses for this currency. Please tap a button to select one; do not type the address here.",
+	"withdraw_no_selectable_currency": "No withdrawal currency is available right now. Please try again later or contact support."
 }
