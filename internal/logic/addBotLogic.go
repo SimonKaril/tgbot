@@ -209,6 +209,11 @@ func (l *AddBotLogic) AddBot(in *tgbot.AddBotRequest) (*tgbot.BaseResponse, erro
 			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 		}
 
+		// 失效菜单缓存：sort_order/sort_by/enabled
+		if l.svcCtx.MenuCacheSync != nil {
+			l.svcCtx.MenuCacheSync.InvalidateMenuItems(l.ctx, updateMenusIds)
+		}
+
 		go l.recordOperationLogMenus(&originMenus, &menus, in.UserId, false)
 	}
 
