@@ -105,6 +105,12 @@ func (l *DeleteMenuLogic) DeleteMenu(in *tgbot.DeleteMenuRequest) (*tgbot.BaseRe
 		}
 	}
 
+	// 删除前先收集递归子树（用于失效缓存）
+	var recursiveIds, recursiveParentIds []int64
+	if menuToDelete.Type == base.MenuTypeSubMenu {
+		recursiveIds, recursiveParentIds = l.collectSubTree(allMenus, in.MenuId)
+	}
+
 	// 处理菜单内容删除
 	if menuToDelete.Type == base.MenuTypeSubMenu {
 		// 删除所有子菜单
@@ -148,10 +154,61 @@ func (l *DeleteMenuLogic) DeleteMenu(in *tgbot.DeleteMenuRequest) (*tgbot.BaseRe
 		return packageBaseResponse(svcErr.SvcErrorSystem, svcErr.ErrorSystemTxt), nil
 	}
 
+	// 失效缓存：删除菜单 → 失效 item + 父级 children 索引 + all 索引（含递归子树）
+	if l.svcCtx.MenuCacheSync != nil {
+		l.svcCtx.MenuCacheSync.InvalidateOnDelete(l.ctx, menuToDelete, recursiveIds, recursiveParentIds)
+		// 排序变化的同级菜单 item 也一并失效
+		if len(menusToUpdate) > 0 {
+			rankIds := make([]int64, 0, len(menusToUpdate))
+			for _, m := range menusToUpdate {
+				rankIds = append(rankIds, m.ID)
+			}
+			l.svcCtx.MenuCacheSync.InvalidateMenuItems(l.ctx, rankIds)
+		}
+	}
+
 	// 记录操作日志
 	go l.recordOperationLog(menuToDelete, in.UserId)
 
 	return packageBaseResponse(svcErr.Success, svcErr.SuccessTxt), nil
+}
+
+// collectSubTree BFS 收集 rootId 下的所有子树菜单 ID 与可能存在的 parent 节点 ID（用于失效 children 索引）
+// 返回值：subTreeIds 不含 rootId；parentIds 是子树中所有作为 parent 的节点 id（可能存在 children 索引）
+func (l *DeleteMenuLogic) collectSubTree(allMenus *[]model.TgBotMenu, rootId int64) ([]int64, []int64) {
+	subTreeIds := make([]int64, 0)
+	parentSet := make(map[int64]struct{})
+
+	if allMenus == nil || len(*allMenus) == 0 {
+		return subTreeIds, []int64{}
+	}
+
+	queue := []int64{rootId}
+	visited := make(map[int64]bool)
+	for len(queue) > 0 {
+		current := queue[0]
+		queue = queue[1:]
+		if visited[current] {
+			continue
+		}
+		visited[current] = true
+		for _, m := range *allMenus {
+			if m.ParentID == current {
+				if !visited[m.ID] {
+					queue = append(queue, m.ID)
+				}
+				if m.ID != rootId {
+					subTreeIds = append(subTreeIds, m.ID)
+				}
+				parentSet[current] = struct{}{}
+			}
+		}
+	}
+	parentIds := make([]int64, 0, len(parentSet))
+	for pid := range parentSet {
+		parentIds = append(parentIds, pid)
+	}
+	return subTreeIds, parentIds
 }
 
 // 处理菜单sortOrder重排序

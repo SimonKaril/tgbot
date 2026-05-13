@@ -13,6 +13,7 @@ import (
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/tgbot/internal/dao/cache"
+	"git.168tzi.com/cash/tgbot/internal/dao/cacheSync"
 	"git.168tzi.com/cash/tgbot/internal/dao/db"
 	"git.168tzi.com/cash/tgbot/internal/rpcclient"
 	"git.168tzi.com/cash/tgbot/internal/xbot/botmanager"
@@ -25,7 +26,7 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
-func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter, i18nBundle *i18n.Bundle, dBOperator *db.DBOperator, tgBotCache cache.TgBotCache) bot.HandlerFunc {
+func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter, i18nBundle *i18n.Bundle, dBOperator *db.DBOperator, tgBotCache cache.TgBotCache, menuCacheSync *cacheSync.MenuCacheSync) bot.HandlerFunc {
 	return func(ctx context.Context, bot *bot.Bot, update *models.Update) {
 		defer func() {
 			if r := recover(); r != nil {
@@ -115,7 +116,7 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 		isStartCommand, _ := parseStartCommand(tgUpdate.Text)
 		companyUrls, _ := getCompanyDomain(ctx, bot, tgUpdate, rpc, botGetter, tgUpdate.CommandArguments)
 		if isStartCommand {
-			handleStart(ctx, bot, tgUpdate, botGetter, i18nBundle, dBOperator, companyUrls, rpc)
+			handleStart(ctx, bot, tgUpdate, botGetter, i18nBundle, dBOperator, companyUrls, rpc, menuCacheSync)
 		} else {
 			// 检查是否为充值自定义金额输入
 			if tgUpdate.CallBackType == base.ChatCallBackTypeChatText && isNumericText(tgUpdate.Text) {
@@ -136,14 +137,15 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 					return
 				}
 			}
-			handleDefault(ctx, bot, tgUpdate, rpc, botGetter, i18nBundle, dBOperator, companyUrls, tgBotCache)
+			handleDefault(ctx, bot, tgUpdate, rpc, botGetter, i18nBundle, dBOperator, companyUrls, tgBotCache, menuCacheSync)
 		}
 	}
 }
 
 // 处理/start命令
 func handleStart(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, botGetter botmanager.BotGetter,
-	i18nBundle *i18n.Bundle, dBOperator *db.DBOperator, companyUrls []string, rpc *rpcclient.RpcClient) {
+	i18nBundle *i18n.Bundle, dBOperator *db.DBOperator, companyUrls []string, rpc *rpcclient.RpcClient,
+	menuCacheSync *cacheSync.MenuCacheSync) {
 
 	botInfo, err := dBOperator.TgBotTokensDao.FindByToken(ctx, b.Token())
 	if err != nil {
@@ -154,7 +156,7 @@ func handleStart(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct,
 	// 过滤firstName、lastName
 	tgUpdate.FirstName = sanitizeTelegramName(tgUpdate.FirstName)
 	tgUpdate.LastName = sanitizeTelegramName(tgUpdate.LastName)
-	if err = botmenu.SendStartMenu(ctx, b, tgUpdate, i18nBundle, dBOperator, botInfo, companyUrls); err != nil {
+	if err = botmenu.SendStartMenu(ctx, b, tgUpdate, i18nBundle, dBOperator, botInfo, companyUrls, menuCacheSync); err != nil {
 		logx.WithContext(ctx).Errorf("handleStart error sending default message: %v", err)
 	}
 	return
@@ -162,7 +164,7 @@ func handleStart(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct,
 
 // 处理默认消息
 func handleDefault(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, rpc *rpcclient.RpcClient,
-	botGetter botmanager.BotGetter, i18nBundle *i18n.Bundle, dBOperator *db.DBOperator, companyUrls []string, tgBotCache cache.TgBotCache) {
+	botGetter botmanager.BotGetter, i18nBundle *i18n.Bundle, dBOperator *db.DBOperator, companyUrls []string, tgBotCache cache.TgBotCache, menuCacheSync *cacheSync.MenuCacheSync) {
 
 	botInfo, err := dBOperator.TgBotTokensDao.FindByToken(ctx, b.Token())
 	if err != nil {
@@ -177,7 +179,7 @@ func handleDefault(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 	//}
 	exitBot, _ := botGetter.GetBot(ctx, b.Token())
 
-	if err = botmenu.DefaultMenu(ctx, b, tgUpdate, userLang, exitBot.GetCompanyID(), exitBot.GetAgentID(), dBOperator, rpc, i18nBundle, companyUrls, tgBotCache); err != nil {
+	if err = botmenu.DefaultMenu(ctx, b, tgUpdate, userLang, exitBot.GetCompanyID(), exitBot.GetAgentID(), dBOperator, rpc, i18nBundle, companyUrls, tgBotCache, menuCacheSync); err != nil {
 		logx.WithContext(ctx).Errorf("HandleDefault error sending default message: %v", err)
 	}
 	return

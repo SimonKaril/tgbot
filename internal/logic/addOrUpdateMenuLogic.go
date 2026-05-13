@@ -231,6 +231,10 @@ func (l *AddOrUpdateMenuLogic) addMenu(in *tgbot.AddOrUpdateMenuRequest, menus *
 	if in.Type == base.MenuTypeTopup && len(in.RechargeConfigs) > 0 {
 		l.saveRechargeConfigs(menuID, in, botInfo)
 	}
+	// 失效缓存：新增菜单 → 失效 item + parent children 索引 + all 索引
+	if l.svcCtx.MenuCacheSync != nil {
+		l.svcCtx.MenuCacheSync.InvalidateAfterAddOrUpdate(l.ctx, menuID, in.CompanyId, in.AgentId, in.ParentId, -1, true)
+	}
 
 	go l.recordOperationLog(nil, menu, nil, &menuContent, in.UserId, true)
 
@@ -329,6 +333,22 @@ func (l *AddOrUpdateMenuLogic) updateMenu(in *tgbot.AddOrUpdateMenuRequest) (*tg
 			l.Logger.Errorf("AddOrUpdateMenu UpdateByMenuID UpdateSortOrderAndEnabledAndSortByByID err in(%+v), err(%+v)", in, err)
 			return packageBaseResponse(svcErr.SvcErrorMysql, svcErr.ErrorMysqlTxt), nil
 		}
+		// 排序/开关变化也需要失效相关 item 缓存
+		if l.svcCtx.MenuCacheSync != nil {
+			ids := make([]int64, 0, len(in.MenuLocations))
+			for _, v := range in.MenuLocations {
+				if v.MenuId > 0 {
+					ids = append(ids, v.MenuId)
+				}
+			}
+			l.svcCtx.MenuCacheSync.InvalidateMenuItems(l.ctx, ids)
+		}
+	}
+
+	// 失效缓存：更新菜单 → 失效 item + 旧/新 parent 索引（若 parentId 改变）
+	if l.svcCtx.MenuCacheSync != nil && originalMenu != nil {
+		l.svcCtx.MenuCacheSync.InvalidateAfterAddOrUpdate(l.ctx, in.MenuId,
+			originalMenu.CompanyID, originalMenu.AgentID, in.ParentId, originalMenu.ParentID, false)
 	}
 
 	// 更新充值配置（菜单类型为充值时）

@@ -30,3 +30,25 @@ type WithdrawSession struct {
 	AddressName string `json:"address_name"` // 地址别名
 	CreatedAt   int64  `json:"created_at"`   // 创建时间
 }
+
+// MenuCache 菜单缓存接口（两层粒度：单菜单 item + parentId/all 索引）
+type MenuCache interface {
+	// 单菜单 item
+	SetMenuItem(ctx context.Context, menuId int64, item *MenuItem) error
+	GetMenuItem(ctx context.Context, menuId int64) (*MenuItem, bool, error)
+	MGetMenuItems(ctx context.Context, ids []int64) (map[int64]*MenuItem, []int64, error)
+	SetMenuItems(ctx context.Context, items []*MenuItem) error
+	DeleteMenuItem(ctx context.Context, menuId int64) error
+	DeleteMenuItems(ctx context.Context, ids []int64) error
+
+	// 子菜单 ID 索引（按 parentId 维度）
+	SetChildrenIndex(ctx context.Context, companyId, agentId, parentId int64, ids []int64) error
+	GetChildrenIndex(ctx context.Context, companyId, agentId, parentId int64) ([]int64, bool, error)
+	DeleteChildrenIndex(ctx context.Context, companyId, agentId, parentId int64) error
+	DeleteChildrenIndexes(ctx context.Context, companyId, agentId int64, parentIds []int64) error
+
+	// 全集索引（per company/agent）
+	SetAllIndex(ctx context.Context, companyId, agentId int64, ids []int64) error
+	GetAllIndex(ctx context.Context, companyId, agentId int64) ([]int64, bool, error)
+	DeleteAllIndex(ctx context.Context, companyId, agentId int64) error
+}
