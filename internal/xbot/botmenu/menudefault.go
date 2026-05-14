@@ -7,6 +7,7 @@ import (
 	"fmt"
 	netUrl "net/url"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"text/template"
@@ -535,6 +536,14 @@ func handleSubMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 		}
 		backMenus = append(backMenus, subMenu)
 	}
+
+	// 防御性排序：同一行内（相同 SortOrder）按 SortBy 升序，保证按钮稳定排列
+	sort.SliceStable(backMenus, func(i, j int) bool {
+		if backMenus[i].SortOrder != backMenus[j].SortOrder {
+			return backMenus[i].SortOrder < backMenus[j].SortOrder
+		}
+		return backMenus[i].SortBy < backMenus[j].SortBy
+	})
 
 	// 构建菜单内容映射（来自缓存 bundle）
 	menuContentMap := make(map[int64]model.TgBotMenuContent, len(contentsMap))
