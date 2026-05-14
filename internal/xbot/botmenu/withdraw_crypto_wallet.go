@@ -130,17 +130,15 @@ func listWithdrawBoundAccountTypeIDs(ctx context.Context, rpc *rpcclient.RpcClie
 		CompanyId:  companyId,
 		Currencies: []string{currency},
 		Bound:      1, // 提现绑定账户类型
+		Pagination: &cashFlow.Pagination{
+			Page:     1,
+			PageSize: 100,
+		},
 	})
 	if err != nil {
 		return nil, err
 	}
-	if !cashflowBaseOK(resp.GetBaseResp()) {
-		code := int32(0)
-		if br := resp.GetBaseResp(); br != nil {
-			code = br.GetCode()
-		}
-		return nil, fmt.Errorf("ListAccountType code=%d", code)
-	}
+
 	var ids []int64
 	for _, at := range resp.GetAccountTypes() {
 		if at != nil && at.GetId() > 0 {
