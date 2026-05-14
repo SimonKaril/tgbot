@@ -133,7 +133,7 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 				if withdrawSession, err := tgBotCache.GetWithdrawSession(ctx, tgUpdate.UserId); err == nil && withdrawSession != nil {
 					tgBot, _ := botGetter.GetBot(ctx, bot.Token())
 					botmenu.HandleWithdrawTextInput(ctx, bot, tgUpdate, tgUpdate.LangCode, rpc, dBOperator, i18nBundle,
-						tgBot.GetCompanyID(), tgBot.GetAgentID(), tgBotCache)
+						tgBot.GetCompanyID(), tgBot.GetAgentID(), tgBotCache, companyUrls, menuCacheSync)
 					return
 				}
 			}
