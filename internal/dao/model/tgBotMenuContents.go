@@ -16,6 +16,7 @@ type TgBotMenuContent struct {
 	Content            datatypes.JSONSlice[ContentDetail] `gorm:"column:content;default:json_array();comment:菜单内容：对于信息类型存储文本内容，对于网页链接类型存储URL" json:"content"`                      // 菜单内容
 	ExtraContent       datatypes.JSONSlice[ContentDetail] `gorm:"column:extra_content;default:json_array();comment:扩展内容：提款菜单的完成信息" json:"extra_content"`                           // 扩展内容：提款菜单的完成信息
 	PhoneConfigEnabled int32                              `gorm:"column:phone_config_enabled;type:tinyint(1);comment:手机号配置是否开启" json:"phone_config_enabled"`
+	Url                string                             `gorm:"column:url;type:varchar(255);comment:菜单类型为提现时 运营配置的tg跳转c端链接地址" json:"url"`
 	SubTitle           datatypes.JSONSlice[TitleDetail]   `gorm:"column:sub_title;default:json_array();comment:子菜单标题(多语言)" json:"sub_title"`      // 子菜单标题(多语言)
 	CreatedAt          int64                              `gorm:"column:created_at;not null;autoCreateTime:milli;comment:创建时间" json:"created_at"` // 创建时间
 	UpdatedAt          int64                              `gorm:"column:updated_at;not null;autoUpdateTime:milli;comment:更新时间" json:"updated_at"` // 更新时间
