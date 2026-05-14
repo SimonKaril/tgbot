@@ -86,3 +86,8 @@ Temporal:
   Namespace: "default"
 
 CacheExpire: 86400       # 基础 TTL（秒）
+
+
+Withdraw:
+  SelectableCurrencies:
+    - USDT

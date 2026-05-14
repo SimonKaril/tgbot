@@ -44,6 +44,8 @@ type CacheOperator struct {
 
 // NewServiceContext 创建一个新的ServiceContext
 func NewServiceContext(c config.Config) *ServiceContext {
+	config.RegisterAppConfig(&c)
+
 	// 初始化自然语言配置
 	base.NaturalLangInit()
 

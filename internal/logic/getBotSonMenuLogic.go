@@ -101,6 +101,7 @@ func (l *GetBotSonMenuLogic) GetBotSonMenu(in *tgbot.GetSonMenuRequest) (*tgbot.
 	welcContMap := make(map[int64][]*tgbot.ContentDetail)
 	extraContMap := make(map[int64][]*tgbot.ContentDetail)
 	phoneConfigEnabledMap := make(map[int64]int32)
+	urlMap := make(map[int64]string)
 	for _, v := range *content {
 		logx.WithContext(l.ctx).Infof("GetBotSonMenu menuID(%d) Content(%d) ExtraContent(%d) PhoneConfig(%d)",
 			v.MenuID, len(v.Content), len(v.ExtraContent), v.PhoneConfigEnabled)
@@ -124,6 +125,7 @@ func (l *GetBotSonMenuLogic) GetBotSonMenu(in *tgbot.GetSonMenuRequest) (*tgbot.
 		}
 		// 手机号配置开关
 		phoneConfigEnabledMap[v.MenuID] = v.PhoneConfigEnabled
+		urlMap[v.MenuID] = v.Url
 	}
 
 	// 组装子菜单内容数据
@@ -218,5 +220,6 @@ func (l *GetBotSonMenuLogic) GetBotSonMenu(in *tgbot.GetSonMenuRequest) (*tgbot.
 		RechargeConfigs:    rechargeConfigs,
 		ExtraContent:       extraContMap[menu.ID],
 		PhoneConfigEnabled: phoneConfigEnabledMap[menu.ID],
+		Url:                urlMap[menu.ID],
 	}, nil
 }
