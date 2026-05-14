@@ -3,7 +3,6 @@ package botmenu
 import (
 	"context"
 	"fmt"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -13,6 +12,7 @@ import (
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/tgbot/internal/base"
+	"git.168tzi.com/cash/tgbot/internal/config"
 	"git.168tzi.com/cash/tgbot/internal/dao/cache"
 	"git.168tzi.com/cash/tgbot/internal/dao/db"
 	"git.168tzi.com/cash/tgbot/internal/dao/model"
@@ -234,15 +234,7 @@ func handleWithdrawShowPage(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUp
 		}
 	}
 
-	selectable, listErr := listWithdrawSelectableCurrencies(ctx, rpc, userId)
-	if listErr != nil {
-		logx.WithContext(ctx).Errorf("listWithdrawSelectableCurrencies err: %v, userId: %d", listErr, userId)
-		_, err = b.SendMessage(ctx, &bot.SendMessageParams{
-			ChatID: tgUpdate.UserChatId,
-			Text:   localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawFormatError}),
-		})
-		return err
-	}
+	selectable := config.WithdrawSelectableCurrencies()
 	if len(selectable) == 0 {
 		_, err = b.SendMessage(ctx, &bot.SendMessageParams{
 			ChatID: tgUpdate.UserChatId,
@@ -857,8 +849,7 @@ func HandleWithdrawCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUp
 			logx.WithContext(ctx).Errorf("HandleWithdrawCallback currency withdrawResolveUserID err: %v", uErr)
 			return nil
 		}
-		selectable, listErr := listWithdrawSelectableCurrencies(ctx, rpc, userId)
-		if listErr != nil || !withdrawCurrencyInList(picked, selectable) {
+		if !withdrawCurrencyInList(picked, config.WithdrawSelectableCurrencies()) {
 			logx.WithContext(ctx).Infof("HandleWithdrawCallback currency invalid: %s", picked)
 			return nil
 		}
@@ -877,39 +868,6 @@ func HandleWithdrawCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUp
 	default:
 		return fmt.Errorf("unknown withdraw action: %s", action)
 	}
-}
-
-// listWithdrawSelectableCurrencies 仅 GetUserInfoByUserId 的 virtualCurrency；去重、排序；DefaultCurrency 在列表中时置顶。
-func listWithdrawSelectableCurrencies(ctx context.Context, rpc *rpcclient.RpcClient, userId int64) ([]string, error) {
-	userResp, err := rpc.GetUserRpcClient().GetUserInfoByUserId(ctx, &users.GetUserInfoByUserIdRequest{UserId: userId})
-	if err != nil || userResp == nil || userResp.BaseResp.Code != svcErr.Success || userResp.User == nil {
-		return nil, err
-	}
-	u := userResp.User
-	seen := make(map[string]struct{})
-	inter := make([]string, 0)
-	for _, c := range u.GetVirtualCurrency() {
-		key := strings.TrimSpace(strings.ToUpper(c))
-		if key == "" {
-			continue
-		}
-		if _, dup := seen[key]; dup {
-			continue
-		}
-		seen[key] = struct{}{}
-		inter = append(inter, key)
-	}
-	sort.Strings(inter)
-
-	def := strings.TrimSpace(strings.ToUpper(u.DefaultCurrency))
-	if def != "" {
-		for i, c := range inter {
-			if c == def {
-				return append([]string{def}, append(inter[:i], inter[i+1:]...)...), nil
-			}
-		}
-	}
-	return inter, nil
 }
 
 func withdrawResolveUserID(ctx context.Context, rpc *rpcclient.RpcClient, companyId, tgUserId int64) (int64, error) {
