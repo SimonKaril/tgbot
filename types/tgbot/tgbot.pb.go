@@ -631,6 +631,7 @@ type AddOrUpdateMenuRequest struct {
 	RechargeConfigs    []*RechargeConfig      `protobuf:"bytes,12,rep,name=rechargeConfigs,proto3" json:"rechargeConfigs,omitempty"`        //充值配置：菜单类型为充值时传
 	ExtraContent       []*ContentDetail       `protobuf:"bytes,13,rep,name=extraContent,proto3" json:"extraContent,omitempty"`              // 完成信息 菜单类型为 提现时传
 	PhoneConfigEnabled int32                  `protobuf:"varint,14,opt,name=phoneConfigEnabled,proto3" json:"phoneConfigEnabled,omitempty"` // 手机号配置开关
+	Url                string                 `protobuf:"bytes,15,opt,name=url,proto3" json:"url,omitempty"`                                //菜单类型为提现时 运营配置的tg跳转c端链接地址
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -761,6 +762,13 @@ func (x *AddOrUpdateMenuRequest) GetPhoneConfigEnabled() int32 {
 		return x.PhoneConfigEnabled
 	}
 	return 0
+}
+
+func (x *AddOrUpdateMenuRequest) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
 }
 
 type DeleteMenuRequest struct {
@@ -1158,6 +1166,7 @@ type GetSonMenuResponse struct {
 	RechargeConfigs    []*RechargeConfig      `protobuf:"bytes,7,rep,name=rechargeConfigs,proto3" json:"rechargeConfigs,omitempty"`        // 充值配置(菜单类型为充值时)
 	ExtraContent       []*ContentDetail       `protobuf:"bytes,8,rep,name=extraContent,proto3" json:"extraContent,omitempty"`              // 完成信息(菜单类型为提现时)
 	PhoneConfigEnabled int32                  `protobuf:"varint,9,opt,name=phoneConfigEnabled,proto3" json:"phoneConfigEnabled,omitempty"` // 手机号配置开关
+	Url                string                 `protobuf:"bytes,10,opt,name=url,proto3" json:"url,omitempty"`                               //菜单类型为提现时 运营配置的tg跳转c端链接地址
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -1253,6 +1262,13 @@ func (x *GetSonMenuResponse) GetPhoneConfigEnabled() int32 {
 		return x.PhoneConfigEnabled
 	}
 	return 0
+}
+
+func (x *GetSonMenuResponse) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
 }
 
 type GetBotDetailRequest struct {
@@ -3010,7 +3026,7 @@ const file_tgbot_proto_rawDesc = "" +
 	"\x05botId\x18\x0e \x01(\x03R\x05botId\">\n" +
 	"\x12BotCallbackRequest\x12\x12\n" +
 	"\x04body\x18\x01 \x01(\tR\x04body\x12\x14\n" +
-	"\x05token\x18\x02 \x01(\tR\x05token\"\xa2\x04\n" +
+	"\x05token\x18\x02 \x01(\tR\x05token\"\xb4\x04\n" +
 	"\x16AddOrUpdateMenuRequest\x12\x16\n" +
 	"\x06menuId\x18\x01 \x01(\x03R\x06menuId\x12\x1a\n" +
 	"\bmenuName\x18\x02 \x01(\tR\bmenuName\x12\x12\n" +
@@ -3026,7 +3042,8 @@ const file_tgbot_proto_rawDesc = "" +
 	"\x05title\x18\v \x03(\v2\x12.tgbot.TitleDetailR\x05title\x12?\n" +
 	"\x0frechargeConfigs\x18\f \x03(\v2\x15.tgbot.RechargeConfigR\x0frechargeConfigs\x128\n" +
 	"\fextraContent\x18\r \x03(\v2\x14.tgbot.ContentDetailR\fextraContent\x12.\n" +
-	"\x12phoneConfigEnabled\x18\x0e \x01(\x05R\x12phoneConfigEnabled\"\x91\x01\n" +
+	"\x12phoneConfigEnabled\x18\x0e \x01(\x05R\x12phoneConfigEnabled\x12\x10\n" +
+	"\x03url\x18\x0f \x01(\tR\x03url\"\x91\x01\n" +
 	"\x11DeleteMenuRequest\x12\x16\n" +
 	"\x06menuId\x18\x01 \x01(\x03R\x06menuId\x12\x1c\n" +
 	"\tcompanyId\x18\x02 \x01(\x03R\tcompanyId\x12\x16\n" +
@@ -3053,7 +3070,7 @@ const file_tgbot_proto_rawDesc = "" +
 	"\x11GetSonMenuRequest\x12\x16\n" +
 	"\x06menuId\x18\x01 \x01(\x03R\x06menuId\x12\x1c\n" +
 	"\tcompanyId\x18\x02 \x01(\x03R\tcompanyId\x12\x18\n" +
-	"\aagentId\x18\x03 \x01(\x03R\aagentId\"\xb8\x03\n" +
+	"\aagentId\x18\x03 \x01(\x03R\aagentId\"\xca\x03\n" +
 	"\x12GetSonMenuResponse\x127\n" +
 	"\fbaseResponse\x18\x01 \x01(\v2\x13.tgbot.BaseResponseR\fbaseResponse\x12\x1a\n" +
 	"\bmenuName\x18\x02 \x01(\tR\bmenuName\x12\x12\n" +
@@ -3063,7 +3080,9 @@ const file_tgbot_proto_rawDesc = "" +
 	"\bsubTitle\x18\x06 \x03(\v2\x12.tgbot.TitleDetailR\bsubTitle\x12?\n" +
 	"\x0frechargeConfigs\x18\a \x03(\v2\x15.tgbot.RechargeConfigR\x0frechargeConfigs\x128\n" +
 	"\fextraContent\x18\b \x03(\v2\x14.tgbot.ContentDetailR\fextraContent\x12.\n" +
-	"\x12phoneConfigEnabled\x18\t \x01(\x05R\x12phoneConfigEnabled\"c\n" +
+	"\x12phoneConfigEnabled\x18\t \x01(\x05R\x12phoneConfigEnabled\x12\x10\n" +
+	"\x03url\x18\n" +
+	" \x01(\tR\x03url\"c\n" +
 	"\x13GetBotDetailRequest\x12\x1c\n" +
 	"\tcompanyId\x18\x01 \x01(\x03R\tcompanyId\x12\x18\n" +
 	"\aagentId\x18\x02 \x01(\x03R\aagentId\x12\x14\n" +

@@ -121,6 +121,7 @@ message AddOrUpdateMenuRequest {
   repeated RechargeConfig rechargeConfigs=12;//充值配置：菜单类型为充值时传
   repeated ContentDetail extraContent = 13;  // 完成信息 菜单类型为 提现时传
   int32 phoneConfigEnabled = 14;             // 手机号配置开关
+  string    url=15;                          //菜单类型为提现时 运营配置的tg跳转c端链接地址
 }
 
 message DeleteMenuRequest {
@@ -172,6 +173,7 @@ message GetSonMenuResponse {
   repeated RechargeConfig rechargeConfigs = 7; // 充值配置(菜单类型为充值时)
   repeated ContentDetail extraContent = 8;    // 完成信息(菜单类型为提现时)
   int32 phoneConfigEnabled = 9;               // 手机号配置开关
+  string    url=10;                          //菜单类型为提现时 运营配置的tg跳转c端链接地址
 }
 
 message GetBotDetailRequest {
