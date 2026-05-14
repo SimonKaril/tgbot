@@ -130,7 +130,6 @@ func listWithdrawBoundAccountTypeIDs(ctx context.Context, rpc *rpcclient.RpcClie
 		CompanyId:  companyId,
 		Currencies: []string{currency},
 		Bound:      1, // 提现绑定账户类型
-		On:         1,
 	})
 	if err != nil {
 		return nil, err
@@ -231,31 +230,34 @@ func listWithdrawCryptoUserAccountsForCurrency(ctx context.Context, rpc *rpcclie
 	return filterWithdrawCryptoUserAccountsForCurrency(merged, currency)
 }
 
-func aliasForNewWithdrawCryptoAccount(addr string) string {
-	addr = strings.TrimSpace(addr)
-	if addr == "" {
+const withdrawCryptoAccountAliasMaxRunes = 64
+
+// normalizeWithdrawCryptoAccountAlias trims and caps length for cashflow Alias (align varchar(64) style limits).
+func normalizeWithdrawCryptoAccountAlias(s string) string {
+	s = strings.TrimSpace(s)
+	if s == "" {
 		return "wallet"
 	}
-	runes := []rune(addr)
-	if len(runes) <= 10 {
-		return string(runes)
+	r := []rune(s)
+	if len(r) <= withdrawCryptoAccountAliasMaxRunes {
+		return string(r)
 	}
-	return string(runes[:4]) + "…" + string(runes[len(runes)-4:])
+	return string(r[:withdrawCryptoAccountAliasMaxRunes])
 }
 
-func saveWithdrawCryptoUserAccount(ctx context.Context, rpc *rpcclient.RpcClient, userId, companyId int64, currency, address string) (accountID int64, err error) {
+func saveWithdrawCryptoUserAccount(ctx context.Context, rpc *rpcclient.RpcClient, userId, companyId int64, currency, address, alias string) (accountID int64, err error) {
 	typeID, err := resolveWithdrawCryptoAccountTypeID(ctx, rpc, companyId, currency)
 	if err != nil {
 		return 0, err
 	}
 	req := &cashFlow.CreateUserAccountRequest{
-		Alias:         aliasForNewWithdrawCryptoAccount(address),
+		Alias:         normalizeWithdrawCryptoAccountAlias(alias),
 		UserId:        userId,
 		AccountTypeId: typeID,
 		Currency:      currency,
-		Fields:        map[string]string{"value": strings.TrimSpace(address)},
+		Fields:        map[string]string{"CoinsUrl": strings.TrimSpace(address)},
 		CompanyId:     companyId,
-		MultiCard:     true,
+		MultiCard:     false,
 	}
 	resp, err := rpc.GetCashflowClient().CreateUserAccount(ctx, req)
 	if err != nil {

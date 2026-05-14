@@ -614,6 +614,25 @@ func handleWithdrawAmountInput(ctx context.Context, b *bot.Bot, tgUpdate *base.T
 	return nil
 }
 
+// withdrawCryptoAccountAliasFromBot 新建收款账户别名：当前处理请求的机器人展示名（FirstName），否则 Username，失败或皆空则 "wallet"。
+func withdrawCryptoAccountAliasFromBot(ctx context.Context, b *bot.Bot) string {
+	me, err := b.GetMe(ctx)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("withdrawCryptoAccountAliasFromBot GetMe err: %v", err)
+		return "wallet"
+	}
+	if me == nil {
+		return "wallet"
+	}
+	if s := strings.TrimSpace(me.FirstName); s != "" {
+		return s
+	}
+	if s := strings.TrimSpace(me.Username); s != "" {
+		return s
+	}
+	return "wallet"
+}
+
 // Step 8: 地址输入（文本）— 仅当该币种无已保存地址时允许；新地址通过 CreateUserAccount 保存到 C 端
 func handleWithdrawAddressInput(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string,
 	rpc *rpcclient.RpcClient, dBOperator *db.DBOperator, i18nBundle *i18n.Bundle, companyId int64,
@@ -646,7 +665,9 @@ func handleWithdrawAddressInput(ctx context.Context, b *bot.Bot, tgUpdate *base.
 		return nil
 	}
 
-	accID, err := saveWithdrawCryptoUserAccount(ctx, rpc, userId, companyId, withdrawCurrency, address)
+	alias := normalizeWithdrawCryptoAccountAlias(withdrawCryptoAccountAliasFromBot(ctx, b))
+	accID, err := saveWithdrawCryptoUserAccount(ctx, rpc, userId, companyId, withdrawCurrency, address, alias)
+	logx.WithContext(ctx).Infof("saveWithdrawCryptoUserAccount get id(%v)", accID)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("handleWithdrawAddressInput saveWithdrawCryptoUserAccount err: %v, userId: %d", err, userId)
 		withdrawSendPhoneHint(ctx, b, tgUpdate.UserChatId,
@@ -655,7 +676,7 @@ func handleWithdrawAddressInput(ctx context.Context, b *bot.Bot, tgUpdate *base.
 	}
 
 	session.Address = address
-	session.AddressName = aliasForNewWithdrawCryptoAccount(address)
+	session.AddressName = alias
 	session.UserAccountId = accID
 	session.Step = base.WithdrawStepAmount
 	tgBotCache.SetWithdrawSession(ctx, tgUpdate.UserId, session)
@@ -725,15 +746,24 @@ func handleWithdrawSubmit(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpda
 			submitWalletType = resolveFinanceWalletTypeByCurrency(ctx, rpc, userId, orderCurrency)
 		}
 	}
-
+	//查询提款配置
+	resp, _ := rpc.GetCashflowClient().GetGlobalWithdrawSetting(ctx, &cashFlow.GetGlobalWithdrawSettingRequest{UserId: companyId})
+	//查询公司时区
+	companyResp, _ := rpc.GetUserRpcClient().GetUserInfoByUserId(ctx, &users.GetUserInfoByUserIdRequest{UserId: companyId})
+	logx.WithContext(ctx).Infof("GetGlobalWithdrawSetting resp(%v)", resp)
+	logx.WithContext(ctx).Infof("GetUserInfoByUserId resp(%v)", companyResp)
 	// 调用 cashflow CreateWithdrawOrder 提交提款
 	reqCreateWithdrawOrder := &cashFlow.CreateWithdrawOrderRequest{
-		Amount:        session.Amount,
-		UserId:        userId,
-		WalletType:    cashFlow.WalletType(submitWalletType),
-		Currency:      orderCurrency,
-		CompanyId:     companyId,
-		UserAccountId: session.UserAccountId,
+		Amount:                  session.Amount,
+		UserId:                  userId,
+		WalletType:              cashFlow.WalletType(submitWalletType),
+		Currency:                orderCurrency,
+		CompanyId:               companyId,
+		UserAccountId:           session.UserAccountId,
+		GlobalWithdrawSettingId: resp.Setting.Id,
+		Timezone:                companyResp.CompanyExtra.Timezone,
+		CreatorId:               userId,
+		PayAmount:               session.Amount,
 	}
 	logx.WithContext(ctx).Infof("RPC CreateWithdrawOrder req: %+v, userId: %d", reqCreateWithdrawOrder, userId)
 	withdrawResp, err := rpc.GetCashflowClient().CreateWithdrawOrder(ctx, reqCreateWithdrawOrder)
