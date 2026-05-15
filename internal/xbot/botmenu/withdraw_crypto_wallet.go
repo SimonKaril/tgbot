@@ -11,6 +11,7 @@ import (
 	"git.168tzi.com/cash/common/protocol/finance"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/tgbot/internal/rpcclient"
+	"github.com/zeromicro/go-zero/core/logx"
 )
 
 const withdrawCallbackSep = "\x1e" // 分隔账户 ID / 地址 / 别名，避免地址中含冒号导致解析错误
@@ -21,44 +22,6 @@ func cashflowBaseOK(br *cashFlow.BaseResponse) bool {
 	}
 	c := br.GetCode()
 	return c == svcErr.Success || c == 0
-}
-
-func filterWithdrawCryptoUserAccounts(list []*cashFlow.UserAccount) []*cashFlow.UserAccount {
-	out := make([]*cashFlow.UserAccount, 0, len(list))
-	for _, a := range list {
-		if a == nil {
-			continue
-		}
-		addr := ""
-		if a.Fields != nil {
-			addr = strings.TrimSpace(a.Fields["value"])
-		}
-		if addr == "" {
-			continue
-		}
-		out = append(out, a)
-	}
-	return out
-}
-
-// filterWithdrawCryptoUserAccountsForCurrency 在过滤空地址后，再按收款账户币种收窄（Currency 为空则保留，兼容旧数据）。
-func filterWithdrawCryptoUserAccountsForCurrency(list []*cashFlow.UserAccount, currency string) []*cashFlow.UserAccount {
-	base := filterWithdrawCryptoUserAccounts(list)
-	cur := strings.TrimSpace(currency)
-	if cur == "" {
-		return base
-	}
-	out := make([]*cashFlow.UserAccount, 0, len(base))
-	for _, a := range base {
-		if a == nil {
-			continue
-		}
-		if ac := strings.TrimSpace(a.GetCurrency()); ac != "" && !strings.EqualFold(ac, cur) {
-			continue
-		}
-		out = append(out, a)
-	}
-	return out
 }
 
 func withdrawCryptoAccountButtonLabel(alias, addr string) string {
@@ -196,6 +159,7 @@ func listWithdrawCryptoUserAccountsForCurrency(ctx context.Context, rpc *rpcclie
 
 	if currency != "" {
 		typeIDs, err := listWithdrawBoundAccountTypeIDs(ctx, rpc, companyId, currency)
+		logx.WithContext(ctx).Infof("listWithdrawBoundAccount typeIDs: %v", typeIDs)
 		if err == nil && len(typeIDs) > 0 {
 			for _, tid := range typeIDs {
 				for _, ua := range listUserAccountsByTypePaged(ctx, rpc, userId, companyId, tid) {
@@ -206,26 +170,16 @@ func listWithdrawCryptoUserAccountsForCurrency(ctx context.Context, rpc *rpcclie
 						continue
 					}
 					seen[ua.GetId()] = struct{}{}
-					merged = append(merged, ua)
+					if ua.Currency == currency {
+						merged = append(merged, ua)
+					}
 				}
 			}
 		}
 	}
 
-	if len(merged) == 0 {
-		for _, ua := range listUserAccountsByTypePaged(ctx, rpc, userId, companyId, 0) {
-			if ua == nil || ua.GetId() <= 0 {
-				continue
-			}
-			if _, ok := seen[ua.GetId()]; ok {
-				continue
-			}
-			seen[ua.GetId()] = struct{}{}
-			merged = append(merged, ua)
-		}
-	}
-
-	return filterWithdrawCryptoUserAccountsForCurrency(merged, currency)
+	logx.WithContext(ctx).Infof("listWithdrawCryptoUserAccounts: %v ,currency: %v", merged, currency)
+	return merged
 }
 
 const withdrawCryptoAccountAliasMaxRunes = 64
