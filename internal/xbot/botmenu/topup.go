@@ -10,6 +10,7 @@ import (
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/tgbot/internal/base"
+	"git.168tzi.com/cash/tgbot/internal/dao/cache"
 	"git.168tzi.com/cash/tgbot/internal/dao/db"
 	"git.168tzi.com/cash/tgbot/internal/dao/model"
 	"git.168tzi.com/cash/tgbot/internal/rpcclient"
@@ -29,7 +30,9 @@ import (
 // 规则：仅一种钱包→跳过选择直接进通道；两种钱包→展示选择
 func handleTopupMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string,
 	dBOperator *db.DBOperator, menu *model.TgBotMenu, rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle,
-	companyId, agentId int64) error {
+	companyId, agentId int64, tgBotCache cache.TgBotCache) error {
+
+	clearWithdrawSessionForTopup(ctx, tgBotCache, tgUpdate.UserId)
 
 	logx.WithContext(ctx).Infof("handleTopupMenu IN userId:%d, menuId:%d, menuName:%s, text:%s, chatId:%d",
 		tgUpdate.UserId, menu.ID, menu.Name, tgUpdate.Text, tgUpdate.UserChatId)
@@ -257,7 +260,7 @@ func handleTopupChannelStep(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUp
 // handleTopupChannelCallback 用户选择通道后展示金额选择
 func handleTopupChannelCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string,
 	rpc *rpcclient.RpcClient, dBOperator *db.DBOperator, i18nBundle *i18n.Bundle,
-	companyId, agentId int64, configID int64, walletCurrency string, menuID int64) error {
+	companyId, agentId int64, configID int64, walletCurrency string, menuID int64, tgBotCache cache.TgBotCache) error {
 
 	localizer := i18n.NewLocalizer(i18nBundle, userLang)
 
@@ -299,6 +302,12 @@ func handleTopupChannelCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.
 
 	// 构建金额按钮布局
 	inlineButtons := buildAmountButtons(presetAmounts, configID, walletCurrency, menuID, tgUpdate.UserChatId)
+
+	if tgBotCache != nil {
+		if pendingErr := tgBotCache.SetTopupPending(ctx, tgUpdate.UserId, configID, walletCurrency, menuID); pendingErr != nil {
+			logx.WithContext(ctx).Errorf("handleTopupChannelCallback SetTopupPending err: %v, userId: %d", pendingErr, tgUpdate.UserId)
+		}
+	}
 
 	_, err = b.SendMessage(ctx, &bot.SendMessageParams{
 		ChatID:      tgUpdate.UserChatId,
@@ -352,16 +361,18 @@ func buildAmountButtons(amounts []int32, configID int64, walletCurrency string, 
 // HandleTopupAmountCallback 用户选择/输入金额后的处理（导出供 bothandler 调用）
 func HandleTopupAmountCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string,
 	rpc *rpcclient.RpcClient, dBOperator *db.DBOperator, i18nBundle *i18n.Bundle,
-	companyId, agentId int64, amount string, configID int64, walletCurrency string, menuID int64) error {
+	companyId, agentId int64, amount string, configID int64, walletCurrency string, menuID int64, tgBotCache cache.TgBotCache) error {
 
 	return handleTopupAmountCallback(ctx, b, tgUpdate, userLang, rpc, dBOperator, i18nBundle,
-		companyId, agentId, amount, configID, walletCurrency, menuID)
+		companyId, agentId, amount, configID, walletCurrency, menuID, tgBotCache)
 }
 
 // handleTopupAmountCallback 用户选择/输入金额后的处理
 func handleTopupAmountCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string,
 	rpc *rpcclient.RpcClient, dBOperator *db.DBOperator, i18nBundle *i18n.Bundle,
-	companyId, agentId int64, amount string, configID int64, walletCurrency string, menuID int64) error {
+	companyId, agentId int64, amount string, configID int64, walletCurrency string, menuID int64, tgBotCache cache.TgBotCache) error {
+
+	clearTopupPending(ctx, tgBotCache, tgUpdate.UserId)
 
 	localizer := i18n.NewLocalizer(i18nBundle, userLang)
 
@@ -408,7 +419,7 @@ func handleTopupAmountCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.T
 	case 1:
 		return handleSelfOperatedChannel(ctx, b, tgUpdate, userLang, dBOperator, rpc, config, i18nBundle, companyId, amount)
 	case 2:
-		return handleThirdPartyChannel(ctx, b, tgUpdate, userLang, rpc, config, i18nBundle, amount)
+		return handleThirdPartyChannel(ctx, b, tgUpdate, userLang, rpc, config, i18nBundle, companyId, amount)
 	default:
 		return fmt.Errorf("unknown channel type: %d", config.ChannelType)
 	}
@@ -445,7 +456,7 @@ func handleSelfOperatedChannel(ctx context.Context, b *bot.Bot, tgUpdate *base.T
 		return err
 	}
 
-	// 获取 bot 信息（processFunctionTemplate 需要）
+	// 获取 bot 信息（processTopupFunctionTemplate 需要）
 	botInfo, err := dBOperator.TgBotTokensDao.FindByToken(ctx, b.Token())
 	if err != nil || botInfo == nil {
 		logx.WithContext(ctx).Errorf("handleSelfOperatedChannel FindByToken err: %v, userId: %d", err, tgUpdate.UserId)
@@ -489,46 +500,50 @@ func handleSelfOperatedChannel(ctx context.Context, b *bot.Bot, tgUpdate *base.T
 		}
 	}
 
-	// 处理模板中的功能标记 {{function_key}}
-	text = processFunctionTemplate(ctx, text, tgUpdate, dBOperator, companyId, rpc, i18nBundle, userLang, botInfo)
-	text, entities := makeStartLinkCopyable(text)
-
-	params := &bot.SendMessageParams{
-		ChatID: tgUpdate.UserChatId,
-		Text:   text,
-	}
-	if len(entities) > 0 {
-		params.Entities = entities
-	}
-	_, err = b.SendMessage(ctx, params)
-	if err != nil {
-		logx.WithContext(ctx).Errorf("handleSelfOperatedChannel SendMessage err: %v, userId: %d", err, tgUpdate.UserId)
-	}
-	return err
+	// 处理模板中的功能标记 {{function_key}}（透传用户所选充值配置 ID）
+	processed := processTopupFunctionTemplate(ctx, text, tgUpdate, dBOperator, companyId, rpc, i18nBundle, userLang, botInfo, config.DepositConfigID)
+	caption, entities := makeStartLinkCopyable(processed.Text)
+	return sendTopupMenuContent(ctx, b, tgUpdate.UserChatId, caption, entities, processed.TopupQRPNG)
 }
 
 // handleThirdPartyChannel 三方通道 - 打开 WebApp
 func handleThirdPartyChannel(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string,
-	rpc *rpcclient.RpcClient, config *model.TgBotRechargeConfig, i18nBundle *i18n.Bundle, amount string) error {
+	rpc *rpcclient.RpcClient, config *model.TgBotRechargeConfig, i18nBundle *i18n.Bundle, companyId int64, amount string) error {
 
 	localizer := i18n.NewLocalizer(i18nBundle, userLang)
 	confirmText := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.TopupConfirm})
 	redirectingText := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.TopupRedirecting})
-	//rpc.GetCashflowClient().CreateDepositOrder(ctx, &cashFlow.CreateDepositOrderRequest{
-	//	Amount:          amount,
-	//	BackUrl:         "https://test-marble-h5.tzi789.com",
-	//	DepositConfigId: config.DepositConfigID,
-	//	UserId:
-	//
-	//})
-	webAppURL := fmt.Sprintf("https://gemini.google.com/app")
+	account := "tg" + strconv.FormatInt(tgUpdate.UserId, 10)
+	userResp, err := rpc.GetUserRpcClient().GetUserInfoByAccount(ctx, &users.AccountRequest{Account: account, CompanyId: companyId})
+	req := &cashFlow.CreateDepositOrderRequest{
+		Amount:          amount,
+		UserId:          userResp.User.Id,
+		DepositConfigId: config.DepositConfigID,
+		Timezone:        "",
+		CompanyId:       companyId,
+		CreatorId:       userResp.User.Id,
+		PayAmount:       amount,
+		Currency:        config.WalletType,
+		BankName:        "",
+		ExRate:          "",
+		UserAccountId:   0,
+		BackUrl:         "",
+		RealName:        "",
+		DeviceType:      "",
+	}
+	logx.WithContext(ctx).Infof("CreateDepositOrderRequest (%v)", req)
+	order, err := rpc.GetCashflowClient().CreateDepositOrder(ctx, req)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("CreateDepositOrder err (%v) resp (%v)", err, order)
+	}
+	url := order.DepositOrder.Extra.PayRedirectUrl
 
-	_, err := b.SendMessage(ctx, &bot.SendMessageParams{
+	_, err = b.SendMessage(ctx, &bot.SendMessageParams{
 		ChatID: tgUpdate.UserChatId,
 		Text:   redirectingText,
 		ReplyMarkup: &models.InlineKeyboardMarkup{
 			InlineKeyboard: [][]models.InlineKeyboardButton{
-				{{Text: confirmText, WebApp: &models.WebAppInfo{URL: webAppURL}}},
+				{{Text: confirmText, WebApp: &models.WebAppInfo{URL: url}}},
 			},
 		},
 	})
@@ -542,7 +557,9 @@ func handleThirdPartyChannel(ctx context.Context, b *bot.Bot, tgUpdate *base.TgU
 // HandleTopupCallback 处理充值相关的回调数据
 func HandleTopupCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, topupAction string,
 	rpc *rpcclient.RpcClient, dBOperator *db.DBOperator, i18nBundle *i18n.Bundle,
-	companyId, agentId int64) error {
+	companyId, agentId int64, tgBotCache cache.TgBotCache) error {
+
+	clearWithdrawSessionForTopup(ctx, tgBotCache, tgUpdate.UserId)
 
 	logx.WithContext(ctx).Infof("HandleTopupCallback action: %s, userId: %d", topupAction, tgUpdate.UserId)
 
@@ -588,7 +605,7 @@ func HandleTopupCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdat
 		menuID, _ := strconv.ParseInt(parts[3], 10, 64)
 		logx.WithContext(ctx).Infof("TopupParse configID: %d, walletCurrency: %s, menuID: %d, userId: %d", configID, walletCurrency, menuID, tgUpdate.UserId)
 		return handleTopupChannelCallback(ctx, b, tgUpdate, tgUpdate.LangCode, rpc, dBOperator, i18nBundle,
-			companyId, agentId, configID, walletCurrency, menuID)
+			companyId, agentId, configID, walletCurrency, menuID, tgBotCache)
 
 	case "amount":
 		// amount:{amount}:{configID}:{walletCurrency}:{menuID}
@@ -601,7 +618,7 @@ func HandleTopupCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdat
 		menuID, _ := strconv.ParseInt(parts[4], 10, 64)
 		logx.WithContext(ctx).Infof("TopupParse amount: %s, configID: %d, walletCurrency: %s, menuID: %d, userId: %d", amount, configID, walletCurrency, menuID, tgUpdate.UserId)
 		return handleTopupAmountCallback(ctx, b, tgUpdate, tgUpdate.LangCode, rpc, dBOperator, i18nBundle,
-			companyId, agentId, amount, configID, walletCurrency, menuID)
+			companyId, agentId, amount, configID, walletCurrency, menuID, tgBotCache)
 
 	case "back":
 		// 忽略

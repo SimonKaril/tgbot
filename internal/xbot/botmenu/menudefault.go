@@ -12,6 +12,7 @@ import (
 	"text/template"
 	"time"
 
+	"git.168tzi.com/cash/common/protocol/cashFlow"
 	"github.com/shopspring/decimal"
 
 	"git.168tzi.com/cash/common/constant"
@@ -114,7 +115,7 @@ func DefaultMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct,
 		return handleWebLinkMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, i18nBundle, companyUrls, companyId, agentId, menuCacheSync)
 	case base.MenuTypeTopup:
 		// 充值类型菜单
-		return handleTopupMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, rpc, i18nBundle, companyId, agentId)
+		return handleTopupMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, rpc, i18nBundle, companyId, agentId, tgBotCache)
 	case base.MenuTypeWithdraw:
 		// 提款类型菜单
 		return handleWithdrawMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, rpc, i18nBundle, companyId, agentId, tgBotCache, companyUrls, menuCacheSync)
@@ -203,6 +204,29 @@ func handleInformationMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpd
 // processFunctionTemplate 处理文本中的功能模板标记
 // 将{{function_key}}替换为对应的功能返回值
 func processFunctionTemplate(ctx context.Context, text string, tgUpdate *base.TgUpdateStruct, dBOperator *db.DBOperator, companyID int64, rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle, userLang string, botInfo *model.TgBotToken) string {
+	return processFunctionTemplateWithDepositConfig(ctx, text, tgUpdate, dBOperator, companyID, rpc, i18nBundle, userLang, botInfo, 0)
+}
+
+// ProcessedTopupContent 充值自营文案模板处理结果；TopupQRPNG 非空时需 SendPhoto 发送。
+type ProcessedTopupContent struct {
+	Text       string
+	TopupQRPNG []byte
+}
+
+// processTopupFunctionTemplate 充值场景专用：透传用户所选充值配置 ID，供银行/地址类模板函数使用。
+func processTopupFunctionTemplate(ctx context.Context, text string, tgUpdate *base.TgUpdateStruct, dBOperator *db.DBOperator, companyID int64, rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle, userLang string, botInfo *model.TgBotToken, depositConfigID int64) ProcessedTopupContent {
+	wantQR := templateRequestsTopupQR(text)
+	processed := processFunctionTemplateWithDepositConfig(ctx, text, tgUpdate, dBOperator, companyID, rpc, i18nBundle, userLang, botInfo, depositConfigID)
+	result := ProcessedTopupContent{Text: strings.TrimSpace(processed)}
+	if !wantQR || depositConfigID == 0 {
+		return result
+	}
+	addr := resolveTopupAddress(ctx, rpc, depositConfigID)
+	result.TopupQRPNG = buildTopupQRPNG(ctx, addr)
+	return result
+}
+
+func processFunctionTemplateWithDepositConfig(ctx context.Context, text string, tgUpdate *base.TgUpdateStruct, dBOperator *db.DBOperator, companyID int64, rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle, userLang string, botInfo *model.TgBotToken, depositConfigID int64) string {
 	// 先尝试获取所有的功能类型，用于验证模板中的function_key是否存在
 	functionTypes, err := dBOperator.TgBotFunctionTypeDao.FindAll(ctx)
 	if err != nil {
@@ -249,7 +273,7 @@ func processFunctionTemplate(ctx context.Context, text string, tgUpdate *base.Tg
 
 	account := "tg" + strconv.FormatInt(tgUpdate.UserId, 10)
 	// 创建模板函数映射，包含所有可能的功能键的处理函数
-	funcMap := createTemplateFunctions(ctx, companyID, account, functionMap, rpc, i18nBundle, userLang, botInfo)
+	funcMap := createTemplateFunctions(ctx, companyID, account, functionMap, rpc, i18nBundle, userLang, botInfo, depositConfigID)
 
 	// 使用template处理模板
 	tmpl, err := template.New("functionTemplate").Delims("{{", "}}").Funcs(funcMap).Parse(text)
@@ -272,8 +296,9 @@ func processFunctionTemplate(ctx context.Context, text string, tgUpdate *base.Tg
 	return processedText
 }
 
-// createTemplateFunctions 创建模板函数映射，包含所有支持的功能函数
-func createTemplateFunctions(ctx context.Context, companyID int64, account string, functionMap map[string]*model.TgBotFunctionType, rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle, userLang string, botInfo *model.TgBotToken) template.FuncMap {
+// createTemplateFunctions 创建模板函数映射，包含所有支持的功能函数。
+// depositConfigID 仅在充值场景传入用户所选充值配置 ID；非充值场景传 0。
+func createTemplateFunctions(ctx context.Context, companyID int64, account string, functionMap map[string]*model.TgBotFunctionType, rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle, userLang string, botInfo *model.TgBotToken, depositConfigID int64) template.FuncMap {
 	// 创建函数映射
 	funcMap := make(template.FuncMap)
 
@@ -474,27 +499,67 @@ func createTemplateFunctions(ctx context.Context, companyID int64, account strin
 
 				return "-"
 			}
-		//case base.FunctionKeyGetTopupAddress:
-		//	funcMap[localKey] = func() string {
-		//		if depositConfigId == 0 {
-		//			logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetTopupAddress depositConfigId is nil")
-		//			return "-"
-		//		}
-		//		config, err := rpc.GetCashflowClient().GetDepositConfig(ctx, &cashFlow.GetDepositConfigRequest{
-		//			Id: depositConfigId,
-		//		})
-		//		if config.BaseResp.Code != svcErr.Success {
-		//			logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetTopupAddress GetDepositConfigRequest error: %+v", err)
-		//			return "-"
-		//		}
-		//		addr := config.GetDepositConfig().Extra.SelfOperation.CoinsAccount.CoinsAddr
-		//		if addr != "" {
-		//			return addr
-		//		} else {
-		//
-		//		}
-		//		return "-"
-		//	}
+		case base.FunctionKeyGetBankDetail:
+			funcMap[localKey] = func() string {
+				if depositConfigID == 0 {
+					logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetBankDetail depositConfigId is nil")
+					return "-"
+				}
+				config, err := rpc.GetCashflowClient().GetDepositConfig(ctx, &cashFlow.GetDepositConfigRequest{
+					Id: depositConfigID,
+				})
+				if config.BaseResp.Code != svcErr.Success {
+					logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetTopupAddress GetDepositConfigRequest error: %+v", err)
+					return "-"
+				}
+				number := config.GetDepositConfig().Extra.SelfOperation.BankAccount.Number
+				if number != "" {
+					return number
+				}
+				return "-"
+
+			}
+		case base.FunctionKeyGetBankName:
+			funcMap[localKey] = func() string {
+				if depositConfigID == 0 {
+					logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetBankName depositConfigId is nil")
+					return "-"
+				}
+				config, err := rpc.GetCashflowClient().GetDepositConfig(ctx, &cashFlow.GetDepositConfigRequest{
+					Id: depositConfigID,
+				})
+				if config.BaseResp.Code != svcErr.Success {
+					logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetBankName GetDepositConfigRequest error: %+v", err)
+					return "-"
+				}
+				bankName := config.GetDepositConfig().Extra.SelfOperation.BankAccount.BankName
+				if bankName != "" {
+					return bankName
+				}
+				return "-"
+
+			}
+		case base.FunctionKeyGetTopupAddress:
+			funcMap[localKey] = func() string {
+				if depositConfigID == 0 {
+					logx.WithContext(ctx).Errorf("createTemplateFunctions FunctionKeyGetTopupAddress depositConfigId is nil")
+					return "-"
+				}
+				addr := resolveTopupAddress(ctx, rpc, depositConfigID)
+				if addr != "" {
+					return addr
+				}
+				return "-"
+			}
+		case base.FunctionKeyGenerateTopupQRImg:
+			// 二维码由发送层 SendPhoto 附带；模板内仅占位，替换为空避免重复展示地址。
+			funcMap[localKey] = func() string {
+				if depositConfigID == 0 {
+					return "-"
+				}
+				return ""
+			}
+
 		default:
 			funcMap[localKey] = func() string {
 				return ""

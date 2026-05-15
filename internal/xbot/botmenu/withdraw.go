@@ -35,6 +35,8 @@ func handleWithdrawMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdate
 	dBOperator *db.DBOperator, menu *model.TgBotMenu, rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle,
 	companyId, agentId int64, tgBotCache cache.TgBotCache, companyUrls []string, menuCacheSync *cacheSync.MenuCacheSync) error {
 
+	clearTopupPendingForWithdraw(ctx, tgBotCache, tgUpdate.UserId)
+
 	logx.WithContext(ctx).Infof("handleWithdrawMenu IN userId:%d, menuId:%d, menuName:%s, text:%s, chatId:%d",
 		tgUpdate.UserId, menu.ID, menu.Name, tgUpdate.Text, tgUpdate.UserChatId)
 
@@ -879,6 +881,8 @@ func handleWithdrawSubmit(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpda
 func HandleWithdrawCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, topupAction string,
 	rpc *rpcclient.RpcClient, dBOperator *db.DBOperator, i18nBundle *i18n.Bundle,
 	companyId, agentId int64, tgBotCache cache.TgBotCache) error {
+
+	clearTopupPendingForWithdraw(ctx, tgBotCache, tgUpdate.UserId)
 
 	logx.WithContext(ctx).Infof("HandleWithdrawCallback action: %s, userId: %d", topupAction, tgUpdate.UserId)
 

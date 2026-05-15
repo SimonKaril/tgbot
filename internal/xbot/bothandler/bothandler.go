@@ -78,7 +78,7 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 					update.CallbackQuery.Data, data, tgUpdate.UserId)
 				topupAction := strings.TrimPrefix(data, base.TopupCallbackPrefix)
 				tgBot, _ := botGetter.GetBot(ctx, bot.Token())
-				if err := botmenu.HandleTopupCallback(ctx, bot, tgUpdate, topupAction, rpc, dBOperator, i18nBundle, tgBot.GetCompanyID(), tgBot.GetAgentID()); err != nil {
+				if err := botmenu.HandleTopupCallback(ctx, bot, tgUpdate, topupAction, rpc, dBOperator, i18nBundle, tgBot.GetCompanyID(), tgBot.GetAgentID(), tgBotCache); err != nil {
 					logx.WithContext(ctx).Errorf("HandleTopupCallback err: %v, userId: %d, action: %s", err, tgUpdate.UserId, topupAction)
 				}
 				// 必须响应 CallbackQuery，否则按钮会一直转圈
@@ -123,8 +123,7 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 				if configID, walletCurrency, menuID, err := tgBotCache.GetTopupPending(ctx, tgUpdate.UserId); err == nil {
 					tgBot, _ := botGetter.GetBot(ctx, bot.Token())
 					botmenu.HandleTopupAmountCallback(ctx, bot, tgUpdate, tgUpdate.LangCode, rpc, dBOperator, i18nBundle,
-						tgBot.GetCompanyID(), tgBot.GetAgentID(), tgUpdate.Text, configID, walletCurrency, menuID)
-					tgBotCache.DeleteTopupPending(ctx, tgUpdate.UserId)
+						tgBot.GetCompanyID(), tgBot.GetAgentID(), tgUpdate.Text, configID, walletCurrency, menuID, tgBotCache)
 					return
 				}
 			}
