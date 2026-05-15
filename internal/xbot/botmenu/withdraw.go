@@ -14,6 +14,7 @@ import (
 	"git.168tzi.com/cash/tgbot/internal/base"
 	"git.168tzi.com/cash/tgbot/internal/config"
 	"git.168tzi.com/cash/tgbot/internal/dao/cache"
+	"git.168tzi.com/cash/tgbot/internal/dao/cacheSync"
 	"git.168tzi.com/cash/tgbot/internal/dao/db"
 	"git.168tzi.com/cash/tgbot/internal/dao/model"
 	"git.168tzi.com/cash/tgbot/internal/rpcclient"
@@ -32,7 +33,7 @@ import (
 // handleWithdrawMenu 提款菜单入口
 func handleWithdrawMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string,
 	dBOperator *db.DBOperator, menu *model.TgBotMenu, rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle,
-	companyId, agentId int64, tgBotCache cache.TgBotCache) error {
+	companyId, agentId int64, tgBotCache cache.TgBotCache, companyUrls []string, menuCacheSync *cacheSync.MenuCacheSync) error {
 
 	logx.WithContext(ctx).Infof("handleWithdrawMenu IN userId:%d, menuId:%d, menuName:%s, text:%s, chatId:%d",
 		tgUpdate.UserId, menu.ID, menu.Name, tgUpdate.Text, tgUpdate.UserChatId)
@@ -88,7 +89,7 @@ func handleWithdrawMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdate
 
 	// 手机号已绑定（或开关关闭跳过），继续检测支付密码
 	return handleWithdrawCheckPassword(ctx, b, tgUpdate, userLang, rpc, dBOperator, i18nBundle,
-		companyId, agentId, tgBotCache, userId)
+		companyId, agentId, tgBotCache, userId, menu.ID, companyUrls, menuCacheSync)
 }
 
 // ============================================================
@@ -98,7 +99,8 @@ func handleWithdrawMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdate
 // handleWithdrawCheckPassword 检测支付密码
 func handleWithdrawCheckPassword(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string,
 	rpc *rpcclient.RpcClient, dBOperator *db.DBOperator, i18nBundle *i18n.Bundle,
-	companyId, agentId int64, tgBotCache cache.TgBotCache, userId int64) error {
+	companyId, agentId int64, tgBotCache cache.TgBotCache, userId int64, withdrawMenuID int64,
+	companyUrls []string, menuCacheSync *cacheSync.MenuCacheSync) error {
 
 	localizer := i18n.NewLocalizer(i18nBundle, userLang)
 	account := "tg" + strconv.FormatInt(tgUpdate.UserId, 10)
@@ -108,12 +110,13 @@ func handleWithdrawCheckPassword(ctx context.Context, b *bot.Bot, tgUpdate *base
 	if userResp != nil && userResp.User != nil && userResp.User.PayPwd != "" {
 		// 已设置支付密码，继续检测实名
 		return handleWithdrawCheckRealName(ctx, b, tgUpdate, userLang, rpc, dBOperator, i18nBundle,
-			companyId, agentId, tgBotCache, userId)
+			companyId, agentId, tgBotCache, userId, withdrawMenuID, companyUrls, menuCacheSync)
 	}
 
 	// 未设置支付密码，进入设置流程
 	session := &cache.WithdrawSession{
 		Step:      base.WithdrawStepPassword1,
+		MenuID:    withdrawMenuID,
 		CreatedAt: time.Now().Unix(),
 	}
 	tgBotCache.SetWithdrawSession(ctx, tgUpdate.UserId, session)
@@ -133,37 +136,100 @@ func handleWithdrawCheckPassword(ctx context.Context, b *bot.Bot, tgUpdate *base
 // handleWithdrawCheckRealName 检测实名认证
 func handleWithdrawCheckRealName(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string,
 	rpc *rpcclient.RpcClient, dBOperator *db.DBOperator, i18nBundle *i18n.Bundle,
-	companyId, agentId int64, tgBotCache cache.TgBotCache, userId int64) error {
+	companyId, agentId int64, tgBotCache cache.TgBotCache, userId int64, withdrawMenuID int64,
+	companyUrls []string, menuCacheSync *cacheSync.MenuCacheSync) error {
 
 	localizer := i18n.NewLocalizer(i18nBundle, userLang)
 	account := "tg" + strconv.FormatInt(tgUpdate.UserId, 10)
 	userResp, _ := rpc.GetUserRpcClient().GetUserInfoByAccount(ctx, &users.AccountRequest{Account: account, CompanyId: companyId})
-	// name是否为空判断实名
-	if userResp != nil && userResp.User != nil && userResp.User.NickName != "" {
+	// nickName birthday gender 都有值则为实名状态
+	if userResp != nil && userResp.User != nil && userResp.User.NickName != "" && userResp.User.Birthday != "" && userResp.User.Gender != 0 {
 		// 已实名认证，进入提款
 		return handleWithdrawShowPage(ctx, b, tgUpdate, userLang, rpc, dBOperator, i18nBundle,
 			companyId, agentId, tgBotCache, userId)
 	}
 
-	// 未实名，显示提示+按钮
-	realNameText := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawSetRealName})
-	btnText := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawSetRealNameButton})
+	menuID := withdrawMenuID
+	if menuID == 0 {
+		if sess, sErr := tgBotCache.GetWithdrawSession(ctx, tgUpdate.UserId); sErr == nil && sess != nil {
+			menuID = sess.MenuID
+		}
+	}
 
+	realNameText := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawSetRealName})
+	btnTextFallback := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawSetRealNameButton})
 	callbackData := mustEncrypt(
 		fmt.Sprintf("%srealname_input", base.WithdrawCallbackPrefix),
 		tgUpdate.UserChatId,
 	)
-
-	_, _ = b.SendMessage(ctx, &bot.SendMessageParams{
-		ChatID: tgUpdate.UserChatId,
-		Text:   realNameText,
-		ReplyMarkup: &models.InlineKeyboardMarkup{
-			InlineKeyboard: [][]models.InlineKeyboardButton{
-				{{Text: btnText, CallbackData: callbackData}},
-			},
+	callbackKeyboard := &models.InlineKeyboardMarkup{
+		InlineKeyboard: [][]models.InlineKeyboardButton{
+			{{Text: btnTextFallback, CallbackData: callbackData}},
 		},
+	}
+
+	var menuContent *model.TgBotMenuContent
+	if menuID > 0 && (menuCacheSync != nil || dBOperator != nil) {
+		if menuCacheSync != nil {
+			if item, mErr := menuCacheSync.GetMenuItem(ctx, menuID); mErr == nil && item != nil && item.Content != nil {
+				menuContent = item.Content
+			}
+		}
+		if menuContent == nil && dBOperator != nil {
+			if mc, dbErr := dBOperator.TgBotMenuContentsDao.FindByMenuID(ctx, menuID); dbErr == nil {
+				menuContent = mc
+			}
+		}
+	}
+
+	var url string
+	if menuContent != nil {
+		for _, content := range menuContent.Content {
+			if base.CorrectLangType(content.LangType) == userLang {
+				url = strings.TrimSpace(content.Url)
+				break
+			}
+		}
+		if url == "" && len(menuContent.Content) > 0 {
+			url = strings.TrimSpace(menuContent.Content[0].Url)
+		}
+		if url == "" {
+			url = strings.TrimSpace(menuContent.Url)
+		}
+	}
+
+	btnLabel := btnTextFallback
+	if menuID > 0 && dBOperator != nil {
+		if m, mErr := dBOperator.TgBotMenusDao.FindOne(ctx, menuID); mErr == nil && m != nil && strings.TrimSpace(m.Name) != "" {
+			btnLabel = strings.TrimSpace(m.Name)
+		}
+	}
+
+	if url != "" {
+		url = finalizeWebJumpURLForCompany(ctx, url, tgUpdate, companyId, agentId, companyUrls)
+		clickBelow := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.ClickButtonBelow})
+		var inlineButton models.InlineKeyboardButton
+		if strings.HasPrefix(url, "https://t.me/") {
+			inlineButton = models.InlineKeyboardButton{Text: btnLabel, URL: url}
+		} else {
+			inlineButton = models.InlineKeyboardButton{Text: btnLabel, WebApp: &models.WebAppInfo{URL: url}}
+		}
+		_, err := b.SendMessage(ctx, &bot.SendMessageParams{
+			ChatID: tgUpdate.UserChatId,
+			Text:   clickBelow,
+			ReplyMarkup: &models.InlineKeyboardMarkup{
+				InlineKeyboard: [][]models.InlineKeyboardButton{{inlineButton}},
+			},
+		})
+		return err
+	}
+
+	_, err := b.SendMessage(ctx, &bot.SendMessageParams{
+		ChatID:      tgUpdate.UserChatId,
+		Text:        realNameText,
+		ReplyMarkup: callbackKeyboard,
 	})
-	return nil
+	return err
 }
 
 // ============================================================
@@ -282,7 +348,7 @@ func handleWithdrawShowPage(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUp
 // HandleWithdrawTextInput 处理提款流程中的文本输入（由 bothandler 调用）
 func HandleWithdrawTextInput(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string,
 	rpc *rpcclient.RpcClient, dBOperator *db.DBOperator, i18nBundle *i18n.Bundle,
-	companyId, agentId int64, tgBotCache cache.TgBotCache) error {
+	companyId, agentId int64, tgBotCache cache.TgBotCache, companyUrls []string, menuCacheSync *cacheSync.MenuCacheSync) error {
 
 	// 获取会话
 	session, err := tgBotCache.GetWithdrawSession(ctx, tgUpdate.UserId)
@@ -316,13 +382,13 @@ func HandleWithdrawTextInput(ctx context.Context, b *bot.Bot, tgUpdate *base.TgU
 
 	switch session.Step {
 	case base.WithdrawStepPhone:
-		return handleWithdrawPhoneInput(ctx, b, tgUpdate, userLang, rpc, i18nBundle, companyId, tgBotCache, userId, session)
+		return handleWithdrawPhoneInput(ctx, b, tgUpdate, userLang, rpc, i18nBundle, companyId, agentId, tgBotCache, userId, session, companyUrls, menuCacheSync)
 
 	case base.WithdrawStepPassword1:
 		return handleWithdrawPassword1Input(ctx, b, tgUpdate, userLang, rpc, i18nBundle, companyId, tgBotCache, userId, session)
 
 	case base.WithdrawStepPassword2:
-		return handleWithdrawPassword2Input(ctx, b, tgUpdate, userLang, rpc, i18nBundle, companyId, tgBotCache, userId, session)
+		return handleWithdrawPassword2Input(ctx, b, tgUpdate, userLang, rpc, dBOperator, i18nBundle, companyId, agentId, tgBotCache, userId, session, companyUrls, menuCacheSync)
 
 	case base.WithdrawStepRealName:
 		return handleWithdrawRealNameInput(ctx, b, tgUpdate, userLang, rpc, dBOperator, i18nBundle, companyId, tgBotCache, userId, session)
@@ -349,8 +415,9 @@ func HandleWithdrawTextInput(ctx context.Context, b *bot.Bot, tgUpdate *base.TgU
 
 // Step 2: 手机号输入
 func handleWithdrawPhoneInput(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string,
-	rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle, companyId int64,
-	tgBotCache cache.TgBotCache, userId int64, session *cache.WithdrawSession) error {
+	rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle, companyId, agentId int64,
+	tgBotCache cache.TgBotCache, userId int64, session *cache.WithdrawSession,
+	companyUrls []string, menuCacheSync *cacheSync.MenuCacheSync) error {
 
 	localizer := i18n.NewLocalizer(i18nBundle, userLang)
 	phone, normOK := normalizeWithdrawPhoneInput(tgUpdate.Text)
@@ -405,7 +472,7 @@ func handleWithdrawPhoneInput(ctx context.Context, b *bot.Bot, tgUpdate *base.Tg
 
 	// 进入支付密码设置
 	return handleWithdrawCheckPassword(ctx, b, tgUpdate, userLang, rpc, nil, i18nBundle,
-		companyId, 0, tgBotCache, userId)
+		companyId, agentId, tgBotCache, userId, session.MenuID, companyUrls, menuCacheSync)
 }
 
 // Step 3: 第一次输入支付密码
@@ -442,8 +509,9 @@ func handleWithdrawPassword1Input(ctx context.Context, b *bot.Bot, tgUpdate *bas
 
 // Step 4: 再次输入支付密码
 func handleWithdrawPassword2Input(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string,
-	rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle, companyId int64,
-	tgBotCache cache.TgBotCache, userId int64, session *cache.WithdrawSession) error {
+	rpc *rpcclient.RpcClient, dBOperator *db.DBOperator, i18nBundle *i18n.Bundle, companyId, agentId int64,
+	tgBotCache cache.TgBotCache, userId int64, session *cache.WithdrawSession,
+	companyUrls []string, menuCacheSync *cacheSync.MenuCacheSync) error {
 
 	localizer := i18n.NewLocalizer(i18nBundle, userLang)
 	password := strings.TrimSpace(tgUpdate.Text)
@@ -479,8 +547,8 @@ func handleWithdrawPassword2Input(ctx context.Context, b *bot.Bot, tgUpdate *bas
 	})
 
 	// 进入实名认证检测
-	return handleWithdrawCheckRealName(ctx, b, tgUpdate, userLang, rpc, nil, i18nBundle,
-		companyId, 0, tgBotCache, userId)
+	return handleWithdrawCheckRealName(ctx, b, tgUpdate, userLang, rpc, dBOperator, i18nBundle,
+		companyId, agentId, tgBotCache, userId, session.MenuID, companyUrls, menuCacheSync)
 }
 
 // Step 5: 实名认证输入
@@ -775,32 +843,32 @@ func handleWithdrawSubmit(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpda
 	// 清除会话
 	tgBotCache.DeleteWithdrawSession(ctx, tgUpdate.UserId)
 
-	// 读取完成信息（ExtraContent）+ 模板解析
+	// 读取完成信息（ExtraContent）：与信息菜单同一套解析（多语言 + 模板 + makeStartLinkCopyable）
 	successText := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawSubmitResult})
-
+	var msgEntities []models.MessageEntity
+	fromMenuExtra := false
 	if session.MenuID > 0 && dBOperator != nil {
 		menuContent, contentErr := dBOperator.TgBotMenuContentsDao.FindByMenuID(ctx, session.MenuID)
 		if contentErr == nil && menuContent != nil && len(menuContent.ExtraContent) > 0 {
-			for _, content := range menuContent.ExtraContent {
-				langType := base.CorrectLangType(content.LangType)
-				if langType == userLang && content.Text != "" {
-					successText = content.Text
-					break
-				}
-			}
-			// 处理模板 {{function_key}}
-			botInfo, botErr := dBOperator.TgBotTokensDao.FindByToken(ctx, b.Token())
-			if botErr == nil && botInfo != nil {
-				successText = processFunctionTemplate(ctx, successText, tgUpdate, dBOperator, companyId, rpc, i18nBundle, userLang, botInfo)
+			botInfo, _ := dBOperator.TgBotTokensDao.FindByToken(ctx, b.Token())
+			if t, ents := formatMenuContentDetailForSend(ctx, menuContent.ExtraContent, userLang, companyId, tgUpdate, dBOperator, rpc, i18nBundle, botInfo); t != "" {
+				successText = t
+				msgEntities = ents
+				fromMenuExtra = true
 			}
 		}
 	}
-
-	text, _ := makeStartLinkCopyable(successText)
-	_, err = b.SendMessage(ctx, &bot.SendMessageParams{
+	if !fromMenuExtra {
+		successText, msgEntities = makeStartLinkCopyable(successText)
+	}
+	sendParams := &bot.SendMessageParams{
 		ChatID: tgUpdate.UserChatId,
-		Text:   text,
-	})
+		Text:   successText,
+	}
+	if len(msgEntities) > 0 {
+		sendParams.Entities = msgEntities
+	}
+	_, err = b.SendMessage(ctx, sendParams)
 	return nil
 }
 
@@ -1016,30 +1084,34 @@ func sendWithdrawAmountPrompt(ctx context.Context, b *bot.Bot, tgUpdate *base.Tg
 			"Currency": cur,
 		},
 	})
+	var promptEntities []models.MessageEntity
+	fromMenuContent := false
 	if session.MenuID > 0 && dBOperator != nil {
 		menuContent, contentErr := dBOperator.TgBotMenuContentsDao.FindByMenuID(ctx, session.MenuID)
 		if contentErr == nil && menuContent != nil && len(menuContent.Content) > 0 {
-			for _, content := range menuContent.Content {
-				langType := base.CorrectLangType(content.LangType)
-				if langType == userLang && content.Text != "" {
-					prompt = content.Text
-					break
-				}
-			}
-			botInfo, botErr := dBOperator.TgBotTokensDao.FindByToken(ctx, b.Token())
-			if botErr == nil && botInfo != nil {
-				prompt = processFunctionTemplate(ctx, prompt, tgUpdate, dBOperator, companyId, rpc, i18nBundle, userLang, botInfo)
+			botInfo, _ := dBOperator.TgBotTokensDao.FindByToken(ctx, b.Token())
+			if t, ents := formatMenuContentDetailForSend(ctx, menuContent.Content, userLang, companyId, tgUpdate, dBOperator, rpc, i18nBundle, botInfo); t != "" {
+				prompt = t
+				promptEntities = ents
+				fromMenuContent = true
 			}
 		}
+	}
+	if !fromMenuContent {
+		prompt, promptEntities = makeStartLinkCopyable(prompt)
 	}
 
 	session.Step = base.WithdrawStepAmount
 	tgBotCache.SetWithdrawSession(ctx, tgUpdate.UserId, session)
 
-	_, err := b.SendMessage(ctx, &bot.SendMessageParams{
+	sendParams := &bot.SendMessageParams{
 		ChatID: tgUpdate.UserChatId,
 		Text:   prompt,
-	})
+	}
+	if len(promptEntities) > 0 {
+		sendParams.Entities = promptEntities
+	}
+	_, err := b.SendMessage(ctx, sendParams)
 	return err
 }
 

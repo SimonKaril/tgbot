@@ -118,10 +118,31 @@ func DefaultMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct,
 		return handleTopupMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, rpc, i18nBundle, companyId, agentId)
 	case base.MenuTypeWithdraw:
 		// 提款类型菜单
-		return handleWithdrawMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, rpc, i18nBundle, companyId, agentId, tgBotCache)
+		return handleWithdrawMenu(ctx, b, tgUpdate, userLang, dBOperator, matchedMenu, rpc, i18nBundle, companyId, agentId, tgBotCache, companyUrls, menuCacheSync)
 	default:
 		return nil
 	}
+}
+
+// formatMenuContentDetailForSend 与信息菜单一致：从多语言 ContentDetail 中取当前语言正文，若 botInfo 非空则走 processFunctionTemplate，再 makeStartLinkCopyable。
+// botInfo 为 nil 时跳过模板替换（提款等场景的容错）。未匹配到语言或正文为空时返回 ("", nil)。
+func formatMenuContentDetailForSend(ctx context.Context, details []model.ContentDetail, userLang string, companyID int64,
+	tgUpdate *base.TgUpdateStruct, dBOperator *db.DBOperator, rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle, botInfo *model.TgBotToken) (string, []models.MessageEntity) {
+	var raw string
+	for _, content := range details {
+		langType := base.CorrectLangType(content.LangType)
+		if langType == userLang {
+			raw = content.Text
+			break
+		}
+	}
+	if raw == "" {
+		return "", nil
+	}
+	if botInfo != nil {
+		raw = processFunctionTemplate(ctx, raw, tgUpdate, dBOperator, companyID, rpc, i18nBundle, userLang, botInfo)
+	}
+	return makeStartLinkCopyable(raw)
 }
 
 // 处理信息类型菜单
@@ -161,24 +182,8 @@ func handleInformationMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpd
 	logx.WithContext(ctx).Infof("handleInformationMenu: Menu ID: %d, Content Type: %d, Content Items: %+v",
 		menu.ID, menuContent.ContentType, menuContent.Content)
 
-	// 遍历所有内容寻找用户语言对应的文本
-	var text string
-
-	for _, content := range menuContent.Content {
-		langType := base.CorrectLangType(content.LangType)
-		if langType == userLang {
-			text = content.Text
-			logx.WithContext(ctx).Infof("handleInformationMenu: Found content for language: %s", userLang)
-			break
-		}
-	}
-
-	logx.WithContext(ctx).Infof("handleInformationMenu: Content type is 2 (function template), processing templates in text")
-	logx.WithContext(ctx).Infof("handleInformationMenu: Content before text(%s)", text)
-	// 处理模板中的功能标记 {{function_key}}
-	text = processFunctionTemplate(ctx, text, tgUpdate, dBOperator, menu.CompanyID, rpc, i18nBundle, userLang, botInfo)
-	logx.WithContext(ctx).Infof("handleInformationMenu: Content after text(%s)", text)
-	text, entities := makeStartLinkCopyable(text)
+	text, entities := formatMenuContentDetailForSend(ctx, menuContent.Content, userLang, menu.CompanyID, tgUpdate, dBOperator, rpc, i18nBundle, botInfo)
+	logx.WithContext(ctx).Infof("handleInformationMenu: Content after format text(%s)", text)
 	// 发送菜单内容给用户
 	params := &bot.SendMessageParams{
 		ChatID: tgUpdate.UserChatId,
@@ -692,6 +697,28 @@ func handleSubMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 	return nil
 }
 
+// finalizeWebJumpURLForCompany 与 handleWebLinkMenu 内逻辑一致：若 url 的 host 落在 companyUrls 内则替换为带 hash 的 SSO 前缀并拼接路径。
+func finalizeWebJumpURLForCompany(ctx context.Context, url string, tgUpdate *base.TgUpdateStruct, companyId, agentId int64, companyUrls []string) string {
+	urlStrs := extractDomainByString(url)
+	if len(urlStrs) > 0 {
+		for _, companyDomain := range companyUrls {
+			if companyDomain == urlStrs[0] {
+				url = HashUrl(tgUpdate.UserId, companyId, agentId, tgUpdate.UserName, tgUpdate.FirstName,
+					tgUpdate.LastName, tgUpdate.LangCode, tgUpdate.InitLangCode, companyDomain)
+				direct := "/"
+				if len(urlStrs) > 1 {
+					direct = strings.Join(urlStrs[1:], "/")
+					direct = netUrl.QueryEscape(direct)
+				}
+				url = url + direct
+				logx.WithContext(ctx).Infof("finalizeWebJumpURLForCompany result url(%s)", url)
+				break
+			}
+		}
+	}
+	return url
+}
+
 // 处理网页链接类型菜单
 func handleWebLinkMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string,
 	dBOperator *db.DBOperator, menu *model.TgBotMenu, i18nBundle *i18n.Bundle, companyUrls []string, companyId, agentId int64,
@@ -738,24 +765,7 @@ func handleWebLinkMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateS
 	clickButtonBelow := i18n.NewLocalizer(i18nBundle, userLang).MustLocalize(&i18n.LocalizeConfig{
 		MessageID: base.ClickButtonBelow,
 	})
-	urlStrs := extractDomainByString(url)
-	if len(urlStrs) > 0 {
-		for _, companyDomain := range companyUrls {
-			if companyDomain == urlStrs[0] {
-				url = HashUrl(tgUpdate.UserId, companyId, agentId, tgUpdate.UserName, tgUpdate.FirstName,
-					tgUpdate.LastName, tgUpdate.LangCode, tgUpdate.InitLangCode, companyDomain)
-				direct := "/"
-				// 将urlStrs除第一个值外的所有值用/拼接到url后面
-				if len(urlStrs) > 1 {
-					direct = strings.Join(urlStrs[1:], "/")
-					direct = netUrl.QueryEscape(direct)
-				}
-				url = url + direct
-				logx.WithContext(ctx).Infof("SendStartMenu result url(%s)", url)
-				break
-			}
-		}
-	}
+	url = finalizeWebJumpURLForCompany(ctx, url, tgUpdate, companyId, agentId, companyUrls)
 	logx.WithContext(ctx).Infof("handleWebLinkMenu url(%s) companyUrls(%+v)", url, companyUrls)
 	var inlineButton models.InlineKeyboardButton
 	if strings.HasPrefix(url, "https://t.me/") {
