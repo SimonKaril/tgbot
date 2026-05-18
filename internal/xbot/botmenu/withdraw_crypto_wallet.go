@@ -29,7 +29,7 @@ func withdrawCryptoAccountButtonLabel(alias, addr string) string {
 	if a == "" {
 		a = addr
 	}
-	return truncateWithdrawButtonText(fmt.Sprintf("【%s%s】", a, addr))
+	return truncateWithdrawButtonText(fmt.Sprintf("【%s】", a))
 }
 
 const withdrawInlineButtonMaxRunes = 48
