@@ -533,6 +533,7 @@ func handleThirdPartyChannel(ctx context.Context, b *bot.Bot, tgUpdate *base.TgU
 	}
 	logx.WithContext(ctx).Infof("CreateDepositOrderRequest (%v)", req)
 	order, err := rpc.GetCashflowClient().CreateDepositOrder(ctx, req)
+	logx.WithContext(ctx).Infof("CreateDepositOrder resp (%v)", order)
 	if err != nil {
 		logx.WithContext(ctx).Errorf("CreateDepositOrder err (%v) resp (%v)", err, order)
 	}
