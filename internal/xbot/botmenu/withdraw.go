@@ -1021,7 +1021,7 @@ func sendWithdrawAddressStep(ctx context.Context, b *bot.Bot, tgUpdate *base.TgU
 		for _, account := range cryptoAccounts {
 			addr := ""
 			if account.Fields != nil {
-				if val, ok := account.Fields["CoinsUrl"]; ok {
+				if val, ok := account.Fields["value"]; ok {
 					addr = strings.TrimSpace(val)
 				}
 			}

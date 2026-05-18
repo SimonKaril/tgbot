@@ -25,7 +25,7 @@
 	"withdraw_enter_pay_password": "Por favor, introduzca la contraseña de pago.",
 	"withdraw_reenter_pay_password": "Por favor, vuelva a introducir la contraseña de pago.",
 	"withdraw_pay_password_set_success": "¡Contraseña de pago configurada con éxito!",
-	"withdraw_default_prompt": "Saldo de la cuenta: {{.Balance}} {{.Currency}}\nPor favor, introduzca el monto de retiro (solo números; se permite punto decimal).",
+	"withdraw_default_prompt": "Saldo de la cuenta: {{.Balance}} {{.Currency}}\nPor favor, introduzca el monto de retiro (solo números enteros).",
 	"withdraw_select_crypto_address": "Seleccione una billetera de retiro (dirección cripto).",
 	"withdraw_enter_crypto_address": "Introduzca su dirección de retiro cripto (se guardará en su cuenta para la próxima vez).",
 	"withdraw_format_error": "Formato incorrecto. Por favor, inténtelo de nuevo.",

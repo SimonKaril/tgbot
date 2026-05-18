@@ -83,7 +83,7 @@
 	"withdraw_enter_pay_password": "请输入支付密码！",
 	"withdraw_reenter_pay_password": "请再次输入支付密码！",
 	"withdraw_pay_password_set_success": "支付密码设置成功！",
-	"withdraw_default_prompt": "账户余额：{{.Balance}} {{.Currency}}\n请输入提现金额（仅支持数字，可使用小数点）。",
+	"withdraw_default_prompt": "账户余额：{{.Balance}} {{.Currency}}\n请输入提现金额（仅支持整数）。",
 	"withdraw_select_crypto_address": "请选择提现钱包（虚拟币地址）",
 	"withdraw_enter_crypto_address": "请输入虚拟币提现地址（将保存到您的账户，下次可直接选择）",
 	"withdraw_format_error": "格式错误，请重试。",

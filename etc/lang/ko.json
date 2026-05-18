@@ -25,7 +25,7 @@
 	"withdraw_enter_pay_password": "결제 비밀번호를 입력해주세요.",
 	"withdraw_reenter_pay_password": "결제 비밀번호를 다시 입력해주세요.",
 	"withdraw_pay_password_set_success": "결제 비밀번호가 설정되었습니다!",
-	"withdraw_default_prompt": "계정 잔액: {{.Balance}} {{.Currency}}\n출금 금액을 입력해주세요 (숫자만 가능, 소수점 사용 가능).",
+	"withdraw_default_prompt": "계정 잔액: {{.Balance}} {{.Currency}}\n출금 금액을 입력해주세요 (정수만 가능).",
 	"withdraw_select_crypto_address": "출금 지갑(암호화폐 주소)을 선택해주세요.",
 	"withdraw_enter_crypto_address": "암호화폐 출금 주소를 입력해주세요 (다음에 바로 선택할 수 있도록 계정에 저장됩니다).",
 	"withdraw_format_error": "형식이 올바르지 않습니다. 다시 시도해주세요.",

@@ -84,7 +84,7 @@
 	"withdraw_enter_pay_password": "Vui lòng nhập mật khẩu thanh toán.",
 	"withdraw_reenter_pay_password": "Vui lòng nhập lại mật khẩu thanh toán.",
 	"withdraw_pay_password_set_success": "Đặt mật khẩu thanh toán thành công!",
-	"withdraw_default_prompt": "Số dư tài khoản: {{.Balance}} {{.Currency}}\nVui lòng nhập số tiền rút (chỉ chữ số; cho phép dấu thập phân).",
+	"withdraw_default_prompt": "Số dư tài khoản: {{.Balance}} {{.Currency}}\nVui lòng nhập số tiền rút (chỉ hỗ trợ số nguyên).",
 	"withdraw_select_crypto_address": "Chọn ví rút (địa chỉ tiền mã hóa).",
 	"withdraw_enter_crypto_address": "Nhập địa chỉ rút tiền mã hóa (sẽ được lưu vào tài khoản để lần sau chọn nhanh).",
 	"withdraw_format_error": "Sai định dạng, vui lòng thử lại.",
