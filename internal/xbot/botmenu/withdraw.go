@@ -799,9 +799,21 @@ func handleWithdrawSubmit(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpda
 	logx.WithContext(ctx).Infof("RPC GetUserInfoByUserId req: %+v, userId: %d", reqGetUserInfoByUserId4, userId)
 	userInfoResp, err := rpc.GetUserRpcClient().GetUserInfoByUserId(ctx, reqGetUserInfoByUserId4)
 	logx.WithContext(ctx).Infof("RPC GetUserInfoByUserId resp: %+v, err: %v, userId: %d", userInfoResp, err, userId)
-	if err == nil && userInfoResp.BaseResp.Code == svcErr.Success && userInfoResp.User != nil {
-		defaultCurrency = strings.TrimSpace(userInfoResp.User.DefaultCurrency)
+	if err != nil || userInfoResp == nil || userInfoResp.BaseResp.Code != svcErr.Success || userInfoResp.User == nil {
+		blockCode := int32(0)
+		if userInfoResp != nil && userInfoResp.BaseResp != nil {
+			blockCode = userInfoResp.BaseResp.Code
+		}
+		handleCashflowCreateOrderFailure(ctx, b, tgUpdate.UserChatId, localizer, blockCode, err,
+			"handleWithdrawSubmit GetUserInfoByUserId", true)
+		return nil
 	}
+	if blockCode, blocked := cashflowUserStatusBlockCode(userInfoResp.User.Status, true); blocked {
+		handleCashflowCreateOrderFailure(ctx, b, tgUpdate.UserChatId, localizer, blockCode, nil,
+			"handleWithdrawSubmit pre-check user status", true)
+		return nil
+	}
+	defaultCurrency = strings.TrimSpace(userInfoResp.User.DefaultCurrency)
 
 	orderCurrency := strings.TrimSpace(session.WithdrawCurrency)
 	if orderCurrency == "" {
@@ -822,6 +834,7 @@ func handleWithdrawSubmit(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpda
 	companyResp, _ := rpc.GetUserRpcClient().GetUserInfoByUserId(ctx, &users.GetUserInfoByUserIdRequest{UserId: companyId})
 	logx.WithContext(ctx).Infof("GetGlobalWithdrawSetting resp(%v)", resp)
 	logx.WithContext(ctx).Infof("GetUserInfoByUserId resp(%v)", companyResp)
+
 	// 调用 cashflow CreateWithdrawOrder 提交提款
 	reqCreateWithdrawOrder := &cashFlow.CreateWithdrawOrderRequest{
 		Amount:                  session.Amount,
@@ -854,6 +867,7 @@ func handleWithdrawSubmit(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpda
 	fromMenuExtra := false
 	if session.MenuID > 0 && dBOperator != nil {
 		menuContent, contentErr := dBOperator.TgBotMenuContentsDao.FindByMenuID(ctx, session.MenuID)
+		logx.WithContext(ctx).Infof("FindByMenuID menuContent(%v)", menuContent)
 		if contentErr == nil && menuContent != nil && len(menuContent.ExtraContent) > 0 {
 			botInfo, _ := dBOperator.TgBotTokensDao.FindByToken(ctx, b.Token())
 			if t, ents := formatMenuContentDetailForSend(ctx, menuContent.ExtraContent, userLang, companyId, tgUpdate, dBOperator, rpc, i18nBundle, botInfo); t != "" {

@@ -449,9 +449,13 @@ func handleSelfOperatedChannel(ctx context.Context, b *bot.Bot, tgUpdate *base.T
 	}
 	account := "tg" + strconv.FormatInt(tgUpdate.UserId, 10)
 	userResp, err := rpc.GetUserRpcClient().GetUserInfoByAccount(ctx, &users.AccountRequest{Account: account, CompanyId: companyId})
-	if err != nil || userResp.BaseResp.Code != svcErr.Success {
-		logx.WithContext(ctx).Errorf("createTemplateFunctions getUserInfoByAccount error: %+v", err)
-		userResp.User.Id = 0
+	if err != nil || userResp == nil || userResp.BaseResp.Code != svcErr.Success || userResp.User == nil || userResp.User.Id == 0 {
+		logx.WithContext(ctx).Errorf("handleSelfOperatedChannel getUserInfoByAccount error: %+v", err)
+		return err
+	}
+	if abortIfUserBlockedBeforeCashflowOrder(ctx, rpc, b, tgUpdate.UserChatId, localizer, userResp.User.Id, false, false,
+		"handleSelfOperatedChannel pre-check user status") {
+		return nil
 	}
 	//创建充值订单
 	req := &cashFlow.CreateDepositOrderRequest{
@@ -504,6 +508,14 @@ func handleThirdPartyChannel(ctx context.Context, b *bot.Bot, tgUpdate *base.TgU
 	redirectingText := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.TopupRedirecting})
 	account := "tg" + strconv.FormatInt(tgUpdate.UserId, 10)
 	userResp, err := rpc.GetUserRpcClient().GetUserInfoByAccount(ctx, &users.AccountRequest{Account: account, CompanyId: companyId})
+	if err != nil || userResp == nil || userResp.BaseResp.Code != svcErr.Success || userResp.User == nil || userResp.User.Id == 0 {
+		logx.WithContext(ctx).Errorf("handleThirdPartyChannel getUserInfoByAccount error: %+v", err)
+		return err
+	}
+	if abortIfUserBlockedBeforeCashflowOrder(ctx, rpc, b, tgUpdate.UserChatId, localizer, userResp.User.Id, false, false,
+		"handleThirdPartyChannel pre-check user status") {
+		return nil
+	}
 	req := &cashFlow.CreateDepositOrderRequest{
 		Amount:          amount,
 		UserId:          userResp.User.Id,

@@ -2,19 +2,22 @@ package botmenu
 
 import (
 	"context"
+	"fmt"
 
 	"git.168tzi.com/cash/common/protocol/cashFlow"
+	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/tgbot/internal/base"
+	"git.168tzi.com/cash/tgbot/internal/rpcclient"
 	"github.com/go-telegram/bot"
 	"github.com/nicksnyder/go-i18n/v2/i18n"
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
 const (
-	cashflowCodeTurnoverNotMet          int32 = 12103
-	cashflowCodeWithdrawAccountAbnormal int32 = 12107
-	cashflowCodeDepositAccountAbnormal  int32 = 12137
+	cashflowCodeTurnoverNotMet          = svcErr.SvcErrorInsufficientAmountFlow // 12103 流水不足（仅建单后）
+	cashflowCodeWithdrawAccountAbnormal = svcErr.SvcErrorUserNotAllowWithdraw   // 12107
+	cashflowCodeDepositAccountAbnormal  = svcErr.SvcErrorUserDepositNotAllow    // 12137
 )
 
 type cashflowBaseRespGetter interface {
@@ -101,4 +104,55 @@ func handleCashflowCreateOrderFailure(ctx context.Context, b *bot.Bot, chatID in
 		return
 	}
 	notifyCashflowCreateOrderErrorByCode(ctx, b, chatID, localizer, code)
+}
+
+// cashflowUserStatusBlockCode 建单前按账号状态拦截（流水 12103 不在此处理，由建单后 cashflow 返回）。
+func cashflowUserStatusBlockCode(status users.UserStatus, forWithdraw bool) (int32, bool) {
+	switch status {
+	case users.UserStatus_UserStatusFreezeFunds, users.UserStatus_UserStatusDeactivated, users.UserStatus_UserStatusAbnormal:
+		if forWithdraw {
+			return cashflowCodeWithdrawAccountAbnormal, true
+		}
+		return cashflowCodeDepositAccountAbnormal, true
+	case users.UserStatus_UserStatusPauseWithdraw:
+		if forWithdraw {
+			return cashflowCodeWithdrawAccountAbnormal, true
+		}
+		return 0, false
+	default:
+		return 0, false
+	}
+}
+
+// checkUserBeforeCashflowOrder 建单前查询用户状态；allowed=false 时 blockCode 为应提示的业务码。
+func checkUserBeforeCashflowOrder(ctx context.Context, rpc *rpcclient.RpcClient, userId int64, forWithdraw bool) (blockCode int32, rpcErr error, allowed bool) {
+	if userId <= 0 {
+		return 0, fmt.Errorf("invalid user id"), false
+	}
+	resp, err := rpc.GetUserRpcClient().GetUserInfoByUserId(ctx, &users.GetUserInfoByUserIdRequest{UserId: userId})
+	if err != nil {
+		return 0, err, false
+	}
+	if resp == nil || resp.GetBaseResp() == nil || resp.GetBaseResp().GetCode() != svcErr.Success || resp.GetUser() == nil {
+		code := int32(0)
+		if resp != nil && resp.GetBaseResp() != nil {
+			code = resp.GetBaseResp().GetCode()
+		}
+		return code, fmt.Errorf("get user info failed"), false
+	}
+	if code, blocked := cashflowUserStatusBlockCode(resp.GetUser().GetStatus(), forWithdraw); blocked {
+		return code, nil, false
+	}
+	return 0, nil, true
+}
+
+// abortIfUserBlockedBeforeCashflowOrder 建单前校验用户状态；若应拦截则发提示并返回 true。
+func abortIfUserBlockedBeforeCashflowOrder(ctx context.Context, rpc *rpcclient.RpcClient, b *bot.Bot, chatID int64,
+	localizer *i18n.Localizer, userId int64, forWithdraw bool, useHint bool, logPrefix string) bool {
+	blockCode, rpcErr, allowed := checkUserBeforeCashflowOrder(ctx, rpc, userId, forWithdraw)
+	if allowed {
+		return false
+	}
+	handleCashflowCreateOrderFailure(ctx, b, chatID, localizer, blockCode, rpcErr, logPrefix, useHint)
+	return true
 }
