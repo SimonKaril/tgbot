@@ -83,7 +83,7 @@
 	"withdraw_enter_pay_password": "Please enter your payment password.",
 	"withdraw_reenter_pay_password": "Please re-enter your payment password.",
 	"withdraw_pay_password_set_success": "Payment password set successfully!",
-	"withdraw_default_prompt": "Account balance: {{.Balance}} {{.Currency}}\nPlease enter the withdrawal amount (digits only; decimal point allowed).",
+	"withdraw_default_prompt": "Account balance: {{.Balance}} {{.Currency}}\nPlease enter the withdrawal amount (whole numbers only).",
 	"withdraw_select_crypto_address": "Select a withdrawal wallet (crypto address).",
 	"withdraw_enter_crypto_address": "Enter your crypto withdrawal address (it will be saved to your account for next time).",
 	"withdraw_format_error": "Invalid format. Please try again.",
