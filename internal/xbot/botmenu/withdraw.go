@@ -148,7 +148,7 @@ func handleWithdrawCheckRealName(ctx context.Context, b *bot.Bot, tgUpdate *base
 	if userResp != nil && userResp.User != nil && userResp.User.NickName != "" && userResp.User.Birthday != "" && userResp.User.Gender != 0 {
 		// 已实名认证，进入提款
 		return handleWithdrawShowPage(ctx, b, tgUpdate, userLang, rpc, dBOperator, i18nBundle,
-			companyId, agentId, tgBotCache, userId)
+			companyId, agentId, tgBotCache, userId, withdrawMenuID)
 	}
 
 	menuID := withdrawMenuID
@@ -208,6 +208,12 @@ func handleWithdrawCheckRealName(ctx context.Context, b *bot.Bot, tgUpdate *base
 	}
 
 	if url != "" {
+		if menuID > 0 {
+			_ = tgBotCache.SetWithdrawSession(ctx, tgUpdate.UserId, &cache.WithdrawSession{
+				MenuID:    menuID,
+				CreatedAt: time.Now().Unix(),
+			})
+		}
 		url = finalizeWebJumpURLForCompany(ctx, url, tgUpdate, companyId, agentId, companyUrls)
 		clickBelow := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.ClickButtonBelow})
 		var inlineButton models.InlineKeyboardButton
@@ -226,12 +232,33 @@ func handleWithdrawCheckRealName(ctx context.Context, b *bot.Bot, tgUpdate *base
 		return err
 	}
 
+	if menuID > 0 {
+		_ = tgBotCache.SetWithdrawSession(ctx, tgUpdate.UserId, &cache.WithdrawSession{
+			MenuID:    menuID,
+			CreatedAt: time.Now().Unix(),
+		})
+	}
+
 	_, err := b.SendMessage(ctx, &bot.SendMessageParams{
 		ChatID:      tgUpdate.UserChatId,
 		Text:        realNameText,
 		ReplyMarkup: callbackKeyboard,
 	})
 	return err
+}
+
+// resolveWithdrawMenuID 解析提款流程关联的菜单 ID（内存 session → Redis → 调用方传入）。
+func resolveWithdrawMenuID(ctx context.Context, tgBotCache cache.TgBotCache, tgUserID int64, session *cache.WithdrawSession, fallback int64) int64 {
+	if session != nil && session.MenuID > 0 {
+		return session.MenuID
+	}
+	if fallback > 0 {
+		return fallback
+	}
+	if sess, err := tgBotCache.GetWithdrawSession(ctx, tgUserID); err == nil && sess != nil && sess.MenuID > 0 {
+		return sess.MenuID
+	}
+	return 0
 }
 
 // ============================================================
@@ -241,15 +268,12 @@ func handleWithdrawCheckRealName(ctx context.Context, b *bot.Bot, tgUpdate *base
 // handleWithdrawShowPage 显示提款说明，并进入「选币种 → 选地址 → 输入金额」流程
 func handleWithdrawShowPage(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string,
 	rpc *rpcclient.RpcClient, dBOperator *db.DBOperator, i18nBundle *i18n.Bundle,
-	companyId, agentId int64, tgBotCache cache.TgBotCache, userId int64) error {
+	companyId, agentId int64, tgBotCache cache.TgBotCache, userId int64, withdrawMenuID int64) error {
 
 	localizer := i18n.NewLocalizer(i18nBundle, userLang)
 
 	session, _ := tgBotCache.GetWithdrawSession(ctx, tgUpdate.UserId)
-	var menuID int64
-	if session != nil {
-		menuID = session.MenuID
-	}
+	menuID := resolveWithdrawMenuID(ctx, tgBotCache, tgUpdate.UserId, session, withdrawMenuID)
 
 	defaultCurrency := ""
 	reqGetUserInfoByUserId2 := &users.GetUserInfoByUserIdRequest{UserId: userId}
@@ -393,7 +417,7 @@ func HandleWithdrawTextInput(ctx context.Context, b *bot.Bot, tgUpdate *base.TgU
 		return handleWithdrawPassword2Input(ctx, b, tgUpdate, userLang, rpc, dBOperator, i18nBundle, companyId, agentId, tgBotCache, userId, session, companyUrls, menuCacheSync)
 
 	case base.WithdrawStepRealName:
-		return handleWithdrawRealNameInput(ctx, b, tgUpdate, userLang, rpc, dBOperator, i18nBundle, companyId, tgBotCache, userId, session)
+		return handleWithdrawRealNameInput(ctx, b, tgUpdate, userLang, rpc, dBOperator, i18nBundle, companyId, agentId, tgBotCache, userId, session)
 
 	case base.WithdrawStepCurrency:
 		localizer := i18n.NewLocalizer(i18nBundle, userLang)
@@ -555,7 +579,7 @@ func handleWithdrawPassword2Input(ctx context.Context, b *bot.Bot, tgUpdate *bas
 
 // Step 5: 实名认证输入
 func handleWithdrawRealNameInput(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string,
-	rpc *rpcclient.RpcClient, dBOperator *db.DBOperator, i18nBundle *i18n.Bundle, companyId int64,
+	rpc *rpcclient.RpcClient, dBOperator *db.DBOperator, i18nBundle *i18n.Bundle, companyId, agentId int64,
 	tgBotCache cache.TgBotCache, userId int64, session *cache.WithdrawSession) error {
 
 	realName := strings.TrimSpace(tgUpdate.Text)
@@ -585,8 +609,9 @@ func handleWithdrawRealNameInput(ctx context.Context, b *bot.Bot, tgUpdate *base
 	})
 
 	// 进入提款页面
+	withdrawMenuID := resolveWithdrawMenuID(ctx, tgBotCache, tgUpdate.UserId, session, 0)
 	return handleWithdrawShowPage(ctx, b, tgUpdate, userLang, rpc, dBOperator, i18nBundle,
-		companyId, 0, tgBotCache, userId)
+		companyId, agentId, tgBotCache, userId, withdrawMenuID)
 }
 
 // Step 7: 金额输入（地址与币种已选定）
@@ -858,6 +883,8 @@ func handleWithdrawSubmit(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpda
 		return nil
 	}
 
+	withdrawMenuID := resolveWithdrawMenuID(ctx, tgBotCache, tgUpdate.UserId, session, 0)
+
 	// 清除会话
 	tgBotCache.DeleteWithdrawSession(ctx, tgUpdate.UserId)
 
@@ -865,8 +892,8 @@ func handleWithdrawSubmit(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpda
 	successText := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawSubmitResult})
 	var msgEntities []models.MessageEntity
 	fromMenuExtra := false
-	if session.MenuID > 0 && dBOperator != nil {
-		menuContent, contentErr := dBOperator.TgBotMenuContentsDao.FindByMenuID(ctx, session.MenuID)
+	if withdrawMenuID > 0 && dBOperator != nil {
+		menuContent, contentErr := dBOperator.TgBotMenuContentsDao.FindByMenuID(ctx, withdrawMenuID)
 		logx.WithContext(ctx).Infof("FindByMenuID menuContent(%v)", menuContent)
 		if contentErr == nil && menuContent != nil && len(menuContent.ExtraContent) > 0 {
 			botInfo, _ := dBOperator.TgBotTokensDao.FindByToken(ctx, b.Token())
@@ -912,9 +939,14 @@ func HandleWithdrawCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUp
 
 	switch action {
 	case "realname_input":
-		// 进入实名输入流程
+		// 进入实名输入流程（保留菜单 ID，供提交成功后 ExtraContent 使用）
+		menuID := int64(0)
+		if prev, pErr := tgBotCache.GetWithdrawSession(ctx, tgUpdate.UserId); pErr == nil && prev != nil {
+			menuID = prev.MenuID
+		}
 		session := &cache.WithdrawSession{
 			Step:      base.WithdrawStepRealName,
+			MenuID:    menuID,
 			CreatedAt: time.Now().Unix(),
 		}
 		tgBotCache.SetWithdrawSession(ctx, tgUpdate.UserId, session)
