@@ -372,8 +372,6 @@ func handleTopupAmountCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.T
 	rpc *rpcclient.RpcClient, dBOperator *db.DBOperator, i18nBundle *i18n.Bundle,
 	companyId, agentId int64, amount string, configID int64, walletCurrency string, menuID int64, tgBotCache cache.TgBotCache) error {
 
-	clearTopupPending(ctx, tgBotCache, tgUpdate.UserId)
-
 	localizer := i18n.NewLocalizer(i18nBundle, userLang)
 
 	// 查询充值配置
@@ -392,27 +390,13 @@ func handleTopupAmountCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.T
 		logx.WithContext(ctx).Errorf("handleTopupAmountCallback GetDepositConfig err: %v, depositConfigID: %d, userId: %d", rpcErr, config.DepositConfigID, tgUpdate.UserId)
 	}
 
-	if depositConfig != nil && depositConfig.DepositConfig != nil && depositConfig.DepositConfig.Extra != nil {
-		extra := depositConfig.DepositConfig.Extra
-		amountInt, err := strconv.ParseInt(amount, 10, 64)
-		if err != nil {
-			logx.WithContext(ctx).Errorf("handleTopupAmountCallback invalid amount: %s, userId: %d", amount, tgUpdate.UserId)
-			text := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.TopupAmountExceedLimit})
-			_, _ = b.SendMessage(ctx, &bot.SendMessageParams{ChatID: tgUpdate.UserChatId, Text: text})
-			return nil
-		}
-
-		if extra.LowestAmount > 0 && amountInt < extra.LowestAmount {
-			text := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.TopupAmountBelowMinimum})
-			_, _ = b.SendMessage(ctx, &bot.SendMessageParams{ChatID: tgUpdate.UserChatId, Text: text})
-			return nil
-		}
-		if extra.HighestAmount > 0 && amountInt > extra.HighestAmount {
-			text := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.TopupAmountExceedLimit})
-			_, _ = b.SendMessage(ctx, &bot.SendMessageParams{ChatID: tgUpdate.UserChatId, Text: text})
-			return nil
-		}
+	ok, errText := validateTopupAmount(amount, depositConfig, localizer)
+	if !ok {
+		_ = sendTopupAmountValidationError(ctx, b, tgUpdate.UserChatId, errText)
+		return nil
 	}
+
+	clearTopupPending(ctx, tgBotCache, tgUpdate.UserId)
 
 	// 根据通道类型处理
 	switch config.ChannelType {
@@ -441,9 +425,10 @@ func handleSelfOperatedChannel(ctx context.Context, b *bot.Bot, tgUpdate *base.T
 		return err
 	}
 
+	localizer := i18n.NewLocalizer(i18nBundle, userLang)
+
 	if menuContent == nil || len(menuContent.Content) == 0 {
 		// 没有配置文案，发送默认信息
-		localizer := i18n.NewLocalizer(i18nBundle, userLang)
 		text, _ := localizer.Localize(&i18n.LocalizeConfig{
 			MessageID: base.TopupChannelInfo,
 			TemplateData: map[string]interface{}{
@@ -487,8 +472,16 @@ func handleSelfOperatedChannel(ctx context.Context, b *bot.Bot, tgUpdate *base.T
 	}
 	logx.WithContext(ctx).Infof("CreateDepositOrderRequest (%v)", req)
 	order, err := rpc.GetCashflowClient().CreateDepositOrder(ctx, req)
-	if err != nil {
-		logx.WithContext(ctx).Errorf("CreateDepositOrder err (%v) resp (%v)", err, order)
+	if err != nil || order == nil || !cashflowBaseOK(order.GetBaseResp()) {
+		if err != nil {
+			logx.WithContext(ctx).Errorf("CreateDepositOrder err (%v) resp (%v)", err, order)
+		}
+		code := cashflowBaseRespCode(nil)
+		if order != nil {
+			code = cashflowBaseRespCode(order.GetBaseResp())
+		}
+		_ = sendCashflowOrderError(ctx, b, tgUpdate.UserChatId, localizer, code)
+		return nil
 	}
 	// 遍历内容寻找用户语言对应的文本
 	var text string
@@ -534,8 +527,20 @@ func handleThirdPartyChannel(ctx context.Context, b *bot.Bot, tgUpdate *base.TgU
 	logx.WithContext(ctx).Infof("CreateDepositOrderRequest (%v)", req)
 	order, err := rpc.GetCashflowClient().CreateDepositOrder(ctx, req)
 	logx.WithContext(ctx).Infof("CreateDepositOrder resp (%v)", order)
-	if err != nil {
-		logx.WithContext(ctx).Errorf("CreateDepositOrder err (%v) resp (%v)", err, order)
+	if err != nil || order == nil || !cashflowBaseOK(order.GetBaseResp()) {
+		if err != nil {
+			logx.WithContext(ctx).Errorf("CreateDepositOrder err (%v) resp (%v)", err, order)
+		}
+		code := cashflowBaseRespCode(nil)
+		if order != nil {
+			code = cashflowBaseRespCode(order.GetBaseResp())
+		}
+		_ = sendCashflowOrderError(ctx, b, tgUpdate.UserChatId, localizer, code)
+		return nil
+	}
+	if order.DepositOrder == nil || order.DepositOrder.Extra == nil {
+		logx.WithContext(ctx).Errorf("CreateDepositOrder missing deposit order extra, userId: %d", tgUpdate.UserId)
+		return nil
 	}
 	url := order.DepositOrder.Extra.PayRedirectUrl
 

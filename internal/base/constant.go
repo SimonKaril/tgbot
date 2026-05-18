@@ -33,6 +33,7 @@ const (
 	TopupRequireOneConfig    = "topup_require_one_config"
 	TopupAmountExceedLimit   = "topup_amount_exceed_limit"
 	TopupAmountBelowMinimum  = "topup_amount_below_minimum"
+	TopupAmountMustInteger   = "topup_amount_must_integer"
 	TopupSelectWallet        = "topup_select_wallet"
 	TopupSelectType          = "topup_select_type"
 	TopupSelectMethod        = "topup_select_method"
@@ -44,6 +45,7 @@ const (
 	TopupAmountLimit         = "topup_amount_limit"
 	TopupChannelInfo         = "topup_channel_info"
 	TopupRedirecting         = "topup_redirecting"
+	TopupAccountAbnormal     = "topup_account_abnormal"
 )
 
 // 提款回调数据前缀

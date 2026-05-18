@@ -60,6 +60,7 @@
 	"topup_require_one_config": "Configure at least one topup option",
 	"topup_amount_exceed_limit": "Amount exceeds limit",
 	"topup_amount_below_minimum": "Amount below minimum",
+	"topup_amount_must_integer": "Top-up amount must be a positive whole number. Please enter again.",
 	"topup_select_wallet": "Please select wallet",
 	"topup_select_type": "Please select type",
 	"topup_select_method": "Please select method",
@@ -72,6 +73,7 @@
 	"topup_amount_limit": "(Limit {{.Min}} - {{.Max}} {{.Currency}})",
 	"topup_channel_info": "Channel: {{.Channel}}\nCurrency: {{.Currency}}\nAmount: {{.Amount}}",
 	"topup_redirecting": "Redirecting to third-party payment page...",
+	"topup_account_abnormal": "Account status is abnormal, temporarily unable to top up.",
 
 	"withdraw_submit_result": "Return message after submitting a withdrawal request",
 	"withdraw_order_complete_push": "Notification message after order processing is completed",
