@@ -224,7 +224,31 @@ func saveWithdrawCryptoUserAccount(ctx context.Context, rpc *rpcclient.RpcClient
 	return resp.GetId(), nil
 }
 
-// parseWithdrawAddressSelectCallback 解析 address_select 回调：新格式 id\x1eaddr\x1ealias；旧格式 addr:alias（无账户 id）。
+const withdrawUserAccountFieldCoinsURL = "CoinsUrl"
+
+func withdrawUserAccountCoinsURL(account *cashFlow.UserAccount) string {
+	if account == nil || account.Fields == nil {
+		return ""
+	}
+	return strings.TrimSpace(account.Fields[withdrawUserAccountFieldCoinsURL])
+}
+
+// lookupWithdrawCryptoAccountByID 按已保存账户 ID 解析地址与别名（用于短 callback 仅含 id）。
+func lookupWithdrawCryptoAccountByID(ctx context.Context, rpc *rpcclient.RpcClient, userId, companyId int64, currency string, accountID int64) (addr, alias string) {
+	if accountID <= 0 {
+		return "", ""
+	}
+	for _, acc := range listWithdrawCryptoUserAccountsForCurrency(ctx, rpc, userId, companyId, currency) {
+		if acc != nil && acc.GetId() == accountID {
+			return withdrawUserAccountCoinsURL(acc), strings.TrimSpace(acc.GetAlias())
+		}
+	}
+	return "", ""
+}
+
+// parseWithdrawAddressSelectCallback 解析 address_select 回调：
+// - 短格式 address_select:{id}（推荐，满足 Telegram callback_data 64 字节限制）
+// - 长格式 id\x1eaddr\x1ealias；旧格式 addr:alias（无账户 id）。
 func parseWithdrawAddressSelectCallback(parts []string) (userAccountID int64, addr, alias string, ok bool) {
 	if len(parts) < 2 {
 		return 0, "", "", false
@@ -240,6 +264,9 @@ func parseWithdrawAddressSelectCallback(parts []string) (userAccountID int64, ad
 			return 0, "", "", false
 		}
 		return id, strings.TrimSpace(segs[1]), strings.TrimSpace(segs[2]), true
+	}
+	if id, err := strconv.ParseInt(strings.TrimSpace(payload), 10, 64); err == nil && id > 0 {
+		return id, "", "", true
 	}
 	if len(parts) >= 3 {
 		return 0, strings.TrimSpace(parts[1]), strings.TrimSpace(parts[2]), true

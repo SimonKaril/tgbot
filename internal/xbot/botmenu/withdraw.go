@@ -838,17 +838,10 @@ func handleWithdrawSubmit(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpda
 	logx.WithContext(ctx).Infof("RPC CreateWithdrawOrder req: %+v, userId: %d", reqCreateWithdrawOrder, userId)
 	withdrawResp, err := rpc.GetCashflowClient().CreateWithdrawOrder(ctx, reqCreateWithdrawOrder)
 	logx.WithContext(ctx).Infof("RPC CreateWithdrawOrder resp: %+v, err: %v, userId: %d", withdrawResp, err, userId)
-	if err != nil || withdrawResp == nil || !cashflowBaseOK(withdrawResp.GetBaseResp()) {
-		if err != nil {
-			logx.WithContext(ctx).Errorf("handleWithdrawSubmit CreateWithdrawOrder err: %v, userId: %d", err, userId)
-		}
-		code := cashflowBaseRespCode(nil)
-		if withdrawResp != nil {
-			code = cashflowBaseRespCode(withdrawResp.GetBaseResp())
-		}
-		if msg, ok := localizeCashflowOrderError(localizer, code); ok {
-			withdrawSendPhoneHint(ctx, b, tgUpdate.UserChatId, msg)
-		}
+	code, shouldAbort := evaluateCashflowCreateOrderResult(withdrawResp, err)
+	if shouldAbort {
+		handleCashflowCreateOrderFailure(ctx, b, tgUpdate.UserChatId, localizer, code, err,
+			"handleWithdrawSubmit CreateWithdrawOrder", true)
 		return nil
 	}
 
@@ -928,7 +921,7 @@ func HandleWithdrawCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUp
 
 	case "address_select":
 		userAccountID, addr, alias, ok := parseWithdrawAddressSelectCallback(parts)
-		if !ok || addr == "" {
+		if !ok {
 			return nil
 		}
 		session, err := tgBotCache.GetWithdrawSession(ctx, tgUpdate.UserId)
@@ -938,6 +931,13 @@ func HandleWithdrawCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUp
 		userId, uErr := withdrawResolveUserID(ctx, rpc, companyId, tgUpdate.UserId)
 		if uErr != nil || userId == 0 {
 			logx.WithContext(ctx).Errorf("HandleWithdrawCallback address_select withdrawResolveUserID err: %v", uErr)
+			return nil
+		}
+		if strings.TrimSpace(addr) == "" && userAccountID > 0 {
+			addr, alias = lookupWithdrawCryptoAccountByID(ctx, rpc, userId, companyId, session.WithdrawCurrency, userAccountID)
+		}
+		if strings.TrimSpace(addr) == "" {
+			logx.WithContext(ctx).Errorf("HandleWithdrawCallback address_select empty addr, accountId: %d, userId: %d", userAccountID, userId)
 			return nil
 		}
 		session.UserAccountId = userAccountID
@@ -1019,18 +1019,12 @@ func sendWithdrawAddressStep(ctx context.Context, b *bot.Bot, tgUpdate *base.TgU
 	if len(cryptoAccounts) > 0 {
 		inlineButtons := make([][]models.InlineKeyboardButton, 0, len(cryptoAccounts))
 		for _, account := range cryptoAccounts {
-			addr := ""
-			if account.Fields != nil {
-				if val, ok := account.Fields["value"]; ok {
-					addr = strings.TrimSpace(val)
-				}
-			}
+			addr := withdrawUserAccountCoinsURL(account)
 			if addr == "" {
 				continue
 			}
 			btnText := withdrawCryptoAccountButtonLabel(account.Alias, addr)
-			inner := fmt.Sprintf("%saddress_select:%d%s%s%s%s",
-				base.WithdrawCallbackPrefix, account.GetId(), withdrawCallbackSep, addr, withdrawCallbackSep, account.GetAlias())
+			inner := fmt.Sprintf("%saddress_select:%d", base.WithdrawCallbackPrefix, account.GetId())
 			callbackData := mustEncrypt(inner, tgUpdate.UserChatId)
 			inlineButtons = append(inlineButtons, []models.InlineKeyboardButton{
 				{Text: btnText, CallbackData: callbackData},
@@ -1043,6 +1037,9 @@ func sendWithdrawAddressStep(ctx context.Context, b *bot.Bot, tgUpdate *base.TgU
 				Text:        pickText,
 				ReplyMarkup: &models.InlineKeyboardMarkup{InlineKeyboard: inlineButtons},
 			})
+			if err != nil {
+				logx.WithContext(ctx).Errorf("sendWithdrawAddressStep SendMessage with buttons err: %v, userId: %d", err, tgUpdate.UserId)
+			}
 			return err
 		}
 	}

@@ -472,15 +472,11 @@ func handleSelfOperatedChannel(ctx context.Context, b *bot.Bot, tgUpdate *base.T
 	}
 	logx.WithContext(ctx).Infof("CreateDepositOrderRequest (%v)", req)
 	order, err := rpc.GetCashflowClient().CreateDepositOrder(ctx, req)
-	if err != nil || order == nil || !cashflowBaseOK(order.GetBaseResp()) {
-		if err != nil {
-			logx.WithContext(ctx).Errorf("CreateDepositOrder err (%v) resp (%v)", err, order)
-		}
-		code := cashflowBaseRespCode(nil)
-		if order != nil {
-			code = cashflowBaseRespCode(order.GetBaseResp())
-		}
-		_ = sendCashflowOrderError(ctx, b, tgUpdate.UserChatId, localizer, code)
+	logx.WithContext(ctx).Infof("CreateDepositOrderResp (%v)", order)
+	code, shouldAbort := evaluateCashflowCreateOrderResult(order, err)
+	if shouldAbort {
+		handleCashflowCreateOrderFailure(ctx, b, tgUpdate.UserChatId, localizer, code, err,
+			"handleSelfOperatedChannel CreateDepositOrder", false)
 		return nil
 	}
 	// 遍历内容寻找用户语言对应的文本
@@ -527,15 +523,10 @@ func handleThirdPartyChannel(ctx context.Context, b *bot.Bot, tgUpdate *base.TgU
 	logx.WithContext(ctx).Infof("CreateDepositOrderRequest (%v)", req)
 	order, err := rpc.GetCashflowClient().CreateDepositOrder(ctx, req)
 	logx.WithContext(ctx).Infof("CreateDepositOrder resp (%v)", order)
-	if err != nil || order == nil || !cashflowBaseOK(order.GetBaseResp()) {
-		if err != nil {
-			logx.WithContext(ctx).Errorf("CreateDepositOrder err (%v) resp (%v)", err, order)
-		}
-		code := cashflowBaseRespCode(nil)
-		if order != nil {
-			code = cashflowBaseRespCode(order.GetBaseResp())
-		}
-		_ = sendCashflowOrderError(ctx, b, tgUpdate.UserChatId, localizer, code)
+	code, shouldAbort := evaluateCashflowCreateOrderResult(order, err)
+	if shouldAbort {
+		handleCashflowCreateOrderFailure(ctx, b, tgUpdate.UserChatId, localizer, code, err,
+			"handleThirdPartyChannel CreateDepositOrder", false)
 		return nil
 	}
 	if order.DepositOrder == nil || order.DepositOrder.Extra == nil {

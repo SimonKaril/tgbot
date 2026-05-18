@@ -92,7 +92,9 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 					update.CallbackQuery.Data, data, tgUpdate.UserId)
 				withdrawAction := strings.TrimPrefix(data, base.WithdrawCallbackPrefix)
 				tgBot, _ := botGetter.GetBot(ctx, bot.Token())
-				botmenu.HandleWithdrawCallback(ctx, bot, tgUpdate, withdrawAction, rpc, dBOperator, i18nBundle, tgBot.GetCompanyID(), tgBot.GetAgentID(), tgBotCache)
+				if err := botmenu.HandleWithdrawCallback(ctx, bot, tgUpdate, withdrawAction, rpc, dBOperator, i18nBundle, tgBot.GetCompanyID(), tgBot.GetAgentID(), tgBotCache); err != nil {
+					logx.WithContext(ctx).Errorf("HandleWithdrawCallback err: %v, userId: %d, action: %s", err, tgUpdate.UserId, withdrawAction)
+				}
 				answerCallbackQuery(ctx, bot, update.CallbackQuery.ID)
 				return
 			}
