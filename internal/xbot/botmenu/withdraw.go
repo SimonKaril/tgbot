@@ -200,12 +200,7 @@ func handleWithdrawCheckRealName(ctx context.Context, b *bot.Bot, tgUpdate *base
 		}
 	}
 
-	btnLabel := btnTextFallback
-	if menuID > 0 && dBOperator != nil {
-		if m, mErr := dBOperator.TgBotMenusDao.FindOne(ctx, menuID); mErr == nil && m != nil && strings.TrimSpace(m.Name) != "" {
-			btnLabel = strings.TrimSpace(m.Name)
-		}
-	}
+	//btnLabel := btnTextFallback
 
 	if url != "" {
 		if menuID > 0 {
@@ -216,11 +211,12 @@ func handleWithdrawCheckRealName(ctx context.Context, b *bot.Bot, tgUpdate *base
 		}
 		url = finalizeWebJumpURLForCompany(ctx, url, tgUpdate, companyId, agentId, companyUrls)
 		clickBelow := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.ClickButtonBelow})
+		webRealNameBtnLabel := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawRealNameWebButton})
 		var inlineButton models.InlineKeyboardButton
 		if strings.HasPrefix(url, "https://t.me/") {
-			inlineButton = models.InlineKeyboardButton{Text: btnLabel, URL: url}
+			inlineButton = models.InlineKeyboardButton{Text: webRealNameBtnLabel, URL: url}
 		} else {
-			inlineButton = models.InlineKeyboardButton{Text: btnLabel, WebApp: &models.WebAppInfo{URL: url}}
+			inlineButton = models.InlineKeyboardButton{Text: webRealNameBtnLabel, WebApp: &models.WebAppInfo{URL: url}}
 		}
 		_, err := b.SendMessage(ctx, &bot.SendMessageParams{
 			ChatID: tgUpdate.UserChatId,
@@ -776,7 +772,7 @@ func handleWithdrawAddressInput(ctx context.Context, b *bot.Bot, tgUpdate *base.
 	session.Step = base.WithdrawStepAmount
 	tgBotCache.SetWithdrawSession(ctx, tgUpdate.UserId, session)
 
-	return sendWithdrawAmountPrompt(ctx, b, tgUpdate, userLang, rpc, dBOperator, i18nBundle, companyId, userId, session, tgBotCache)
+	return sendWithdrawAmountPrompt(ctx, b, tgUpdate, userLang, rpc, i18nBundle, userId, session, tgBotCache)
 }
 
 // Step 9: 密码验证
@@ -992,7 +988,7 @@ func HandleWithdrawCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUp
 		session.Step = base.WithdrawStepAmount
 		tgBotCache.SetWithdrawSession(ctx, tgUpdate.UserId, session)
 
-		return sendWithdrawAmountPrompt(ctx, b, tgUpdate, tgUpdate.LangCode, rpc, dBOperator, i18nBundle, companyId, userId, session, tgBotCache)
+		return sendWithdrawAmountPrompt(ctx, b, tgUpdate, tgUpdate.LangCode, rpc, i18nBundle, userId, session, tgBotCache)
 
 	case "currency":
 		if len(parts) < 2 {
@@ -1098,9 +1094,9 @@ func sendWithdrawAddressStep(ctx context.Context, b *bot.Bot, tgUpdate *base.TgU
 	return err
 }
 
-// sendWithdrawAmountPrompt 在地址选定后，提示输入提现金额（展示当前选中币种余额）。
+// sendWithdrawAmountPrompt 在地址选定后，提示输入提现金额（固定 i18n，不使用菜单 content）。
 func sendWithdrawAmountPrompt(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string,
-	rpc *rpcclient.RpcClient, dBOperator *db.DBOperator, i18nBundle *i18n.Bundle, companyId, userId int64, session *cache.WithdrawSession, tgBotCache cache.TgBotCache) error {
+	rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle, userId int64, session *cache.WithdrawSession, tgBotCache cache.TgBotCache) error {
 
 	localizer := i18n.NewLocalizer(i18nBundle, userLang)
 	cur := strings.TrimSpace(session.WithdrawCurrency)
@@ -1134,29 +1130,13 @@ func sendWithdrawAmountPrompt(ctx context.Context, b *bot.Bot, tgUpdate *base.Tg
 		balance = walletResp.WalletList[0].Amount
 	}
 
-	prompt := localizer.MustLocalize(&i18n.LocalizeConfig{
+	prompt, promptEntities := makeStartLinkCopyable(localizer.MustLocalize(&i18n.LocalizeConfig{
 		MessageID: base.WithdrawPromptDefault,
 		TemplateData: map[string]interface{}{
 			"Balance":  balance,
 			"Currency": cur,
 		},
-	})
-	var promptEntities []models.MessageEntity
-	fromMenuContent := false
-	if session.MenuID > 0 && dBOperator != nil {
-		menuContent, contentErr := dBOperator.TgBotMenuContentsDao.FindByMenuID(ctx, session.MenuID)
-		if contentErr == nil && menuContent != nil && len(menuContent.Content) > 0 {
-			botInfo, _ := dBOperator.TgBotTokensDao.FindByToken(ctx, b.Token())
-			if t, ents := formatMenuContentDetailForSend(ctx, menuContent.Content, userLang, companyId, tgUpdate, dBOperator, rpc, i18nBundle, botInfo); t != "" {
-				prompt = t
-				promptEntities = ents
-				fromMenuContent = true
-			}
-		}
-	}
-	if !fromMenuContent {
-		prompt, promptEntities = makeStartLinkCopyable(prompt)
-	}
+	}))
 
 	session.Step = base.WithdrawStepAmount
 	tgBotCache.SetWithdrawSession(ctx, tgUpdate.UserId, session)

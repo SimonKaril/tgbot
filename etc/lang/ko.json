@@ -39,6 +39,7 @@
 	"withdraw_account_abnormal": "계정 상태 이상으로 현재 출금이 불가능합니다.",
 	"withdraw_set_real_name": "실명을 먼저 설정해주세요",
 	"withdraw_set_real_name_button": "실명 설정",
+	"withdraw_realname_web_button": "웹사이트에서 실명 인증을 진행해 주세요",
 	"withdraw_select_wallet_currency": "출금 지갑(통화)을 선택해주세요.",
 	"withdraw_use_button_select_currency": "위 버튼으로 통화를 선택해주세요. 채팅에 직접 입력하지 마세요.",
 	"withdraw_address_text_disabled": "이 통화에 저장된 주소가 있습니다. 버튼을 눌러 선택해주세요. 여기에 주소를 입력하지 마세요.",

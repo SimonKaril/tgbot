@@ -97,6 +97,7 @@
 	"withdraw_account_abnormal": "Account status abnormal. Withdrawal is currently unavailable.",
 	"withdraw_set_real_name": "Please set your real name first",
 	"withdraw_set_real_name_button": "Set Real Name",
+	"withdraw_realname_web_button": "Please complete identity verification on the website",
 	"withdraw_select_wallet_currency": "Please select a withdrawal wallet (currency).",
 	"withdraw_use_button_select_currency": "Please tap a currency button above. Do not type in chat.",
 	"withdraw_address_text_disabled": "You already have saved addresses for this currency. Please tap a button to select one; do not type the address here.",
