@@ -39,6 +39,7 @@
 	"withdraw_account_abnormal": "Estado de cuenta anormal. El retiro no está disponible actualmente.",
 	"withdraw_set_real_name": "Por favor, configure su nombre real primero",
 	"withdraw_set_real_name_button": "Configurar nombre real",
+	"withdraw_realname_web_button": "Complete la verificación de identidad en el sitio web",
 	"withdraw_select_wallet_currency": "Seleccione una billetera de retiro (moneda).",
 	"withdraw_use_button_select_currency": "Toque el botón de moneda arriba. No escriba en el chat.",
 	"withdraw_address_text_disabled": "Ya tiene direcciones guardadas para esta moneda. Toque un botón para seleccionar una; no escriba la dirección aquí.",

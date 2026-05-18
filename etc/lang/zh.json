@@ -97,6 +97,7 @@
 	"withdraw_account_abnormal": "账号状态异常，暂无法提款。",
 	"withdraw_set_real_name": "请先设置真实姓名",
 	"withdraw_set_real_name_button": "设置真实姓名",
+	"withdraw_realname_web_button": "请到网站进行实名认证",
 	"withdraw_select_wallet_currency": "请选择提现钱包（币种）。",
 	"withdraw_use_button_select_currency": "请点击上方按钮选择币种，勿直接输入文字。",
 	"withdraw_address_text_disabled": "您已有该币种的保存地址，请点击按钮选择，勿直接输入地址。",

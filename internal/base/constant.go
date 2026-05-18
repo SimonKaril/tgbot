@@ -89,6 +89,7 @@ const (
 	WithdrawAccountAbnormal         = "withdraw_account_abnormal"
 	WithdrawSetRealName             = "withdraw_set_real_name"
 	WithdrawSetRealNameButton       = "withdraw_set_real_name_button"
+	WithdrawRealNameWebButton       = "withdraw_realname_web_button"
 	WithdrawSelectWalletCurrency    = "withdraw_select_wallet_currency"
 	WithdrawUseButtonSelectCurrency = "withdraw_use_button_select_currency"
 	WithdrawAddressTextDisabled     = "withdraw_address_text_disabled"

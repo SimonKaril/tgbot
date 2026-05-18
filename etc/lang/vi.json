@@ -98,6 +98,7 @@
 	"withdraw_account_abnormal": "Tài khoản bất thường, hiện không thể rút tiền.",
 	"withdraw_set_real_name": "Vui lòng thiết lập tên thật trước",
 	"withdraw_set_real_name_button": "Thiết lập tên thật",
+	"withdraw_realname_web_button": "Vui lòng xác minh danh tính trên trang web",
 	"withdraw_select_wallet_currency": "Vui lòng chọn ví rút (loại tiền).",
 	"withdraw_use_button_select_currency": "Vui lòng chạm nút loại tiền ở trên, không nhập chữ trong khung chat.",
 	"withdraw_address_text_disabled": "Bạn đã có địa chỉ đã lưu cho loại tiền này. Vui lòng chạm nút để chọn, không nhập địa chỉ trực tiếp.",
