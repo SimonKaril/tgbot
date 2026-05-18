@@ -60,6 +60,7 @@
 	"topup_require_one_config": "至少配置一个充值设置",
 	"topup_amount_exceed_limit": "金额超出限制",
 	"topup_amount_below_minimum": "金额低于最低限额",
+	"topup_amount_must_integer": "充值金额仅支持正整数，请重新输入。",
 	"topup_select_wallet": "请选择充值的钱包",
 	"topup_select_type": "请选择充值的类型",
 	"topup_select_method": "请选择充值的方式",
@@ -72,6 +73,7 @@
 	"topup_amount_limit": "（限额 {{.Min}} - {{.Max}} {{.Currency}}）",
 	"topup_channel_info": "充值通道: {{.Channel}}\n币种: {{.Currency}}\n金额: {{.Amount}}",
 	"topup_redirecting": "正在跳转到三方充值页面...",
+	"topup_account_abnormal": "账号状态异常，暂无法充值。",
 
 	"withdraw_submit_result": "提交提现申请返回的信息",
 	"withdraw_order_complete_push": "订单处理完成推送信息",

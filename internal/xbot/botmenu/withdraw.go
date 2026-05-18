@@ -838,8 +838,18 @@ func handleWithdrawSubmit(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpda
 	logx.WithContext(ctx).Infof("RPC CreateWithdrawOrder req: %+v, userId: %d", reqCreateWithdrawOrder, userId)
 	withdrawResp, err := rpc.GetCashflowClient().CreateWithdrawOrder(ctx, reqCreateWithdrawOrder)
 	logx.WithContext(ctx).Infof("RPC CreateWithdrawOrder resp: %+v, err: %v, userId: %d", withdrawResp, err, userId)
-	if err != nil {
-		logx.WithContext(ctx).Errorf("handleWithdrawSubmit CreateWithdrawOrder err: %v, userId: %d", err, userId)
+	if err != nil || withdrawResp == nil || !cashflowBaseOK(withdrawResp.GetBaseResp()) {
+		if err != nil {
+			logx.WithContext(ctx).Errorf("handleWithdrawSubmit CreateWithdrawOrder err: %v, userId: %d", err, userId)
+		}
+		code := cashflowBaseRespCode(nil)
+		if withdrawResp != nil {
+			code = cashflowBaseRespCode(withdrawResp.GetBaseResp())
+		}
+		if msg, ok := localizeCashflowOrderError(localizer, code); ok {
+			withdrawSendPhoneHint(ctx, b, tgUpdate.UserChatId, msg)
+		}
+		return nil
 	}
 
 	// 清除会话
@@ -1018,7 +1028,7 @@ func sendWithdrawAddressStep(ctx context.Context, b *bot.Bot, tgUpdate *base.TgU
 			if addr == "" {
 				continue
 			}
-			btnText := withdrawCryptoAccountButtonLabel(account.GetAlias(), addr)
+			btnText := withdrawCryptoAccountButtonLabel(account.Alias, addr)
 			inner := fmt.Sprintf("%saddress_select:%d%s%s%s%s",
 				base.WithdrawCallbackPrefix, account.GetId(), withdrawCallbackSep, addr, withdrawCallbackSep, account.GetAlias())
 			callbackData := mustEncrypt(inner, tgUpdate.UserChatId)

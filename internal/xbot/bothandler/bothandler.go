@@ -118,12 +118,20 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 		if isStartCommand {
 			handleStart(ctx, bot, tgUpdate, botGetter, i18nBundle, dBOperator, companyUrls, rpc, menuCacheSync)
 		} else {
-			// 检查是否为充值自定义金额输入
-			if tgUpdate.CallBackType == base.ChatCallBackTypeChatText && isNumericText(tgUpdate.Text) {
+			// 检查是否为充值自定义金额输入（pending 存在时优先处理，保留会话供校验失败后重试）
+			if tgUpdate.CallBackType == base.ChatCallBackTypeChatText {
 				if configID, walletCurrency, menuID, err := tgBotCache.GetTopupPending(ctx, tgUpdate.UserId); err == nil {
 					tgBot, _ := botGetter.GetBot(ctx, bot.Token())
-					botmenu.HandleTopupAmountCallback(ctx, bot, tgUpdate, tgUpdate.LangCode, rpc, dBOperator, i18nBundle,
-						tgBot.GetCompanyID(), tgBot.GetAgentID(), tgUpdate.Text, configID, walletCurrency, menuID, tgBotCache)
+					if tgBot == nil {
+						logx.WithContext(ctx).Errorf("BotHandlerFunc: bot is nil for topup pending, userId: %d", tgUpdate.UserId)
+						return
+					}
+					if botmenu.IsPositiveIntegerText(tgUpdate.Text) {
+						botmenu.HandleTopupAmountCallback(ctx, bot, tgUpdate, tgUpdate.LangCode, rpc, dBOperator, i18nBundle,
+							tgBot.GetCompanyID(), tgBot.GetAgentID(), tgUpdate.Text, configID, walletCurrency, menuID, tgBotCache)
+					} else {
+						_ = botmenu.SendTopupAmountFormatError(ctx, bot, tgUpdate.UserChatId, tgUpdate.LangCode, i18nBundle)
+					}
 					return
 				}
 			}

@@ -156,5 +156,7 @@ func loadI18nBundle() *i18n.Bundle {
 	i18nBundle.MustLoadMessageFile(langFile + "en.json")
 	i18nBundle.MustLoadMessageFile(langFile + "zh.json")
 	i18nBundle.MustLoadMessageFile(langFile + "vi.json")
+	i18nBundle.MustLoadMessageFile(langFile + "es.json")
+	i18nBundle.MustLoadMessageFile(langFile + "ko.json")
 	return i18nBundle
 }
