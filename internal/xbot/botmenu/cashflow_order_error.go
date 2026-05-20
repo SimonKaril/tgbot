@@ -61,6 +61,8 @@ func cashflowOrderErrorMessage(localizer *i18n.Localizer, code int32) (string, b
 		messageID = base.WithdrawAccountAbnormal
 	case cashflowCodeDepositAccountAbnormal:
 		messageID = base.TopupAccountAbnormal
+	case svcErr.SvcErrorPayPassword:
+		messageID = base.PayPasswordWrong
 	default:
 		return "", false
 	}

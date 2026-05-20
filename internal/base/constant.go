@@ -48,6 +48,11 @@ const (
 	TopupAccountAbnormal     = "topup_account_abnormal"
 )
 
+// 支付密码（提现流程）
+const (
+	PayPasswordWrong = "pay_password_wrong"
+)
+
 // 提款回调数据前缀
 const (
 	WithdrawCallbackPrefix = "withdraw:"
@@ -84,10 +89,11 @@ const (
 	WithdrawInvalidAmount           = "withdraw_invalid_amount"
 	WithdrawAmountExceedLimit       = "withdraw_amount_exceed_limit"
 	WithdrawInsufficientBalance     = "withdraw_insufficient_balance"
-	WithdrawWrongPassword           = "withdraw_wrong_password"
+	WithdrawWrongPassword           = PayPasswordWrong
 	WithdrawTurnoverNotMet          = "withdraw_turnover_not_met"
 	WithdrawAccountAbnormal         = "withdraw_account_abnormal"
 	WithdrawSetRealName             = "withdraw_set_real_name"
+	WithdrawEnterRealName           = "withdraw_enter_real_name"
 	WithdrawSetRealNameButton       = "withdraw_set_real_name_button"
 	WithdrawRealNameWebButton       = "withdraw_realname_web_button"
 	WithdrawSelectWalletCurrency    = "withdraw_select_wallet_currency"

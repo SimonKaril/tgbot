@@ -75,6 +75,7 @@
 	"topup_channel_info": "Kênh: {{.Channel}}\nTiền tệ: {{.Currency}}\nSố tiền: {{.Amount}}",
 	"topup_redirecting": "Đang chuyển hướng đến trang thanh toán bên thứ ba...",
 	"topup_account_abnormal": "Trạng thái tài khoản bất thường, tạm thời không thể nạp tiền.",
+	"pay_password_wrong": "Mật khẩu thanh toán không đúng, vui lòng thử lại.",
 
 	"withdraw_submit_result": "Thông báo trả về sau khi gửi yêu cầu rút tiền",
 	"withdraw_order_complete_push": "Thông báo sau khi xử lý đơn hàng hoàn tất",
@@ -97,6 +98,7 @@
 	"withdraw_turnover_not_met": "Chưa hoàn thành yêu cầu doanh thu cược.",
 	"withdraw_account_abnormal": "Tài khoản bất thường, hiện không thể rút tiền.",
 	"withdraw_set_real_name": "Vui lòng thiết lập tên thật trước",
+	"withdraw_enter_real_name": "Vui lòng nhập tên thật của bạn.",
 	"withdraw_set_real_name_button": "Thiết lập tên thật",
 	"withdraw_realname_web_button": "Vui lòng xác minh danh tính trên trang web",
 	"withdraw_select_wallet_currency": "Vui lòng chọn ví rút (loại tiền).",
