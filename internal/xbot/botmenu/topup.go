@@ -44,7 +44,7 @@ func handleTopupMenu(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStr
 		return err
 	}
 	if len(configs) == 0 {
-		return sendNoChannelMsg(ctx, b, tgUpdate, userLang, i18nBundle)
+		return sendTopupI18nMsg(ctx, b, tgUpdate, userLang, i18nBundle, base.TopupRequireOneConfig)
 	}
 
 	// 收集配置中涉及的所有钱包币种（去重）
@@ -216,7 +216,7 @@ func handleTopupChannelStep(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUp
 	}
 
 	if len(filtered) == 0 {
-		return sendNoChannelMsg(ctx, b, tgUpdate, userLang, i18nBundle)
+		return sendTopupI18nMsg(ctx, b, tgUpdate, userLang, i18nBundle, base.TopupNoChannel)
 	}
 
 	// 展示通道按钮：一行一个（AliasName 作为按钮文本）
@@ -227,22 +227,20 @@ func handleTopupChannelStep(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUp
 			fmt.Sprintf("%schannel:%d:%s:%d", base.TopupCallbackPrefix, cfg.ID, walletCurrency, menuID),
 			tgUpdate.UserChatId,
 		)
-		displayName := cfg.AliasName
 		req := &cashFlow.GetDepositConfigRequest{Id: cfg.DepositConfigID}
 		logx.WithContext(ctx).Infof("RPC GetDepositConfig req: %+v, userId: %d", req, tgUpdate.UserId)
 		config, rpcErr := rpc.GetCashflowClient().GetDepositConfig(ctx, req)
 		logx.WithContext(ctx).Infof("RPC GetDepositConfig resp: %+v, err: %v, userId: %d", config, rpcErr, tgUpdate.UserId)
 		if rpcErr != nil {
 			logx.WithContext(ctx).Errorf("handleTopupChannelStep GetDepositConfig err: %v, depositConfigID: %d, userId: %d", rpcErr, cfg.DepositConfigID, tgUpdate.UserId)
-		} else if config != nil && config.DepositConfig != nil && config.DepositConfig.Extra != nil {
+		} else if config != nil && config.DepositConfig != nil && config.DepositConfig.Extra != nil && config.DepositConfig.Disabled == false {
 			names := config.DepositConfig.Extra.FrontendNames
-			val, _ := names[lang]
-			displayName = val
+			displayName, _ := names[lang]
+			inlineButtons = append(inlineButtons, []models.InlineKeyboardButton{
+				{Text: displayName, CallbackData: callbackData},
+			})
 		}
 
-		inlineButtons = append(inlineButtons, []models.InlineKeyboardButton{
-			{Text: displayName, CallbackData: callbackData},
-		})
 	}
 
 	_, err = b.SendMessage(ctx, &bot.SendMessageParams{
@@ -656,12 +654,12 @@ func collectConfigCurrencies(configs []*model.TgBotRechargeConfig) []string {
 	return result
 }
 
-// sendNoChannelMsg 发送无可用通道提示
-func sendNoChannelMsg(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string,
-	i18nBundle *i18n.Bundle) error {
+// sendTopupI18nMsg 发送充值流程多语言提示。
+func sendTopupI18nMsg(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string,
+	i18nBundle *i18n.Bundle, messageID string) error {
 
 	localizer := i18n.NewLocalizer(i18nBundle, userLang)
-	text := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.TopupRequireOneConfig})
+	text := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: messageID})
 	_, err := b.SendMessage(ctx, &bot.SendMessageParams{
 		ChatID: tgUpdate.UserChatId,
 		Text:   text,

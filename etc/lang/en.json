@@ -74,6 +74,7 @@
 	"topup_channel_info": "Channel: {{.Channel}}\nCurrency: {{.Currency}}\nAmount: {{.Amount}}",
 	"topup_redirecting": "Redirecting to third-party payment page...",
 	"topup_account_abnormal": "Account status is abnormal, temporarily unable to top up.",
+	"pay_password_wrong": "Incorrect payment password. Please try again.",
 
 	"withdraw_submit_result": "Return message after submitting a withdrawal request",
 	"withdraw_order_complete_push": "Notification message after order processing is completed",
@@ -96,6 +97,7 @@
 	"withdraw_turnover_not_met": "Turnover requirement not met yet.",
 	"withdraw_account_abnormal": "Account status abnormal. Withdrawal is currently unavailable.",
 	"withdraw_set_real_name": "Please set your real name first",
+	"withdraw_enter_real_name": "Please enter your real name.",
 	"withdraw_set_real_name_button": "Set Real Name",
 	"withdraw_realname_web_button": "Please complete identity verification on the website",
 	"withdraw_select_wallet_currency": "Please select a withdrawal wallet (currency).",

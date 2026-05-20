@@ -3,7 +3,7 @@ module git.168tzi.com/cash/tgbot
 go 1.24.0
 
 require (
-	git.168tzi.com/cash/common v1.1.285-0.20260508060818-eaa9602f6487
+	git.168tzi.com/cash/common v1.1.285-0.20260520073941-7902fc64aea5
 	github.com/go-telegram/bot v1.20.0
 	github.com/nicksnyder/go-i18n/v2 v2.5.1
 	github.com/nyaruka/phonenumbers v1.4.0
@@ -39,6 +39,7 @@ require (
 	github.com/emicklei/go-restful/v3 v3.11.0 // indirect
 	github.com/facebookgo/clock v0.0.0-20150410010913-600d898af40a // indirect
 	github.com/fatih/color v1.18.0 // indirect
+	github.com/getsentry/sentry-go v0.35.0 // indirect
 	github.com/go-logr/logr v1.4.2 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/go-openapi/jsonpointer v0.21.0 // indirect

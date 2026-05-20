@@ -394,11 +394,13 @@ func HandleWithdrawTextInput(ctx context.Context, b *bot.Bot, tgUpdate *base.TgU
 	}
 	userId := userResp.User.Id
 
-	// 删除用户输入的敏感消息
-	b.DeleteMessage(ctx, &bot.DeleteMessageParams{
-		ChatID:    tgUpdate.UserChatId,
-		MessageID: tgUpdate.MessageID,
-	})
+	// 仅支付密码相关步骤删除用户输入（手机号、金额、地址等保留聊天记录）
+	if withdrawStepIsPasswordInput(session.Step) {
+		b.DeleteMessage(ctx, &bot.DeleteMessageParams{
+			ChatID:    tgUpdate.UserChatId,
+			MessageID: tgUpdate.MessageID,
+		})
+	}
 
 	logx.WithContext(ctx).Infof("HandleWithdrawTextInput step: %s, userId: %d, input: %s", session.Step, tgUpdate.UserId, tgUpdate.Text)
 
@@ -507,11 +509,8 @@ func handleWithdrawPassword1Input(ctx context.Context, b *bot.Bot, tgUpdate *bas
 
 	// 校验：6位数字
 	if len(password) != 6 || !isNumericOnly(password) {
-		text := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawFormatError})
-		b.AnswerCallbackQuery(ctx, &bot.AnswerCallbackQueryParams{
-			ShowAlert: true,
-			Text:      text,
-		})
+		withdrawSendPhoneHint(ctx, b, tgUpdate.UserChatId,
+			localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawFormatError}))
 		return nil
 	}
 
@@ -540,11 +539,7 @@ func handleWithdrawPassword2Input(ctx context.Context, b *bot.Bot, tgUpdate *bas
 
 	// 校验一致性
 	if password != session.Password {
-		text := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawWrongPassword})
-		b.AnswerCallbackQuery(ctx, &bot.AnswerCallbackQueryParams{
-			ShowAlert: true,
-			Text:      text,
-		})
+		sendPayPasswordWrongHint(ctx, b, tgUpdate.UserChatId, localizer)
 		return nil
 	}
 
@@ -561,12 +556,8 @@ func handleWithdrawPassword2Input(ctx context.Context, b *bot.Bot, tgUpdate *bas
 		return err
 	}
 
-	// 弹窗"支付密码设置成功！"
 	successText := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawPayPasswordSuccess})
-	b.AnswerCallbackQuery(ctx, &bot.AnswerCallbackQueryParams{
-		ShowAlert: true,
-		Text:      successText,
-	})
+	withdrawSendPhoneHint(ctx, b, tgUpdate.UserChatId, successText)
 
 	// 进入实名认证检测
 	return handleWithdrawCheckRealName(ctx, b, tgUpdate, userLang, rpc, dBOperator, i18nBundle,
@@ -596,13 +587,9 @@ func handleWithdrawRealNameInput(ctx context.Context, b *bot.Bot, tgUpdate *base
 		return err
 	}
 
-	// 弹窗提示设置成功
 	localizer := i18n.NewLocalizer(i18nBundle, userLang)
 	successText := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawPhoneSetSuccess})
-	b.AnswerCallbackQuery(ctx, &bot.AnswerCallbackQueryParams{
-		ShowAlert: true,
-		Text:      successText,
-	})
+	withdrawSendPhoneHint(ctx, b, tgUpdate.UserChatId, successText)
 
 	// 进入提款页面
 	withdrawMenuID := resolveWithdrawMenuID(ctx, tgBotCache, tgUpdate.UserId, session, 0)
@@ -783,20 +770,15 @@ func handleWithdrawPasswordVerifyInput(ctx context.Context, b *bot.Bot, tgUpdate
 	localizer := i18n.NewLocalizer(i18nBundle, userLang)
 	password := strings.TrimSpace(tgUpdate.Text)
 
-	// 验证支付密码
-	reqVerifyPayPassword2 := &users.VerifyPayPasswordRequest{
-		UserId:   userId,
-		Password: password,
+	logx.WithContext(ctx).Infof("RPC VerifyPayPassword userId: %d", userId)
+	ok, err := verifyMemberPayPassword(ctx, rpc, userId, password)
+	logx.WithContext(ctx).Infof("RPC VerifyPayPassword ok: %v, err: %v, userId: %d", ok, err, userId)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("handleWithdrawPasswordVerifyInput VerifyPayPassword err: %v, userId: %d", err, tgUpdate.UserId)
+		return err
 	}
-	logx.WithContext(ctx).Infof("RPC VerifyPayPassword req: %+v, userId: %d", reqVerifyPayPassword2, userId)
-	verifyResp, err := rpc.GetUserRpcClient().VerifyPayPassword(ctx, reqVerifyPayPassword2)
-	logx.WithContext(ctx).Infof("RPC VerifyPayPassword resp: %+v, err: %v, userId: %d", verifyResp, err, userId)
-	if err != nil || verifyResp.BaseResp.Code != svcErr.Success {
-		errText := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawWrongPassword})
-		b.AnswerCallbackQuery(ctx, &bot.AnswerCallbackQueryParams{
-			ShowAlert: true,
-			Text:      errText,
-		})
+	if !ok {
+		sendPayPasswordWrongHint(ctx, b, tgUpdate.UserChatId, localizer)
 		return nil
 	}
 
@@ -955,11 +937,12 @@ func HandleWithdrawCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUp
 			})
 		}
 
-		b.SendMessage(ctx, &bot.SendMessageParams{
+		localizer := i18n.NewLocalizer(i18nBundle, tgUpdate.LangCode)
+		_, err := b.SendMessage(ctx, &bot.SendMessageParams{
 			ChatID: tgUpdate.UserChatId,
-			Text:   "请输入您的真实姓名",
+			Text:   localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawEnterRealName}),
 		})
-		return nil
+		return err
 
 	case "address_select":
 		userAccountID, addr, alias, ok := parseWithdrawAddressSelectCallback(parts)
@@ -1181,6 +1164,16 @@ func parseWithdrawAmountNumeric(s string) (string, error) {
 	return s, nil
 }
 
+// withdrawStepIsPasswordInput 是否为支付密码输入步骤（仅此步骤删除用户消息）。
+func withdrawStepIsPasswordInput(step string) bool {
+	switch step {
+	case base.WithdrawStepPassword1, base.WithdrawStepPassword2, base.WithdrawStepPasswordVerify:
+		return true
+	default:
+		return false
+	}
+}
+
 // isNumericOnly 判断字符串是否为纯数字
 func isNumericOnly(s string) bool {
 	for _, r := range s {
@@ -1189,4 +1182,25 @@ func isNumericOnly(s string) bool {
 		}
 	}
 	return len(s) > 0
+}
+
+// sendPayPasswordWrongHint 支付密码校验失败时向用户发送多语言提示（文本消息，非 callback 弹窗）。
+func sendPayPasswordWrongHint(ctx context.Context, b *bot.Bot, chatID int64, localizer *i18n.Localizer) {
+	text := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.PayPasswordWrong})
+	withdrawSendPhoneHint(ctx, b, chatID, text)
+}
+
+// verifyMemberPayPassword 校验会员支付密码；RPC 成功且业务码为 Success 时返回 true。
+func verifyMemberPayPassword(ctx context.Context, rpc *rpcclient.RpcClient, userId int64, password string) (bool, error) {
+	resp, err := rpc.GetUserRpcClient().VerifyPayPassword(ctx, &users.VerifyPayPasswordRequest{
+		UserId:   userId,
+		Password: password,
+	})
+	if err != nil {
+		return false, err
+	}
+	if resp == nil || resp.BaseResp == nil {
+		return false, nil
+	}
+	return resp.BaseResp.Code == svcErr.Success, nil
 }
