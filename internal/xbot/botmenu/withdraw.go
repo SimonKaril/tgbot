@@ -900,13 +900,13 @@ func handleWithdrawSubmit(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpda
 // HandleWithdrawCallback 处理提款回调
 // ============================================================
 
-func HandleWithdrawCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, topupAction string,
+func HandleWithdrawCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string, topupAction string,
 	rpc *rpcclient.RpcClient, dBOperator *db.DBOperator, i18nBundle *i18n.Bundle,
 	companyId, agentId int64, tgBotCache cache.TgBotCache) error {
 
 	clearTopupPendingForWithdraw(ctx, tgBotCache, tgUpdate.UserId)
 
-	logx.WithContext(ctx).Infof("HandleWithdrawCallback action: %s, userId: %d", topupAction, tgUpdate.UserId)
+	logx.WithContext(ctx).Infof("HandleWithdrawCallback action: %s, userId: %d, userLang: %s", topupAction, tgUpdate.UserId, userLang)
 
 	parts := strings.SplitN(topupAction, ":", -1)
 	if len(parts) == 0 {
@@ -937,7 +937,7 @@ func HandleWithdrawCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUp
 			})
 		}
 
-		localizer := i18n.NewLocalizer(i18nBundle, tgUpdate.LangCode)
+		localizer := i18n.NewLocalizer(i18nBundle, userLang)
 		_, err := b.SendMessage(ctx, &bot.SendMessageParams{
 			ChatID: tgUpdate.UserChatId,
 			Text:   localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawEnterRealName}),
@@ -971,7 +971,7 @@ func HandleWithdrawCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUp
 		session.Step = base.WithdrawStepAmount
 		tgBotCache.SetWithdrawSession(ctx, tgUpdate.UserId, session)
 
-		return sendWithdrawAmountPrompt(ctx, b, tgUpdate, tgUpdate.LangCode, rpc, i18nBundle, userId, session, tgBotCache)
+		return sendWithdrawAmountPrompt(ctx, b, tgUpdate, userLang, rpc, i18nBundle, userId, session, tgBotCache)
 
 	case "currency":
 		if len(parts) < 2 {
@@ -1000,7 +1000,7 @@ func HandleWithdrawCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUp
 		session.Step = base.WithdrawStepAddress
 		tgBotCache.SetWithdrawSession(ctx, tgUpdate.UserId, session)
 
-		return sendWithdrawAddressStep(ctx, b, tgUpdate, tgUpdate.LangCode, rpc, i18nBundle, companyId, userId, session, tgBotCache)
+		return sendWithdrawAddressStep(ctx, b, tgUpdate, userLang, rpc, i18nBundle, companyId, userId, session, tgBotCache)
 
 	default:
 		return fmt.Errorf("unknown withdraw action: %s", action)

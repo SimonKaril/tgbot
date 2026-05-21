@@ -562,13 +562,13 @@ func handleThirdPartyChannel(ctx context.Context, b *bot.Bot, tgUpdate *base.TgU
 // ============================================================
 
 // HandleTopupCallback 处理充值相关的回调数据
-func HandleTopupCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, topupAction string,
+func HandleTopupCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string, topupAction string,
 	rpc *rpcclient.RpcClient, dBOperator *db.DBOperator, i18nBundle *i18n.Bundle,
 	companyId, agentId int64, tgBotCache cache.TgBotCache) error {
 
 	clearWithdrawSessionForTopup(ctx, tgBotCache, tgUpdate.UserId)
 
-	logx.WithContext(ctx).Infof("HandleTopupCallback action: %s, userId: %d", topupAction, tgUpdate.UserId)
+	logx.WithContext(ctx).Infof("HandleTopupCallback action: %s, userId: %d, userLang: %s", topupAction, tgUpdate.UserId, userLang)
 
 	// 按冒号分割解析
 	parts := strings.SplitN(topupAction, ":", -1)
@@ -587,7 +587,7 @@ func HandleTopupCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdat
 		walletCurrency := parts[1]
 		menuID, _ := strconv.ParseInt(parts[2], 10, 64)
 		logx.WithContext(ctx).Infof("TopupParse walletCurrency: %s, menuID: %d, userId: %d", walletCurrency, menuID, tgUpdate.UserId)
-		return handleTopupWalletCallback(ctx, b, tgUpdate, tgUpdate.LangCode, rpc, dBOperator, i18nBundle,
+		return handleTopupWalletCallback(ctx, b, tgUpdate, userLang, rpc, dBOperator, i18nBundle,
 			companyId, agentId, walletCurrency, menuID)
 
 	case "type":
@@ -599,7 +599,7 @@ func HandleTopupCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdat
 		walletCurrency := parts[2]
 		menuID, _ := strconv.ParseInt(parts[3], 10, 64)
 		logx.WithContext(ctx).Infof("TopupParse channelType: %d, walletCurrency: %s, menuID: %d, userId: %d", channelType, walletCurrency, menuID, tgUpdate.UserId)
-		return handleTopupTypeCallback(ctx, b, tgUpdate, tgUpdate.LangCode, rpc, dBOperator, i18nBundle,
+		return handleTopupTypeCallback(ctx, b, tgUpdate, userLang, rpc, dBOperator, i18nBundle,
 			companyId, agentId, int32(channelType), walletCurrency, menuID)
 
 	case "channel":
@@ -611,7 +611,7 @@ func HandleTopupCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdat
 		walletCurrency := parts[2]
 		menuID, _ := strconv.ParseInt(parts[3], 10, 64)
 		logx.WithContext(ctx).Infof("TopupParse configID: %d, walletCurrency: %s, menuID: %d, userId: %d", configID, walletCurrency, menuID, tgUpdate.UserId)
-		return handleTopupChannelCallback(ctx, b, tgUpdate, tgUpdate.LangCode, rpc, dBOperator, i18nBundle,
+		return handleTopupChannelCallback(ctx, b, tgUpdate, userLang, rpc, dBOperator, i18nBundle,
 			companyId, agentId, configID, walletCurrency, menuID, tgBotCache)
 
 	case "amount":
@@ -624,7 +624,7 @@ func HandleTopupCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdat
 		walletCurrency := parts[3]
 		menuID, _ := strconv.ParseInt(parts[4], 10, 64)
 		logx.WithContext(ctx).Infof("TopupParse amount: %s, configID: %d, walletCurrency: %s, menuID: %d, userId: %d", amount, configID, walletCurrency, menuID, tgUpdate.UserId)
-		return handleTopupAmountCallback(ctx, b, tgUpdate, tgUpdate.LangCode, rpc, dBOperator, i18nBundle,
+		return handleTopupAmountCallback(ctx, b, tgUpdate, userLang, rpc, dBOperator, i18nBundle,
 			companyId, agentId, amount, configID, walletCurrency, menuID, tgBotCache)
 
 	case "back":
