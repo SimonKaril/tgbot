@@ -78,7 +78,8 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 					update.CallbackQuery.Data, data, tgUpdate.UserId)
 				topupAction := strings.TrimPrefix(data, base.TopupCallbackPrefix)
 				tgBot, _ := botGetter.GetBot(ctx, bot.Token())
-				if err := botmenu.HandleTopupCallback(ctx, bot, tgUpdate, topupAction, rpc, dBOperator, i18nBundle, tgBot.GetCompanyID(), tgBot.GetAgentID(), tgBotCache); err != nil {
+				userLang := botmenu.BotDefLang(ctx, menuCacheSync, bot.Token())
+				if err := botmenu.HandleTopupCallback(ctx, bot, tgUpdate, userLang, topupAction, rpc, dBOperator, i18nBundle, tgBot.GetCompanyID(), tgBot.GetAgentID(), tgBotCache); err != nil {
 					logx.WithContext(ctx).Errorf("HandleTopupCallback err: %v, userId: %d, action: %s", err, tgUpdate.UserId, topupAction)
 				}
 				// 必须响应 CallbackQuery，否则按钮会一直转圈
@@ -92,7 +93,8 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 					update.CallbackQuery.Data, data, tgUpdate.UserId)
 				withdrawAction := strings.TrimPrefix(data, base.WithdrawCallbackPrefix)
 				tgBot, _ := botGetter.GetBot(ctx, bot.Token())
-				if err := botmenu.HandleWithdrawCallback(ctx, bot, tgUpdate, withdrawAction, rpc, dBOperator, i18nBundle, tgBot.GetCompanyID(), tgBot.GetAgentID(), tgBotCache); err != nil {
+				userLang := botmenu.BotDefLang(ctx, menuCacheSync, bot.Token())
+				if err := botmenu.HandleWithdrawCallback(ctx, bot, tgUpdate, userLang, withdrawAction, rpc, dBOperator, i18nBundle, tgBot.GetCompanyID(), tgBot.GetAgentID(), tgBotCache); err != nil {
 					logx.WithContext(ctx).Errorf("HandleWithdrawCallback err: %v, userId: %d, action: %s", err, tgUpdate.UserId, withdrawAction)
 				}
 				answerCallbackQuery(ctx, bot, update.CallbackQuery.ID)
@@ -128,11 +130,12 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 						logx.WithContext(ctx).Errorf("BotHandlerFunc: bot is nil for topup pending, userId: %d", tgUpdate.UserId)
 						return
 					}
+					userLang := botmenu.BotDefLang(ctx, menuCacheSync, bot.Token())
 					if botmenu.IsPositiveIntegerText(tgUpdate.Text) {
-						botmenu.HandleTopupAmountCallback(ctx, bot, tgUpdate, tgUpdate.LangCode, rpc, dBOperator, i18nBundle,
+						botmenu.HandleTopupAmountCallback(ctx, bot, tgUpdate, userLang, rpc, dBOperator, i18nBundle,
 							tgBot.GetCompanyID(), tgBot.GetAgentID(), tgUpdate.Text, configID, walletCurrency, menuID, tgBotCache)
 					} else {
-						_ = botmenu.SendTopupAmountFormatError(ctx, bot, tgUpdate.UserChatId, tgUpdate.LangCode, i18nBundle)
+						_ = botmenu.SendTopupAmountFormatError(ctx, bot, tgUpdate.UserChatId, userLang, i18nBundle)
 					}
 					return
 				}
@@ -141,7 +144,8 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 			if tgUpdate.CallBackType == base.ChatCallBackTypeChatText {
 				if withdrawSession, err := tgBotCache.GetWithdrawSession(ctx, tgUpdate.UserId); err == nil && withdrawSession != nil {
 					tgBot, _ := botGetter.GetBot(ctx, bot.Token())
-					botmenu.HandleWithdrawTextInput(ctx, bot, tgUpdate, tgUpdate.LangCode, rpc, dBOperator, i18nBundle,
+					userLang := botmenu.BotDefLang(ctx, menuCacheSync, bot.Token())
+					botmenu.HandleWithdrawTextInput(ctx, bot, tgUpdate, userLang, rpc, dBOperator, i18nBundle,
 						tgBot.GetCompanyID(), tgBot.GetAgentID(), tgBotCache, companyUrls, menuCacheSync)
 					return
 				}
@@ -189,7 +193,7 @@ func handleDefault(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 		return
 	}
 
-	userLang := base.CorrectLangType(botInfo.DefLang)
+	userLang := botmenu.BotDefLang(ctx, menuCacheSync, b.Token())
 	// 不是三个默认的其中一个给予默认值
 	//if userLang != "zh" && userLang != "en" && userLang != "vi" {
 	//	userLang = botInfo.DefLang
