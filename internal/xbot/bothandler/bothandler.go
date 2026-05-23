@@ -107,7 +107,7 @@ func NewBotHandlerFunc(rpc *rpcclient.RpcClient, botGetter botmanager.BotGetter,
 
 		tgBot, _ := botGetter.GetBot(ctx, bot.Token())
 		if tgBot == nil {
-			logx.WithContext(ctx).Errorf("BotHandlerFunc: bot is nil or not running, token(%s)", bot.Token())
+			logx.WithContext(ctx).Errorf("BotHandlerFunc: bot is nil or not running, token(%s)", base.MaskToken(bot.Token()))
 			return
 		}
 		if !checkCompanyTgBotIsOpen(ctx, rpc, tgBot.GetCompanyID()) {
@@ -166,7 +166,7 @@ func handleStart(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct,
 		return
 	}
 	if botInfo == nil {
-		logx.WithContext(ctx).Errorf("handleStart bot info not found token(%s)", b.Token())
+		logx.WithContext(ctx).Errorf("handleStart bot info not found token(%s)", base.MaskToken(b.Token()))
 		return
 	}
 
@@ -189,7 +189,7 @@ func handleDefault(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruc
 		return
 	}
 	if botInfo == nil {
-		logx.WithContext(ctx).Errorf("handleDefault bot info not found token(%s)", b.Token())
+		logx.WithContext(ctx).Errorf("handleDefault bot info not found token(%s)", base.MaskToken(b.Token()))
 		return
 	}
 
@@ -235,8 +235,8 @@ func getCompanyDomain(ctx context.Context, b *bot.Bot, update *base.TgUpdateStru
 
 	botInfo, ok := botGetter.GetBot(ctx, b.Token())
 	if !ok {
-		logx.WithContext(ctx).Errorf("getCompanyDomain GetBot error xbot token: %s", b.Token())
-		return nil, errors.Errorf("getCompanyDomain GetBot error xbot token: %s", b.Token())
+		logx.WithContext(ctx).Errorf("getCompanyDomain GetBot error xbot token: %s", base.MaskToken(b.Token()))
+		return nil, errors.Errorf("getCompanyDomain GetBot error xbot token: %s", base.MaskToken(b.Token()))
 	}
 	companyId := botInfo.GetCompanyID()
 	agentId := botInfo.GetAgentID()

@@ -6,6 +6,7 @@ import (
 	"sync"
 	"time"
 
+	"git.168tzi.com/cash/tgbot/internal/base"
 	"github.com/go-telegram/bot"
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -46,7 +47,7 @@ func NewBot(companyID, agentID int64, token, webhookUrl string, handlerFunc bot.
 // Start 启动Bot
 func (b *Bot) Start(ctx context.Context) error {
 
-	logx.WithContext(ctx).Debugf("Starting xbot with token: %s", b.token)
+	logx.WithContext(ctx).Debugf("Starting xbot with token: %s", base.MaskToken(b.token))
 
 	b.mutex.Lock()
 	defer b.mutex.Unlock()
@@ -74,7 +75,7 @@ func (b *Bot) Start(ctx context.Context) error {
 // Stop 停止Bot
 func (b *Bot) Stop(ctx context.Context) error {
 
-	logx.WithContext(ctx).Debugf("Stopping xbot with token: %s", b.token)
+	logx.WithContext(ctx).Debugf("Stopping xbot with token: %s", base.MaskToken(b.token))
 
 	b.mutex.Lock()
 	defer b.mutex.Unlock()
@@ -98,13 +99,13 @@ func (b *Bot) Stop(ctx context.Context) error {
 // startWebhook 启动Webhook
 func (b *Bot) startWebhook(ctx context.Context) error {
 
-	logx.WithContext(ctx).Debugf("Starting webhook for xbot with token: %s", b.token)
+	logx.WithContext(ctx).Debugf("Starting webhook for xbot with token: %s", base.MaskToken(b.token))
 
 	reqCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
 	defer cancel()
 
 	webhookURL := fmt.Sprintf("%s/%s", b.webhookUrl, b.token)
-	logx.WithContext(ctx).Infof("Starting webhook for URL: %s", webhookURL)
+	logx.WithContext(ctx).Infof("Starting webhook for URL: %s/%s", b.webhookUrl, base.MaskToken(b.token))
 	// 设置Webhook
 	_, err := b.client.SetWebhook(reqCtx, &bot.SetWebhookParams{
 		URL: webhookURL,

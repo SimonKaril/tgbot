@@ -9,6 +9,7 @@ import (
 	"git.168tzi.com/cash/common/protocol/opsLog"
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
+	"git.168tzi.com/cash/tgbot/internal/base"
 	"git.168tzi.com/cash/tgbot/internal/dao/model"
 	"github.com/pkg/errors"
 	"gorm.io/gorm"
@@ -55,7 +56,7 @@ func (l *DeleteBotLogic) DeleteBot(in *tgbot.DeleteBotRequest) (*tgbot.BaseRespo
 	}
 
 	if err = l.svcCtx.BotManager.DeleteBot(l.ctx, botInfo.BotToken); err != nil {
-		l.Logger.Errorf("DeleteBot failed to delete xbot companyId(%d) token(%s) err(%+v)", in.CompanyId, botInfo.BotToken, err)
+		l.Logger.Errorf("DeleteBot failed to delete xbot companyId(%d) token(%s) err(%+v)", in.CompanyId, base.MaskToken(botInfo.BotToken), err)
 		return packageBaseResponse(svcErr.SvcErrorTgBotStopBotErr, svcErr.ErrorTgBotStopBotErrTxt), nil
 	}
 

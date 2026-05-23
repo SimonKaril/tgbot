@@ -6,6 +6,7 @@ import (
 
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/common/trace"
+	"git.168tzi.com/cash/tgbot/internal/base"
 	"git.168tzi.com/cash/tgbot/internal/svc"
 	"git.168tzi.com/cash/tgbot/types/tgbot"
 	"github.com/go-telegram/bot/models"
@@ -57,7 +58,7 @@ func (l *BotCallbackLogic) BotCallback(in *tgbot.BotCallbackRequest) (*tgbot.Bas
 		go bot.GetClient().ProcessUpdate(newCtx, &update)
 		return packageBaseResponse(svcErr.Success, svcErr.SuccessTxt), nil
 	}
-	l.Logger.Errorf("BotCallback bot not found: %s", in.Token)
+	l.Logger.Errorf("BotCallback bot not found: %s", base.MaskToken(in.Token))
 
 	return packageBaseResponse(svcErr.SvcErrorParam, svcErr.ErrorParamTxt), nil
 }

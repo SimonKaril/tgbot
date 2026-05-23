@@ -3,7 +3,7 @@ module git.168tzi.com/cash/tgbot
 go 1.24.0
 
 require (
-	git.168tzi.com/cash/common v1.1.285-0.20260520073941-7902fc64aea5
+	git.168tzi.com/cash/common v1.1.285-0.20260523075216-0f6a7a5e436d
 	github.com/go-telegram/bot v1.20.0
 	github.com/nicksnyder/go-i18n/v2 v2.5.1
 	github.com/nyaruka/phonenumbers v1.4.0
