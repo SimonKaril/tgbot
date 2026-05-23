@@ -334,11 +334,11 @@ func savePushReceiver(ctx context.Context, dBOperator *db.DBOperator, b *bot.Bot
 
 	botInfo, err := dBOperator.TgBotTokensDao.FindByToken(ctx, token)
 	if err != nil {
-		logx.WithContext(ctx).Infof("SavePushReceiver find by token err, token(%s), err(%+v)", token, err)
+		logx.WithContext(ctx).Infof("SavePushReceiver find by token err, token(%s), err(%+v)", base.MaskToken(token), err)
 		return err
 	}
 	if botInfo == nil {
-		logx.WithContext(ctx).Infof("SavePushReceiver bot info not found, token(%s)", token)
+		logx.WithContext(ctx).Infof("SavePushReceiver bot info not found, token(%s)", base.MaskToken(token))
 		return errors.New("bot info not found")
 	}
 	if botInfo.BotType != model.BotTypePush {

@@ -485,7 +485,7 @@ func (p *MenuCacheSync) asyncSetBotInfo(ctx context.Context, token string, info 
 		defer cancel()
 		if err := p.BotTokenCache.SetBotInfo(timeoutCtx, token, info); err != nil {
 			p.recordFailCount("asyncSetBotInfo", err)
-			logx.WithContext(timeoutCtx).Errorf("MenuCacheSync asyncSetBotInfo err token(%s) err(%+v)", token, err)
+			logx.WithContext(timeoutCtx).Errorf("MenuCacheSync asyncSetBotInfo err token(%s) err(%+v)", base.MaskToken(token), err)
 			return
 		}
 		atomic.AddInt64(&p.metrics.SuccessCount, 1)
@@ -494,7 +494,7 @@ func (p *MenuCacheSync) asyncSetBotInfo(ctx context.Context, token string, info 
 		syncCtx, cancel := trace.NewContextWithTraceAndTimeout(ctx, 2*time.Second)
 		defer cancel()
 		if syncErr := p.BotTokenCache.SetBotInfo(syncCtx, token, info); syncErr != nil {
-			logx.WithContext(syncCtx).Errorf("MenuCacheSync asyncSetBotInfo fallback sync err token(%s) err(%+v)", token, syncErr)
+			logx.WithContext(syncCtx).Errorf("MenuCacheSync asyncSetBotInfo fallback sync err token(%s) err(%+v)", base.MaskToken(token), syncErr)
 		}
 	}
 }
@@ -546,7 +546,7 @@ func (p *MenuCacheSync) GetBotInfoByToken(ctx context.Context, token string) (*m
 	}
 	info, hit, err := p.BotTokenCache.GetBotInfo(ctx, token)
 	if err != nil {
-		logx.WithContext(ctx).Errorf("GetBotInfoByToken cache err token(%s) err(%+v)", token, err)
+		logx.WithContext(ctx).Errorf("GetBotInfoByToken cache err token(%s) err(%+v)", base.MaskToken(token), err)
 	} else if hit {
 		return info, nil
 	}

@@ -152,7 +152,7 @@ func BroadcastTgbotMessageWorkflow(ctx workflow.Context, args *WorkflowArgs) err
 
 			err := workflow.ExecuteActivity(ctx, BroadcastTgbotMessageWorkflowActivity, botToken, receiverTGID, message).Get(ctx, nil)
 			if err != nil {
-				logx.WithContext(traceCtx).Errorf("BroadcastTgbotMessageWorkflow broadcast tgbot message err, botToken(%s), receiverTGID(%d), err(%+v)", botToken, receiverTGID, err)
+				logx.WithContext(traceCtx).Errorf("BroadcastTgbotMessageWorkflow broadcast tgbot message err, botToken(%s), receiverTGID(%d), err(%+v)", base.MaskToken(botToken), receiverTGID, err)
 			}
 		}
 	}
@@ -162,27 +162,27 @@ func BroadcastTgbotMessageWorkflow(ctx workflow.Context, args *WorkflowArgs) err
 
 func BroadcastTgbotMessageWorkflowActivity(ctx context.Context, botToken string, receiverTGID int64, message string) error {
 	if botToken == "" || len(botToken) < 10 {
-		logx.WithContext(ctx).Infof("BroadcastTgbotMessageWorkflow bot token is empty, botToken(%s), receiverTGID(%d)", botToken, receiverTGID)
+		logx.WithContext(ctx).Infof("BroadcastTgbotMessageWorkflow bot token is empty, botToken(%s), receiverTGID(%d)", base.MaskToken(botToken), receiverTGID)
 		return nil
 	}
 	if receiverTGID == 0 {
-		logx.WithContext(ctx).Infof("BroadcastTgbotMessageWorkflow receiver tg id is empty, botToken(%s), receiverTGID(%d)", botToken, receiverTGID)
+		logx.WithContext(ctx).Infof("BroadcastTgbotMessageWorkflow receiver tg id is empty, botToken(%s), receiverTGID(%d)", base.MaskToken(botToken), receiverTGID)
 		return nil
 	}
 	if message == "" {
-		logx.WithContext(ctx).Infof("BroadcastTgbotMessageWorkflow message is empty, botToken(%s), receiverTGID(%d)", botToken, receiverTGID)
+		logx.WithContext(ctx).Infof("BroadcastTgbotMessageWorkflow message is empty, botToken(%s), receiverTGID(%d)", base.MaskToken(botToken), receiverTGID)
 		return nil
 	}
 
 	bot, ok := svcCtx.BotManager.GetBot(context.Background(), botToken)
 	if !ok {
-		logx.WithContext(ctx).Infof("BroadcastTgbotMessageWorkflow bot not found, botToken(%s), receiverTGID(%d)", botToken, receiverTGID)
+		logx.WithContext(ctx).Infof("BroadcastTgbotMessageWorkflow bot not found, botToken(%s), receiverTGID(%d)", base.MaskToken(botToken), receiverTGID)
 		return nil
 	}
 
 	err := bot.SendMessage(ctx, receiverTGID, message)
 	if err != nil {
-		logx.WithContext(ctx).Errorf("BroadcastTgbotMessageWorkflow send message err, botToken(%s), receiverTGID(%d), err(%+v)", botToken, receiverTGID, err)
+		logx.WithContext(ctx).Errorf("BroadcastTgbotMessageWorkflow send message err, botToken(%s), receiverTGID(%d), err(%+v)", base.MaskToken(botToken), receiverTGID, err)
 		return nil
 	}
 	return nil

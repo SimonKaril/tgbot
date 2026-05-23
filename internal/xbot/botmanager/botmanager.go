@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"git.168tzi.com/cash/tgbot/internal/base"
 	"git.168tzi.com/cash/tgbot/internal/dao/db"
 	"git.168tzi.com/cash/tgbot/internal/xbot"
 	"github.com/go-telegram/bot"
@@ -110,7 +111,7 @@ func (m *BotManager) withLock(ctx context.Context, token string, fn func() error
 	}
 
 	if !acquired {
-		return fmt.Errorf("failed to acquire lock for token %s after retries", token)
+		return fmt.Errorf("failed to acquire lock for token %s after retries", base.MaskToken(token))
 	}
 
 	defer func() {
@@ -170,7 +171,7 @@ func (m *BotManager) getBotInfoFromDB(ctx context.Context, token string) (*botIn
 	botToken, err := m.dBOperator.TgBotTokensDao.FindByToken(ctx, token)
 	if err != nil {
 		// 记录不存在是正常情况（比如新增 bot 时），不需要打印错误日志
-		logx.WithContext(ctx).Errorf("getBotInfoFromDB token not found in db: %s", token)
+		logx.WithContext(ctx).Errorf("getBotInfoFromDB token not found in db: %s", base.MaskToken(token))
 		return nil, nil // 数据库也没有，返回 nil
 	}
 
@@ -288,7 +289,7 @@ func (m *BotManager) LoadBot(ctx context.Context) error {
 
 				b, newErr := xbot.NewBot(botToken.CompanyID, botToken.AgentID, token, m.webhookUrl, m.botHandlerFunc, ctx)
 				if newErr != nil {
-					logx.WithContext(ctx).Errorf("LoadBot failed to create bot %s: %v", token, newErr)
+					logx.WithContext(ctx).Errorf("LoadBot failed to create bot %s: %v", base.MaskToken(token), newErr)
 					// 创建失败也保存到 Redis，Running 为 false
 					if setErr := m.setBotInfo(ctx, info); setErr != nil {
 						logx.WithContext(ctx).Errorf("LoadBot failed to save bot info to redis: %v", setErr)
@@ -309,7 +310,7 @@ func (m *BotManager) LoadBot(ctx context.Context) error {
 				}
 
 				if startErr := b.Start(ctx); startErr != nil {
-					logx.WithContext(ctx).Errorf("LoadBot failed to start bot %s: %v", token, startErr)
+					logx.WithContext(ctx).Errorf("LoadBot failed to start bot %s: %v", base.MaskToken(token), startErr)
 					// 启动失败也保存到 Redis，Running 为 false
 					if setErr := m.setBotInfo(ctx, info); setErr != nil {
 						logx.WithContext(ctx).Errorf("LoadBot failed to save bot info to redis: %v", setErr)
@@ -330,7 +331,7 @@ func (m *BotManager) LoadBot(ctx context.Context) error {
 			})
 
 			if err != nil {
-				logx.WithContext(ctx).Errorf("LoadBot withLock failed for token %s: %v", token, err)
+				logx.WithContext(ctx).Errorf("LoadBot withLock failed for token %s: %v", base.MaskToken(token), err)
 			}
 		}
 
@@ -384,7 +385,7 @@ func (m *BotManager) GetName(ctx context.Context, token string) (string, error) 
 	// 先尝试从缓存中获取
 	tgBot, ok = m.GetBot(ctx, token)
 	if !ok {
-		logx.WithContext(ctx).Infof("GetName Bot with token %s not found in cache, creating temporary instance", token)
+		logx.WithContext(ctx).Infof("GetName Bot with token %s not found in cache, creating temporary instance", base.MaskToken(token))
 		// 如果缓存中没有，临时创建一个bot实例
 		tgBot, err = xbot.NewBot(0, 0, token, "", nil, ctx) // 使用零值作为companyID，不需要webhook和handler
 		if err != nil {
@@ -402,7 +403,7 @@ func (m *BotManager) GetName(ctx context.Context, token string) (string, error) 
 }
 
 func (m *BotManager) CreateToken(ctx context.Context, companyID, agentId int64, token, des string) error {
-	logx.WithContext(ctx).Debugf("CreateToken companyID: %d, token: %s", companyID, token)
+	logx.WithContext(ctx).Debugf("CreateToken companyID: %d, token: %s", companyID, base.MaskToken(token))
 
 	if token == "" {
 		return errors.New("token is empty")
@@ -433,7 +434,7 @@ func (m *BotManager) CreateToken(ctx context.Context, companyID, agentId int64, 
 
 		newBot, err := xbot.NewBot(companyID, agentId, token, m.webhookUrl, m.botHandlerFunc, ctx)
 		if err != nil {
-			logx.WithContext(ctx).Errorf("CreateToken failed to create bot %s: %v", token, err)
+			logx.WithContext(ctx).Errorf("CreateToken failed to create bot %s: %v", base.MaskToken(token), err)
 			return err
 		}
 
@@ -466,7 +467,7 @@ func (m *BotManager) CreateToken(ctx context.Context, companyID, agentId int64, 
 		}
 
 		if err = newBot.Start(ctx); err != nil {
-			logx.WithContext(ctx).Errorf("CreateToken failed to start bot %s: %v", token, err)
+			logx.WithContext(ctx).Errorf("CreateToken failed to start bot %s: %v", base.MaskToken(token), err)
 			return err
 		}
 
@@ -490,7 +491,7 @@ func (m *BotManager) CreateToken(ctx context.Context, companyID, agentId int64, 
 }
 
 func (m *BotManager) UpdateToken(ctx context.Context, companyID, agentId int64, oldToken, token, des string) error {
-	logx.WithContext(ctx).Debugf("UpdateToken companyID: %d, agentId: %d, token: %s, oldToken: %s", companyID, agentId, token, oldToken)
+	logx.WithContext(ctx).Debugf("UpdateToken companyID: %d, agentId: %d, token: %s, oldToken: %s", companyID, agentId, base.MaskToken(token), base.MaskToken(oldToken))
 
 	// 如果 oldToken 和 token 不同，需要对两个 token 都加锁
 	if oldToken != "" && oldToken != token {
@@ -507,7 +508,7 @@ func (m *BotManager) UpdateToken(ctx context.Context, companyID, agentId int64, 
 				// 本地没有，检查 Redis
 				oldInfo, _ := m.getBotInfo(ctx, oldToken)
 				if oldInfo == nil {
-					return fmt.Errorf("UpdateToken failed to get bot token(%s)", oldToken)
+					return fmt.Errorf("UpdateToken failed to get bot token(%s)", base.MaskToken(oldToken))
 				}
 
 				if oldInfo.Running {
@@ -540,7 +541,7 @@ func (m *BotManager) UpdateToken(ctx context.Context, companyID, agentId int64, 
 	return m.withLock(ctx, token, func() error {
 		newBot, err := xbot.NewBot(companyID, agentId, token, m.webhookUrl, m.botHandlerFunc, ctx)
 		if err != nil {
-			logx.WithContext(ctx).Errorf("UpdateToken failed to create bot %s: %v", token, err)
+			logx.WithContext(ctx).Errorf("UpdateToken failed to create bot %s: %v", base.MaskToken(token), err)
 			return err
 		}
 
@@ -561,7 +562,7 @@ func (m *BotManager) UpdateToken(ctx context.Context, companyID, agentId int64, 
 		}
 
 		if err = newBot.Start(ctx); err != nil {
-			logx.WithContext(ctx).Errorf("UpdateToken failed to start bot %s: %v", token, err)
+			logx.WithContext(ctx).Errorf("UpdateToken failed to start bot %s: %v", base.MaskToken(token), err)
 			return err
 		}
 
@@ -586,7 +587,7 @@ func (m *BotManager) UpdateToken(ctx context.Context, companyID, agentId int64, 
 
 // DeleteBot 根据token删除Bot，会停止Bot并从管理器中移除
 func (m *BotManager) DeleteBot(ctx context.Context, token string) error {
-	logx.WithContext(ctx).Debugf("DeleteToken token: %s", token)
+	logx.WithContext(ctx).Debugf("DeleteToken token: %s", base.MaskToken(token))
 
 	return m.withLock(ctx, token, func() error {
 		// 先检查本地缓存
@@ -603,7 +604,7 @@ func (m *BotManager) DeleteBot(ctx context.Context, token string) error {
 				logx.WithContext(ctx).Errorf("DeleteBot failed to delete bot info from redis: %v", err)
 			}
 
-			logx.WithContext(ctx).Infof("DeleteToken successfully removed bot with token: %s", token)
+			logx.WithContext(ctx).Infof("DeleteToken successfully removed bot with token: %s", base.MaskToken(token))
 			return nil
 		}
 
@@ -611,10 +612,10 @@ func (m *BotManager) DeleteBot(ctx context.Context, token string) error {
 		info, err := m.getBotInfo(ctx, token)
 		if err != nil {
 			logx.WithContext(ctx).Errorf("DeleteBot failed to get bot info: %v", err)
-			return fmt.Errorf("DeleteToken failed to get bot token(%s)", token)
+			return fmt.Errorf("DeleteToken failed to get bot token(%s)", base.MaskToken(token))
 		}
 		if info == nil {
-			return fmt.Errorf("DeleteToken failed to get bot token(%s)", token)
+			return fmt.Errorf("DeleteToken failed to get bot token(%s)", base.MaskToken(token))
 		}
 
 		// 如果 bot 没有在运行，直接删除记录
@@ -623,7 +624,7 @@ func (m *BotManager) DeleteBot(ctx context.Context, token string) error {
 				logx.WithContext(ctx).Errorf("DeleteBot failed to delete bot info from redis: %v", delErr)
 				return delErr
 			}
-			logx.WithContext(ctx).Infof("DeleteToken successfully removed non-running bot with token: %s", token)
+			logx.WithContext(ctx).Infof("DeleteToken successfully removed non-running bot with token: %s", base.MaskToken(token))
 			return nil
 		}
 
@@ -635,7 +636,7 @@ func (m *BotManager) DeleteBot(ctx context.Context, token string) error {
 			if delErr := m.deleteBotInfo(ctx, token); delErr != nil {
 				logx.WithContext(ctx).Errorf("DeleteBot failed to delete bot info from redis: %v", delErr)
 			}
-			logx.WithContext(ctx).Infof("DeleteToken removed bot with token (create failed): %s", token)
+			logx.WithContext(ctx).Infof("DeleteToken removed bot with token (create failed): %s", base.MaskToken(token))
 			return nil
 		}
 
@@ -651,7 +652,7 @@ func (m *BotManager) DeleteBot(ctx context.Context, token string) error {
 			logx.WithContext(ctx).Errorf("DeleteBot failed to delete bot info from redis: %v", err)
 		}
 
-		logx.WithContext(ctx).Infof("DeleteToken successfully removed bot with token: %s", token)
+		logx.WithContext(ctx).Infof("DeleteToken successfully removed bot with token: %s", base.MaskToken(token))
 		return nil
 	})
 }
@@ -667,19 +668,19 @@ func (m *BotManager) tryStopBotByNewInstance(ctx context.Context, token string, 
 	if stopErr := newBot.Stop(ctx); stopErr != nil {
 		logx.WithContext(ctx).Errorf("tryStopBotByNewInstance failed to stop bot with new instance: %v", stopErr)
 	} else {
-		logx.WithContext(ctx).Infof("tryStopBotByNewInstance successfully stopped bot with new instance: %s", token)
+		logx.WithContext(ctx).Infof("tryStopBotByNewInstance successfully stopped bot with new instance: %s", base.MaskToken(token))
 	}
 }
 
 // AddBot 添加单个Bot到管理器中
 func (m *BotManager) AddBot(ctx context.Context, companyID, agentId int64, token string) error {
-	logx.WithContext(ctx).Debugf("AddBot companyID: %d, token: %s", companyID, token)
+	logx.WithContext(ctx).Debugf("AddBot companyID: %d, token: %s", companyID, base.MaskToken(token))
 
 	return m.withLock(ctx, token, func() error {
 		// 检查本地缓存是否已存在
 		if tgInfo, ok := m.getLocalCache(token); ok {
 			if tgInfo.IsRunning() {
-				logx.WithContext(ctx).Errorf("AddBot failed to add, existing bot token(%s) in local cache, companyId(%d)", token, companyID)
+				logx.WithContext(ctx).Errorf("AddBot failed to add, existing bot token(%s) in local cache, companyId(%d)", base.MaskToken(token), companyID)
 				return nil
 			}
 		}
@@ -693,7 +694,7 @@ func (m *BotManager) AddBot(ctx context.Context, companyID, agentId int64, token
 		}
 
 		if tgInfo != nil && tgInfo.Running {
-			logx.WithContext(ctx).Errorf("AddBot failed to add, existing bot token(%s), companyId(%d)", token, companyID)
+			logx.WithContext(ctx).Errorf("AddBot failed to add, existing bot token(%s), companyId(%d)", base.MaskToken(token), companyID)
 			return nil
 		}
 
@@ -724,16 +725,16 @@ func (m *BotManager) AddBot(ctx context.Context, companyID, agentId int64, token
 		// 保存到本地缓存
 		m.setLocalCache(token, b)
 
-		logx.WithContext(ctx).Infof("AddBot successfully added bot with token: %s", token)
+		logx.WithContext(ctx).Infof("AddBot successfully added bot with token: %s", base.MaskToken(token))
 		return nil
 	})
 }
 
 func (m *BotManager) UpdateDes(ctx context.Context, token, des string) error {
-	logx.WithContext(ctx).Debugf("UpdateDes token: %s, des: %s", token, des)
+	logx.WithContext(ctx).Debugf("UpdateDes token: %s, des: %s", base.MaskToken(token), des)
 	if token == "" {
-		logx.WithContext(ctx).Errorf("UpdateDes token(%s) err!", token)
-		return fmt.Errorf("UpdateDes token(%s) err", token)
+		logx.WithContext(ctx).Errorf("UpdateDes token(%s) err!", base.MaskToken(token))
+		return fmt.Errorf("UpdateDes token(%s) err", base.MaskToken(token))
 	}
 
 	return m.withLock(ctx, token, func() error {
@@ -747,10 +748,10 @@ func (m *BotManager) UpdateDes(ctx context.Context, token, des string) error {
 			info, err := m.getBotInfo(ctx, token)
 			if err != nil {
 				logx.WithContext(ctx).Errorf("UpdateDes failed to get bot info from redis: %v", err)
-				return fmt.Errorf("UpdateDes failed to get bot token(%s)", token)
+				return fmt.Errorf("UpdateDes failed to get bot token(%s)", base.MaskToken(token))
 			}
 			if info == nil {
-				return fmt.Errorf("UpdateDes failed to get bot token(%s)", token)
+				return fmt.Errorf("UpdateDes failed to get bot token(%s)", base.MaskToken(token))
 			}
 
 			exitBot, err = m.createBotFromInfo(ctx, info)

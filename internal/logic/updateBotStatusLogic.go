@@ -76,14 +76,14 @@ func (l *UpdateBotStatusLogic) UpdateBotStatus(in *tgbot.UpdateBotStatusRequest)
 	if in.Status == base.Switch_Off {
 		err = l.svcCtx.BotManager.DeleteBot(l.ctx, tokenInfo.BotToken)
 		if err != nil {
-			l.Logger.Errorf("UpdateBotStatus failed to delete xbot companyId(%d) token(%s) err(%+v)", in.CompanyId, tokenInfo.BotToken, err)
+			l.Logger.Errorf("UpdateBotStatus failed to delete xbot companyId(%d) token(%s) err(%+v)", in.CompanyId, base.MaskToken(tokenInfo.BotToken), err)
 			return packageBaseResponse(svcErr.SvcErrorTgBotStopBotErr, svcErr.ErrorTgBotStopBotErrTxt), nil
 		}
 	} else {
 		// 启动bot
 		err = l.svcCtx.BotManager.AddBot(l.ctx, in.CompanyId, in.AgentId, tokenInfo.BotToken)
 		if err != nil {
-			l.Logger.Errorf("UpdateBotStatus failed to add xbot companyId(%d) token(%s) err(%+v)", in.CompanyId, tokenInfo.BotToken, err)
+			l.Logger.Errorf("UpdateBotStatus failed to add xbot companyId(%d) token(%s) err(%+v)", in.CompanyId, base.MaskToken(tokenInfo.BotToken), err)
 			return packageBaseResponse(svcErr.SvcErrorTgBotStartBotErr, svcErr.ErrorTgBotStartBotErrTxt), nil
 		}
 	}
