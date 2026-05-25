@@ -143,6 +143,10 @@ func loadRpcClient(c config.Config) *rpcclient.RpcClient {
 		ReportsCli: nil,
 		ReportsCfg: c.ReportsRpc,
 		ReportsMtx: new(sync.Mutex),
+
+		SmsCli: nil,
+		SmsCfg: c.SmsRpc,
+		SmsMtx: new(sync.Mutex),
 	}
 
 	return rpcCli

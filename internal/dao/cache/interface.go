@@ -25,7 +25,7 @@ type TgBotCache interface {
 type WithdrawSession struct {
 	Step          string `json:"step"`            // 当前步骤
 	MenuID        int64  `json:"menu_id"`         // 关联的菜单ID
-	Phone         string `json:"phone"`           // 已输入的手机号
+	Phone         string `json:"phone"`           // 已输入的手机号，格式：区号-号码，如 86-14545678945
 	Password      string `json:"password"`        // 第一次输入的密码（Step4比对）
 	Amount        string `json:"amount"`          // 提现金额
 	Address       string `json:"address"`         // 提现地址

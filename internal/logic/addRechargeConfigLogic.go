@@ -42,6 +42,7 @@ func (l *AddRechargeConfigLogic) AddRechargeConfig(in *tgbot.AddRechargeConfigRe
 		PayMode:         strings.TrimSpace(in.PayMode),
 		AliasName:       strings.TrimSpace(in.AliasName),
 		SortOrder:       in.SortOrder,
+		Status:          model.RechargeConfigStatusNormal,
 		OperatorID:      in.OperatorId,
 		CreateBy:        in.OperatorId,
 	}

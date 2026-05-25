@@ -75,8 +75,8 @@ func normalizeWithdrawPhoneInput(raw string) (digits string, ok bool) {
 }
 
 // validateWithdrawPhone 先匹配系统支持的区号，再用 libphonenumber 校验号码格式。
-// 返回 e164 无加号的纯数字串供下游绑定；unsupported 表示区号不在系统配置中；invalidFormat 表示号码不合法或与配置位数不一致。
-func validateWithdrawPhone(phoneDigits string, regionLimits map[string]int32) (e164NoPlus string, unsupportedRegion, invalidFormat bool) {
+// 返回区号-号码格式（如 86-14545678945）供 SendSmsCode / PutMemberPhone；unsupported 表示区号不在系统配置中；invalidFormat 表示号码不合法或与配置位数不一致。
+func validateWithdrawPhone(phoneDigits string, regionLimits map[string]int32) (formatted string, unsupportedRegion, invalidFormat bool) {
 	phoneDigits = strings.TrimSpace(phoneDigits)
 	if phoneDigits == "" || !isNumericOnly(phoneDigits) {
 		return "", false, true
@@ -118,15 +118,15 @@ func validateWithdrawPhone(phoneDigits string, regionLimits map[string]int32) (e
 	if !inList {
 		return "", true, false
 	}
-	if lim > 0 {
-		nsn := phonenumbers.GetNationalSignificantNumber(num)
-		if int32(len(nsn)) != lim {
-			return "", false, true
-		}
+	nsn := phonenumbers.GetNationalSignificantNumber(num)
+	if nsn == "" {
+		return "", false, true
+	}
+	if lim > 0 && int32(len(nsn)) != lim {
+		return "", false, true
 	}
 
-	e164 := phonenumbers.Format(num, phonenumbers.E164)
-	return strings.TrimPrefix(e164, "+"), false, false
+	return strconv.Itoa(cc) + "-" + nsn, false, false
 }
 
 func withdrawSendPhoneHint(ctx context.Context, b *bot.Bot, chatID int64, text string) {

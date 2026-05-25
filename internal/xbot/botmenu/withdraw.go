@@ -9,6 +9,7 @@ import (
 
 	"git.168tzi.com/cash/common/protocol/cashFlow"
 	"git.168tzi.com/cash/common/protocol/finance"
+	"git.168tzi.com/cash/common/protocol/sms"
 	"git.168tzi.com/cash/common/protocol/users"
 	"git.168tzi.com/cash/common/svcErr"
 	"git.168tzi.com/cash/tgbot/internal/base"
@@ -408,6 +409,9 @@ func HandleWithdrawTextInput(ctx context.Context, b *bot.Bot, tgUpdate *base.TgU
 	case base.WithdrawStepPhone:
 		return handleWithdrawPhoneInput(ctx, b, tgUpdate, userLang, rpc, i18nBundle, companyId, agentId, tgBotCache, userId, session, companyUrls, menuCacheSync)
 
+	case base.WithdrawStepPhoneCode:
+		return handleWithdrawPhoneCodeInput(ctx, b, tgUpdate, userLang, rpc, i18nBundle, companyId, agentId, tgBotCache, userId, session, companyUrls, menuCacheSync)
+
 	case base.WithdrawStepPassword1:
 		return handleWithdrawPassword1Input(ctx, b, tgUpdate, userLang, rpc, i18nBundle, companyId, tgBotCache, userId, session)
 
@@ -459,7 +463,7 @@ func handleWithdrawPhoneInput(ctx context.Context, b *bot.Bot, tgUpdate *base.Tg
 		return nil
 	}
 
-	normalized, unsupported, invalid := validateWithdrawPhone(phone, regionLimits)
+	formatted, unsupported, invalid := validateWithdrawPhone(phone, regionLimits)
 	switch {
 	case invalid:
 		withdrawSendPhoneHint(ctx, b, tgUpdate.UserChatId,
@@ -471,32 +475,119 @@ func handleWithdrawPhoneInput(ctx context.Context, b *bot.Bot, tgUpdate *base.Tg
 		return nil
 	}
 
-	// 绑定手机号（不验证验证码），使用 E.164 无加号数字串
+	smsCli := rpc.GetSmsRpcClient()
+	if smsCli == nil {
+		logx.WithContext(ctx).Errorf("handleWithdrawPhoneInput sms rpc client nil, userId: %d", tgUpdate.UserId)
+		withdrawSendPhoneHint(ctx, b, tgUpdate.UserChatId,
+			localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawSmsSendFail}))
+		return nil
+	}
+
+	smsReq := &sms.SmsRequest{Mobile: formatted, Method: sms.SendMethod_SMS}
+	logx.WithContext(ctx).Infof("RPC SendSmsCode req: %+v, userId: %d", smsReq, userId)
+	smsResp, err := smsCli.SendSmsCode(ctx, smsReq)
+	logx.WithContext(ctx).Infof("RPC SendSmsCode resp: %+v, err: %v, userId: %d", smsResp, err, userId)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("handleWithdrawPhoneInput SendSmsCode err: %v, userId: %d", err, userId)
+		return err
+	}
+	if smsResp == nil || smsResp.GetCode() != svcErr.Success {
+		withdrawSendPhoneHint(ctx, b, tgUpdate.UserChatId,
+			localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: withdrawSmsSendFailMessageID(smsResp)}))
+		return nil
+	}
+
+	session.Phone = formatted
+	session.Step = base.WithdrawStepPhoneCode
+	if err = tgBotCache.SetWithdrawSession(ctx, tgUpdate.UserId, session); err != nil {
+		logx.WithContext(ctx).Errorf("handleWithdrawPhoneInput SetWithdrawSession err: %v, userId: %d", err, tgUpdate.UserId)
+		return err
+	}
+
+	withdrawSendPhoneHint(ctx, b, tgUpdate.UserChatId,
+		localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawEnterSmsCode}))
+	return nil
+}
+
+// Step 2b: 短信验证码输入
+func handleWithdrawPhoneCodeInput(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUpdateStruct, userLang string,
+	rpc *rpcclient.RpcClient, i18nBundle *i18n.Bundle, companyId, agentId int64,
+	tgBotCache cache.TgBotCache, userId int64, session *cache.WithdrawSession,
+	companyUrls []string, menuCacheSync *cacheSync.MenuCacheSync) error {
+
+	localizer := i18n.NewLocalizer(i18nBundle, userLang)
+	if session.Phone == "" {
+		session.Step = base.WithdrawStepPhone
+		_ = tgBotCache.SetWithdrawSession(ctx, tgUpdate.UserId, session)
+		withdrawSendPhoneHint(ctx, b, tgUpdate.UserChatId,
+			localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawBindPhone}))
+		return nil
+	}
+
+	code := strings.TrimSpace(tgUpdate.Text)
+	if !isWithdrawSmsCodeValid(code) {
+		withdrawSendPhoneHint(ctx, b, tgUpdate.UserChatId,
+			localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawSmsCodeInvalid}))
+		return nil
+	}
+
 	reqPutMemberPhone := &users.PutMemberPhoneRequest{
 		UserId:       userId,
-		Phone:        normalized,
-		IsVerifyCode: false,
+		Phone:        session.Phone,
+		VerifyCode:   code,
+		IsVerifyCode: true,
 	}
 	logx.WithContext(ctx).Infof("RPC PutMemberPhone req: %+v, userId: %d", reqPutMemberPhone, userId)
 	phoneResp, err := rpc.GetUserRpcClient().PutMemberPhone(ctx, reqPutMemberPhone)
 	logx.WithContext(ctx).Infof("RPC PutMemberPhone resp: %+v, err: %v, userId: %d", phoneResp, err, userId)
 	if err != nil {
-		logx.WithContext(ctx).Errorf("handleWithdrawPhoneInput PutMemberPhone err: %v, userId: %d", err, userId)
+		logx.WithContext(ctx).Errorf("handleWithdrawPhoneCodeInput PutMemberPhone err: %v, userId: %d", err, userId)
 		return err
 	}
-
 	if phoneResp == nil || phoneResp.GetCode() != svcErr.Success {
 		withdrawSendPhoneHint(ctx, b, tgUpdate.UserChatId,
-			localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawFormatError}))
+			localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: withdrawPutMemberPhoneFailMessageID(phoneResp)}))
 		return nil
 	}
 
 	successText := localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: base.WithdrawPhoneSetSuccess})
 	withdrawSendPhoneHint(ctx, b, tgUpdate.UserChatId, successText)
 
-	// 进入支付密码设置
 	return handleWithdrawCheckPassword(ctx, b, tgUpdate, userLang, rpc, nil, i18nBundle,
 		companyId, agentId, tgBotCache, userId, session.MenuID, companyUrls, menuCacheSync)
+}
+
+func isWithdrawSmsCodeValid(code string) bool {
+	if len(code) < 4 || len(code) > 8 || !isNumericOnly(code) {
+		return false
+	}
+	return true
+}
+
+func withdrawSmsSendFailMessageID(resp *sms.BaseResponse) string {
+	if resp == nil {
+		return base.WithdrawSmsSendFail
+	}
+	switch resp.GetCode() {
+	case svcErr.SvcErrorTeleSmsSendCooldown, svcErr.SvcErrorSmsPeriodLimit:
+		return base.WithdrawSmsSendCooldown
+	case svcErr.SvcErrorSendSmsFail, svcErr.SvcErrorSmsNotOn:
+		return base.WithdrawSmsSendFail
+	default:
+		return base.WithdrawFormatError
+	}
+}
+
+func withdrawPutMemberPhoneFailMessageID(resp *users.BaseResponse) string {
+	if resp == nil {
+		return base.WithdrawFormatError
+	}
+	switch resp.GetCode() {
+	case svcErr.SvcErrorInvalidCode, svcErr.SvcErrorInvalidCodeExpire, svcErr.SvcErrorCodeAlreadyVerified:
+		return base.WithdrawSmsVerifyFail
+	default:
+		return base.WithdrawFormatError
+	}
 }
 
 // Step 3: 第一次输入支付密码

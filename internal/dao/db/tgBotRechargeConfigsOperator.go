@@ -38,22 +38,31 @@ func (t *tgBotRechargeConfigsDaoOpr) Update(ctx context.Context, data model.TgBo
 	return t.GetSessionContext(ctx).Save(&data).Error
 }
 
-func (t *tgBotRechargeConfigsDaoOpr) SoftDeleteByID(ctx context.Context, id int64, operatorID int64) error {
+func (t *tgBotRechargeConfigsDaoOpr) UpdateStatus(ctx context.Context, id int64, status int32, operatorID int64) error {
 	now := time.Now().UnixMilli()
+	updates := map[string]interface{}{
+		"status":      status,
+		"operator_id": operatorID,
+		"updated_at":  now,
+	}
+	if status == model.RechargeConfigStatusDeleted {
+		updates["deleted_at"] = now
+	}
 	return t.GetSessionContext(ctx).Model(&model.TgBotRechargeConfig{}).
-		Where("id = ? AND deleted_at = 0", id).
-		Updates(map[string]interface{}{
-			"deleted_at":  now,
-			"operator_id": operatorID,
-			"updated_at":  now,
-		}).Error
+		Where("id = ? AND status != ?", id, model.RechargeConfigStatusDeleted).
+		Updates(updates).Error
+}
+
+func (t *tgBotRechargeConfigsDaoOpr) SoftDeleteByID(ctx context.Context, id int64, operatorID int64) error {
+	return t.UpdateStatus(ctx, id, model.RechargeConfigStatusDeleted, operatorID)
 }
 
 func (t *tgBotRechargeConfigsDaoOpr) SoftDeleteByMenuID(ctx context.Context, menuID int64, operatorID int64) error {
 	now := time.Now().UnixMilli()
 	return t.GetSessionContext(ctx).Model(&model.TgBotRechargeConfig{}).
-		Where("menu_id = ? AND deleted_at = 0", menuID).
+		Where("menu_id = ? AND status != ?", menuID, model.RechargeConfigStatusDeleted).
 		Updates(map[string]interface{}{
+			"status":      model.RechargeConfigStatusDeleted,
 			"deleted_at":  now,
 			"operator_id": operatorID,
 			"updated_at":  now,
@@ -62,7 +71,7 @@ func (t *tgBotRechargeConfigsDaoOpr) SoftDeleteByMenuID(ctx context.Context, men
 
 func (t *tgBotRechargeConfigsDaoOpr) FindList(ctx context.Context, companyID int64, botID int64) ([]*model.TgBotRechargeConfig, error) {
 	result := make([]*model.TgBotRechargeConfig, 0)
-	query := t.GetSessionContext(ctx).Where("deleted_at = 0")
+	query := t.GetSessionContext(ctx).Where("status != ?", model.RechargeConfigStatusDeleted)
 	if companyID > 0 {
 		query = query.Where("company_id = ?", companyID)
 	}
@@ -76,7 +85,7 @@ func (t *tgBotRechargeConfigsDaoOpr) FindList(ctx context.Context, companyID int
 func (t *tgBotRechargeConfigsDaoOpr) FindByMenuID(ctx context.Context, menuID int64) ([]*model.TgBotRechargeConfig, error) {
 	result := make([]*model.TgBotRechargeConfig, 0)
 	err := t.GetSessionContext(ctx).
-		Where("menu_id = ? AND deleted_at = 0", menuID).
+		Where("menu_id = ? AND status != ?", menuID, model.RechargeConfigStatusDeleted).
 		Order("sort_order ASC").Order("id ASC").
 		Find(&result).Error
 	return result, err
@@ -85,7 +94,7 @@ func (t *tgBotRechargeConfigsDaoOpr) FindByMenuID(ctx context.Context, menuID in
 func (t *tgBotRechargeConfigsDaoOpr) FindByID(ctx context.Context, id int64) (*model.TgBotRechargeConfig, error) {
 	var result model.TgBotRechargeConfig
 	err := t.GetSessionContext(ctx).
-		Where("id = ? AND deleted_at = 0", id).
+		Where("id = ? AND status != ?", id, model.RechargeConfigStatusDeleted).
 		First(&result).Error
 	if err != nil {
 		return nil, err
