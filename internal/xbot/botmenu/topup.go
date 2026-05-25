@@ -129,7 +129,7 @@ func handleTopupWalletCallback(ctx context.Context, b *bot.Bot, tgUpdate *base.T
 	// 收集该钱包下存在的通道类型（去重）
 	typeSet := make(map[int32]bool)
 	for _, cfg := range configs {
-		if cfg.WalletType == walletCurrency && cfg.DeletedAt == 0 {
+		if cfg.WalletType == walletCurrency && cfg.Status == model.RechargeConfigStatusNormal {
 			typeSet[cfg.ChannelType] = true
 		}
 	}
@@ -210,7 +210,8 @@ func handleTopupChannelStep(ctx context.Context, b *bot.Bot, tgUpdate *base.TgUp
 
 	var filtered []*model.TgBotRechargeConfig
 	for _, cfg := range configs {
-		if cfg.WalletType == walletCurrency && cfg.ChannelType == channelType && cfg.DeletedAt == 0 {
+		if cfg.WalletType == walletCurrency && cfg.ChannelType == channelType &&
+			cfg.Status == model.RechargeConfigStatusNormal {
 			filtered = append(filtered, cfg)
 		}
 	}
@@ -646,6 +647,9 @@ func collectConfigCurrencies(configs []*model.TgBotRechargeConfig) []string {
 	seen := make(map[string]bool)
 	result := make([]string, 0)
 	for _, cfg := range configs {
+		if cfg.Status != model.RechargeConfigStatusNormal {
+			continue
+		}
 		if cfg.WalletType != "" && !seen[cfg.WalletType] {
 			seen[cfg.WalletType] = true
 			result = append(result, cfg.WalletType)

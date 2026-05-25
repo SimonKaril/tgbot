@@ -51,6 +51,7 @@ func (l *ListRechargeConfigsLogic) ListRechargeConfigs(in *tgbot.ListRechargeCon
 			PayMode:         item.PayMode,
 			AliasName:       item.AliasName,
 			SortOrder:       item.SortOrder,
+			Status:          item.Status,
 		})
 	}
 

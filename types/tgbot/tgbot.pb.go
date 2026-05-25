@@ -2603,6 +2603,7 @@ type RechargeConfig struct {
 	AliasName       string                 `protobuf:"bytes,8,opt,name=aliasName,proto3" json:"aliasName,omitempty"`
 	SortOrder       int32                  `protobuf:"varint,9,opt,name=sortOrder,proto3" json:"sortOrder,omitempty"`
 	MuneId          int64                  `protobuf:"varint,10,opt,name=muneId,proto3" json:"muneId,omitempty"`
+	Status          int32                  `protobuf:"varint,11,opt,name=status,proto3" json:"status,omitempty"` // 1=正常 2=停用 3=删除
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -2707,6 +2708,73 @@ func (x *RechargeConfig) GetMuneId() int64 {
 	return 0
 }
 
+func (x *RechargeConfig) GetStatus() int32 {
+	if x != nil {
+		return x.Status
+	}
+	return 0
+}
+
+type UpdateRechargeConfigStatusRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Status        int32                  `protobuf:"varint,2,opt,name=status,proto3" json:"status,omitempty"` // 1=正常 2=停用 3=删除
+	OperatorId    int64                  `protobuf:"varint,3,opt,name=operatorId,proto3" json:"operatorId,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateRechargeConfigStatusRequest) Reset() {
+	*x = UpdateRechargeConfigStatusRequest{}
+	mi := &file_tgbot_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateRechargeConfigStatusRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateRechargeConfigStatusRequest) ProtoMessage() {}
+
+func (x *UpdateRechargeConfigStatusRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tgbot_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateRechargeConfigStatusRequest.ProtoReflect.Descriptor instead.
+func (*UpdateRechargeConfigStatusRequest) Descriptor() ([]byte, []int) {
+	return file_tgbot_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *UpdateRechargeConfigStatusRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *UpdateRechargeConfigStatusRequest) GetStatus() int32 {
+	if x != nil {
+		return x.Status
+	}
+	return 0
+}
+
+func (x *UpdateRechargeConfigStatusRequest) GetOperatorId() int64 {
+	if x != nil {
+		return x.OperatorId
+	}
+	return 0
+}
+
 type AddRechargeConfigRequest struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	BotId           int64                  `protobuf:"varint,1,opt,name=botId,proto3" json:"botId,omitempty"`
@@ -2724,7 +2792,7 @@ type AddRechargeConfigRequest struct {
 
 func (x *AddRechargeConfigRequest) Reset() {
 	*x = AddRechargeConfigRequest{}
-	mi := &file_tgbot_proto_msgTypes[35]
+	mi := &file_tgbot_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2736,7 +2804,7 @@ func (x *AddRechargeConfigRequest) String() string {
 func (*AddRechargeConfigRequest) ProtoMessage() {}
 
 func (x *AddRechargeConfigRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tgbot_proto_msgTypes[35]
+	mi := &file_tgbot_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2749,7 +2817,7 @@ func (x *AddRechargeConfigRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddRechargeConfigRequest.ProtoReflect.Descriptor instead.
 func (*AddRechargeConfigRequest) Descriptor() ([]byte, []int) {
-	return file_tgbot_proto_rawDescGZIP(), []int{35}
+	return file_tgbot_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *AddRechargeConfigRequest) GetBotId() int64 {
@@ -2825,7 +2893,7 @@ type DeleteRechargeConfigRequest struct {
 
 func (x *DeleteRechargeConfigRequest) Reset() {
 	*x = DeleteRechargeConfigRequest{}
-	mi := &file_tgbot_proto_msgTypes[36]
+	mi := &file_tgbot_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2837,7 +2905,7 @@ func (x *DeleteRechargeConfigRequest) String() string {
 func (*DeleteRechargeConfigRequest) ProtoMessage() {}
 
 func (x *DeleteRechargeConfigRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tgbot_proto_msgTypes[36]
+	mi := &file_tgbot_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2850,7 +2918,7 @@ func (x *DeleteRechargeConfigRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteRechargeConfigRequest.ProtoReflect.Descriptor instead.
 func (*DeleteRechargeConfigRequest) Descriptor() ([]byte, []int) {
-	return file_tgbot_proto_rawDescGZIP(), []int{36}
+	return file_tgbot_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *DeleteRechargeConfigRequest) GetId() int64 {
@@ -2877,7 +2945,7 @@ type ListRechargeConfigsRequest struct {
 
 func (x *ListRechargeConfigsRequest) Reset() {
 	*x = ListRechargeConfigsRequest{}
-	mi := &file_tgbot_proto_msgTypes[37]
+	mi := &file_tgbot_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2889,7 +2957,7 @@ func (x *ListRechargeConfigsRequest) String() string {
 func (*ListRechargeConfigsRequest) ProtoMessage() {}
 
 func (x *ListRechargeConfigsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tgbot_proto_msgTypes[37]
+	mi := &file_tgbot_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2902,7 +2970,7 @@ func (x *ListRechargeConfigsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRechargeConfigsRequest.ProtoReflect.Descriptor instead.
 func (*ListRechargeConfigsRequest) Descriptor() ([]byte, []int) {
-	return file_tgbot_proto_rawDescGZIP(), []int{37}
+	return file_tgbot_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *ListRechargeConfigsRequest) GetCompanyId() int64 {
@@ -2929,7 +2997,7 @@ type ListRechargeConfigsResponse struct {
 
 func (x *ListRechargeConfigsResponse) Reset() {
 	*x = ListRechargeConfigsResponse{}
-	mi := &file_tgbot_proto_msgTypes[38]
+	mi := &file_tgbot_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2941,7 +3009,7 @@ func (x *ListRechargeConfigsResponse) String() string {
 func (*ListRechargeConfigsResponse) ProtoMessage() {}
 
 func (x *ListRechargeConfigsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tgbot_proto_msgTypes[38]
+	mi := &file_tgbot_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2954,7 +3022,7 @@ func (x *ListRechargeConfigsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRechargeConfigsResponse.ProtoReflect.Descriptor instead.
 func (*ListRechargeConfigsResponse) Descriptor() ([]byte, []int) {
-	return file_tgbot_proto_rawDescGZIP(), []int{38}
+	return file_tgbot_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *ListRechargeConfigsResponse) GetBaseResponse() *BaseResponse {
@@ -3197,7 +3265,7 @@ const file_tgbot_proto_rawDesc = "" +
 	"\bbaseResp\x18\x01 \x01(\v2\x13.tgbot.BaseResponseR\bbaseResp\x123\n" +
 	"\n" +
 	"categories\x18\x02 \x03(\v2\x13.tgbot.PushCategoryR\n" +
-	"categories\"\xae\x02\n" +
+	"categories\"\xc6\x02\n" +
 	"\x0eRechargeConfig\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x14\n" +
 	"\x05botId\x18\x02 \x01(\x03R\x05botId\x12\x1c\n" +
@@ -3211,7 +3279,14 @@ const file_tgbot_proto_rawDesc = "" +
 	"\taliasName\x18\b \x01(\tR\taliasName\x12\x1c\n" +
 	"\tsortOrder\x18\t \x01(\x05R\tsortOrder\x12\x16\n" +
 	"\x06muneId\x18\n" +
-	" \x01(\x03R\x06muneId\"\xb0\x02\n" +
+	" \x01(\x03R\x06muneId\x12\x16\n" +
+	"\x06status\x18\v \x01(\x05R\x06status\"k\n" +
+	"!UpdateRechargeConfigStatusRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x16\n" +
+	"\x06status\x18\x02 \x01(\x05R\x06status\x12\x1e\n" +
+	"\n" +
+	"operatorId\x18\x03 \x01(\x03R\n" +
+	"operatorId\"\xb0\x02\n" +
 	"\x18AddRechargeConfigRequest\x12\x14\n" +
 	"\x05botId\x18\x01 \x01(\x03R\x05botId\x12\x1c\n" +
 	"\tcompanyId\x18\x02 \x01(\x03R\tcompanyId\x12\x1e\n" +
@@ -3236,7 +3311,7 @@ const file_tgbot_proto_rawDesc = "" +
 	"\x05botId\x18\x02 \x01(\x03R\x05botId\"\x81\x01\n" +
 	"\x1bListRechargeConfigsResponse\x127\n" +
 	"\fbaseResponse\x18\x01 \x01(\v2\x13.tgbot.BaseResponseR\fbaseResponse\x12)\n" +
-	"\x04list\x18\x02 \x03(\v2\x15.tgbot.RechargeConfigR\x04list2\x8f\n" +
+	"\x04list\x18\x02 \x03(\v2\x15.tgbot.RechargeConfigR\x04list2\xec\n" +
 	"\n" +
 	"\x05TgBot\x12=\n" +
 	"\vUpdateToken\x12\x19.tgbot.UpdateTokenRequest\x1a\x13.tgbot.BaseResponse\x12E\n" +
@@ -3258,7 +3333,8 @@ const file_tgbot_proto_rawDesc = "" +
 	"\x11UpdatePushbotInfo\x12\x1e.tgbot.UpdatePushConfigRequest\x1a\x1f.tgbot.UpdatePushConfigResponse\x12Y\n" +
 	"\x10ListPushContents\x12!.tgbot.ListPushBotContentsRequest\x1a\".tgbot.ListPushBotContentsResponse\x12I\n" +
 	"\x11AddRechargeConfig\x12\x1f.tgbot.AddRechargeConfigRequest\x1a\x13.tgbot.BaseResponse\x12O\n" +
-	"\x14DeleteRechargeConfig\x12\".tgbot.DeleteRechargeConfigRequest\x1a\x13.tgbot.BaseResponse\x12\\\n" +
+	"\x14DeleteRechargeConfig\x12\".tgbot.DeleteRechargeConfigRequest\x1a\x13.tgbot.BaseResponse\x12[\n" +
+	"\x1aUpdateRechargeConfigStatus\x12(.tgbot.UpdateRechargeConfigStatusRequest\x1a\x13.tgbot.BaseResponse\x12\\\n" +
 	"\x13ListRechargeConfigs\x12!.tgbot.ListRechargeConfigsRequest\x1a\".tgbot.ListRechargeConfigsResponseB\tZ\a./tgbotb\x06proto3"
 
 var (
@@ -3273,47 +3349,48 @@ func file_tgbot_proto_rawDescGZIP() []byte {
 	return file_tgbot_proto_rawDescData
 }
 
-var file_tgbot_proto_msgTypes = make([]protoimpl.MessageInfo, 39)
+var file_tgbot_proto_msgTypes = make([]protoimpl.MessageInfo, 40)
 var file_tgbot_proto_goTypes = []any{
-	(*BaseResponse)(nil),                // 0: tgbot.BaseResponse
-	(*MenuLocation)(nil),                // 1: tgbot.MenuLocation
-	(*UpdateTokenRequest)(nil),          // 2: tgbot.UpdateTokenRequest
-	(*GetBotTokensRequest)(nil),         // 3: tgbot.GetBotTokensRequest
-	(*BotToken)(nil),                    // 4: tgbot.BotToken
-	(*UpdateBotStatusRequest)(nil),      // 5: tgbot.UpdateBotStatusRequest
-	(*AddBotRequest)(nil),               // 6: tgbot.AddBotRequest
-	(*BotCallbackRequest)(nil),          // 7: tgbot.BotCallbackRequest
-	(*AddOrUpdateMenuRequest)(nil),      // 8: tgbot.AddOrUpdateMenuRequest
-	(*DeleteMenuRequest)(nil),           // 9: tgbot.DeleteMenuRequest
-	(*GetBotNameRequest)(nil),           // 10: tgbot.GetBotNameRequest
-	(*GetBotNameResponse)(nil),          // 11: tgbot.GetBotNameResponse
-	(*ContentDetail)(nil),               // 12: tgbot.ContentDetail
-	(*TitleDetail)(nil),                 // 13: tgbot.TitleDetail
-	(*GetSonMenuRequest)(nil),           // 14: tgbot.GetSonMenuRequest
-	(*GetSonMenuResponse)(nil),          // 15: tgbot.GetSonMenuResponse
-	(*GetBotDetailRequest)(nil),         // 16: tgbot.GetBotDetailRequest
-	(*GetBotDetailResponse)(nil),        // 17: tgbot.GetBotDetailResponse
-	(*SonMenuData)(nil),                 // 18: tgbot.SonMenuData
-	(*GetMainMenuRequest)(nil),          // 19: tgbot.GetMainMenuRequest
-	(*GetMainMenuResponse)(nil),         // 20: tgbot.GetMainMenuResponse
-	(*DeleteBotRequest)(nil),            // 21: tgbot.DeleteBotRequest
-	(*GetBotListRequest)(nil),           // 22: tgbot.GetBotListRequest
-	(*GetBotListInfo)(nil),              // 23: tgbot.GetBotListInfo
-	(*GetBotListResponse)(nil),          // 24: tgbot.GetBotListResponse
-	(*CheckAddBotRequest)(nil),          // 25: tgbot.CheckAddBotRequest
-	(*CheckAddBotResponse)(nil),         // 26: tgbot.CheckAddBotResponse
-	(*PushContent)(nil),                 // 27: tgbot.PushContent
-	(*PushCategory)(nil),                // 28: tgbot.PushCategory
-	(*PushbotInfo)(nil),                 // 29: tgbot.PushbotInfo
-	(*UpdatePushConfigRequest)(nil),     // 30: tgbot.UpdatePushConfigRequest
-	(*UpdatePushConfigResponse)(nil),    // 31: tgbot.UpdatePushConfigResponse
-	(*ListPushBotContentsRequest)(nil),  // 32: tgbot.ListPushBotContentsRequest
-	(*ListPushBotContentsResponse)(nil), // 33: tgbot.ListPushBotContentsResponse
-	(*RechargeConfig)(nil),              // 34: tgbot.RechargeConfig
-	(*AddRechargeConfigRequest)(nil),    // 35: tgbot.AddRechargeConfigRequest
-	(*DeleteRechargeConfigRequest)(nil), // 36: tgbot.DeleteRechargeConfigRequest
-	(*ListRechargeConfigsRequest)(nil),  // 37: tgbot.ListRechargeConfigsRequest
-	(*ListRechargeConfigsResponse)(nil), // 38: tgbot.ListRechargeConfigsResponse
+	(*BaseResponse)(nil),                      // 0: tgbot.BaseResponse
+	(*MenuLocation)(nil),                      // 1: tgbot.MenuLocation
+	(*UpdateTokenRequest)(nil),                // 2: tgbot.UpdateTokenRequest
+	(*GetBotTokensRequest)(nil),               // 3: tgbot.GetBotTokensRequest
+	(*BotToken)(nil),                          // 4: tgbot.BotToken
+	(*UpdateBotStatusRequest)(nil),            // 5: tgbot.UpdateBotStatusRequest
+	(*AddBotRequest)(nil),                     // 6: tgbot.AddBotRequest
+	(*BotCallbackRequest)(nil),                // 7: tgbot.BotCallbackRequest
+	(*AddOrUpdateMenuRequest)(nil),            // 8: tgbot.AddOrUpdateMenuRequest
+	(*DeleteMenuRequest)(nil),                 // 9: tgbot.DeleteMenuRequest
+	(*GetBotNameRequest)(nil),                 // 10: tgbot.GetBotNameRequest
+	(*GetBotNameResponse)(nil),                // 11: tgbot.GetBotNameResponse
+	(*ContentDetail)(nil),                     // 12: tgbot.ContentDetail
+	(*TitleDetail)(nil),                       // 13: tgbot.TitleDetail
+	(*GetSonMenuRequest)(nil),                 // 14: tgbot.GetSonMenuRequest
+	(*GetSonMenuResponse)(nil),                // 15: tgbot.GetSonMenuResponse
+	(*GetBotDetailRequest)(nil),               // 16: tgbot.GetBotDetailRequest
+	(*GetBotDetailResponse)(nil),              // 17: tgbot.GetBotDetailResponse
+	(*SonMenuData)(nil),                       // 18: tgbot.SonMenuData
+	(*GetMainMenuRequest)(nil),                // 19: tgbot.GetMainMenuRequest
+	(*GetMainMenuResponse)(nil),               // 20: tgbot.GetMainMenuResponse
+	(*DeleteBotRequest)(nil),                  // 21: tgbot.DeleteBotRequest
+	(*GetBotListRequest)(nil),                 // 22: tgbot.GetBotListRequest
+	(*GetBotListInfo)(nil),                    // 23: tgbot.GetBotListInfo
+	(*GetBotListResponse)(nil),                // 24: tgbot.GetBotListResponse
+	(*CheckAddBotRequest)(nil),                // 25: tgbot.CheckAddBotRequest
+	(*CheckAddBotResponse)(nil),               // 26: tgbot.CheckAddBotResponse
+	(*PushContent)(nil),                       // 27: tgbot.PushContent
+	(*PushCategory)(nil),                      // 28: tgbot.PushCategory
+	(*PushbotInfo)(nil),                       // 29: tgbot.PushbotInfo
+	(*UpdatePushConfigRequest)(nil),           // 30: tgbot.UpdatePushConfigRequest
+	(*UpdatePushConfigResponse)(nil),          // 31: tgbot.UpdatePushConfigResponse
+	(*ListPushBotContentsRequest)(nil),        // 32: tgbot.ListPushBotContentsRequest
+	(*ListPushBotContentsResponse)(nil),       // 33: tgbot.ListPushBotContentsResponse
+	(*RechargeConfig)(nil),                    // 34: tgbot.RechargeConfig
+	(*UpdateRechargeConfigStatusRequest)(nil), // 35: tgbot.UpdateRechargeConfigStatusRequest
+	(*AddRechargeConfigRequest)(nil),          // 36: tgbot.AddRechargeConfigRequest
+	(*DeleteRechargeConfigRequest)(nil),       // 37: tgbot.DeleteRechargeConfigRequest
+	(*ListRechargeConfigsRequest)(nil),        // 38: tgbot.ListRechargeConfigsRequest
+	(*ListRechargeConfigsResponse)(nil),       // 39: tgbot.ListRechargeConfigsResponse
 }
 var file_tgbot_proto_depIdxs = []int32{
 	12, // 0: tgbot.AddBotRequest.welcCont:type_name -> tgbot.ContentDetail
@@ -3364,29 +3441,31 @@ var file_tgbot_proto_depIdxs = []int32{
 	25, // 45: tgbot.TgBot.CheckAddBot:input_type -> tgbot.CheckAddBotRequest
 	30, // 46: tgbot.TgBot.UpdatePushbotInfo:input_type -> tgbot.UpdatePushConfigRequest
 	32, // 47: tgbot.TgBot.ListPushContents:input_type -> tgbot.ListPushBotContentsRequest
-	35, // 48: tgbot.TgBot.AddRechargeConfig:input_type -> tgbot.AddRechargeConfigRequest
-	36, // 49: tgbot.TgBot.DeleteRechargeConfig:input_type -> tgbot.DeleteRechargeConfigRequest
-	37, // 50: tgbot.TgBot.ListRechargeConfigs:input_type -> tgbot.ListRechargeConfigsRequest
-	0,  // 51: tgbot.TgBot.UpdateToken:output_type -> tgbot.BaseResponse
-	0,  // 52: tgbot.TgBot.UpdateBotStatus:output_type -> tgbot.BaseResponse
-	0,  // 53: tgbot.TgBot.AddBot:output_type -> tgbot.BaseResponse
-	0,  // 54: tgbot.TgBot.BotCallback:output_type -> tgbot.BaseResponse
-	0,  // 55: tgbot.TgBot.AddOrUpdateMenu:output_type -> tgbot.BaseResponse
-	0,  // 56: tgbot.TgBot.DeleteMenu:output_type -> tgbot.BaseResponse
-	11, // 57: tgbot.TgBot.GetBotName:output_type -> tgbot.GetBotNameResponse
-	17, // 58: tgbot.TgBot.GetBotDetail:output_type -> tgbot.GetBotDetailResponse
-	15, // 59: tgbot.TgBot.GetBotSonMenu:output_type -> tgbot.GetSonMenuResponse
-	20, // 60: tgbot.TgBot.GetBotMainMenu:output_type -> tgbot.GetMainMenuResponse
-	0,  // 61: tgbot.TgBot.DeleteBot:output_type -> tgbot.BaseResponse
-	24, // 62: tgbot.TgBot.GetBotList:output_type -> tgbot.GetBotListResponse
-	26, // 63: tgbot.TgBot.CheckAddBot:output_type -> tgbot.CheckAddBotResponse
-	31, // 64: tgbot.TgBot.UpdatePushbotInfo:output_type -> tgbot.UpdatePushConfigResponse
-	33, // 65: tgbot.TgBot.ListPushContents:output_type -> tgbot.ListPushBotContentsResponse
-	0,  // 66: tgbot.TgBot.AddRechargeConfig:output_type -> tgbot.BaseResponse
-	0,  // 67: tgbot.TgBot.DeleteRechargeConfig:output_type -> tgbot.BaseResponse
-	38, // 68: tgbot.TgBot.ListRechargeConfigs:output_type -> tgbot.ListRechargeConfigsResponse
-	51, // [51:69] is the sub-list for method output_type
-	33, // [33:51] is the sub-list for method input_type
+	36, // 48: tgbot.TgBot.AddRechargeConfig:input_type -> tgbot.AddRechargeConfigRequest
+	37, // 49: tgbot.TgBot.DeleteRechargeConfig:input_type -> tgbot.DeleteRechargeConfigRequest
+	35, // 50: tgbot.TgBot.UpdateRechargeConfigStatus:input_type -> tgbot.UpdateRechargeConfigStatusRequest
+	38, // 51: tgbot.TgBot.ListRechargeConfigs:input_type -> tgbot.ListRechargeConfigsRequest
+	0,  // 52: tgbot.TgBot.UpdateToken:output_type -> tgbot.BaseResponse
+	0,  // 53: tgbot.TgBot.UpdateBotStatus:output_type -> tgbot.BaseResponse
+	0,  // 54: tgbot.TgBot.AddBot:output_type -> tgbot.BaseResponse
+	0,  // 55: tgbot.TgBot.BotCallback:output_type -> tgbot.BaseResponse
+	0,  // 56: tgbot.TgBot.AddOrUpdateMenu:output_type -> tgbot.BaseResponse
+	0,  // 57: tgbot.TgBot.DeleteMenu:output_type -> tgbot.BaseResponse
+	11, // 58: tgbot.TgBot.GetBotName:output_type -> tgbot.GetBotNameResponse
+	17, // 59: tgbot.TgBot.GetBotDetail:output_type -> tgbot.GetBotDetailResponse
+	15, // 60: tgbot.TgBot.GetBotSonMenu:output_type -> tgbot.GetSonMenuResponse
+	20, // 61: tgbot.TgBot.GetBotMainMenu:output_type -> tgbot.GetMainMenuResponse
+	0,  // 62: tgbot.TgBot.DeleteBot:output_type -> tgbot.BaseResponse
+	24, // 63: tgbot.TgBot.GetBotList:output_type -> tgbot.GetBotListResponse
+	26, // 64: tgbot.TgBot.CheckAddBot:output_type -> tgbot.CheckAddBotResponse
+	31, // 65: tgbot.TgBot.UpdatePushbotInfo:output_type -> tgbot.UpdatePushConfigResponse
+	33, // 66: tgbot.TgBot.ListPushContents:output_type -> tgbot.ListPushBotContentsResponse
+	0,  // 67: tgbot.TgBot.AddRechargeConfig:output_type -> tgbot.BaseResponse
+	0,  // 68: tgbot.TgBot.DeleteRechargeConfig:output_type -> tgbot.BaseResponse
+	0,  // 69: tgbot.TgBot.UpdateRechargeConfigStatus:output_type -> tgbot.BaseResponse
+	39, // 70: tgbot.TgBot.ListRechargeConfigs:output_type -> tgbot.ListRechargeConfigsResponse
+	52, // [52:71] is the sub-list for method output_type
+	33, // [33:52] is the sub-list for method input_type
 	33, // [33:33] is the sub-list for extension type_name
 	33, // [33:33] is the sub-list for extension extendee
 	0,  // [0:33] is the sub-list for field type_name
@@ -3403,7 +3482,7 @@ func file_tgbot_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tgbot_proto_rawDesc), len(file_tgbot_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   39,
+			NumMessages:   40,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -205,6 +205,7 @@ func (l *GetBotSonMenuLogic) GetBotSonMenu(in *tgbot.GetSonMenuRequest) (*tgbot.
 					PayMode:         payMode,
 					AliasName:       aliasName,
 					SortOrder:       cfg.SortOrder,
+					Status:          cfg.Status,
 				})
 			}
 		}

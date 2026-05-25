@@ -385,6 +385,7 @@ func (l *AddOrUpdateMenuLogic) saveRechargeConfigs(menuID int64, in *tgbot.AddOr
 			PayMode:         rc.PayMode,
 			AliasName:       rc.AliasName,
 			SortOrder:       rc.SortOrder,
+			Status:          model.RechargeConfigStatusNormal,
 			CreateBy:        in.UserId,
 			OperatorID:      in.UserId,
 		})
@@ -419,6 +420,7 @@ func (l *AddOrUpdateMenuLogic) updateRechargeConfigs(menuID int64, in *tgbot.Add
 				PayMode:         rc.PayMode,
 				AliasName:       rc.AliasName,
 				SortOrder:       rc.SortOrder,
+				Status:          model.RechargeConfigStatusNormal,
 				OperatorID:      in.UserId,
 			})
 		}

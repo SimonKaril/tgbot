@@ -21,24 +21,25 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	TgBot_UpdateToken_FullMethodName          = "/tgbot.TgBot/UpdateToken"
-	TgBot_UpdateBotStatus_FullMethodName      = "/tgbot.TgBot/UpdateBotStatus"
-	TgBot_AddBot_FullMethodName               = "/tgbot.TgBot/AddBot"
-	TgBot_BotCallback_FullMethodName          = "/tgbot.TgBot/BotCallback"
-	TgBot_AddOrUpdateMenu_FullMethodName      = "/tgbot.TgBot/AddOrUpdateMenu"
-	TgBot_DeleteMenu_FullMethodName           = "/tgbot.TgBot/DeleteMenu"
-	TgBot_GetBotName_FullMethodName           = "/tgbot.TgBot/GetBotName"
-	TgBot_GetBotDetail_FullMethodName         = "/tgbot.TgBot/GetBotDetail"
-	TgBot_GetBotSonMenu_FullMethodName        = "/tgbot.TgBot/GetBotSonMenu"
-	TgBot_GetBotMainMenu_FullMethodName       = "/tgbot.TgBot/GetBotMainMenu"
-	TgBot_DeleteBot_FullMethodName            = "/tgbot.TgBot/DeleteBot"
-	TgBot_GetBotList_FullMethodName           = "/tgbot.TgBot/GetBotList"
-	TgBot_CheckAddBot_FullMethodName          = "/tgbot.TgBot/CheckAddBot"
-	TgBot_UpdatePushbotInfo_FullMethodName    = "/tgbot.TgBot/UpdatePushbotInfo"
-	TgBot_ListPushContents_FullMethodName     = "/tgbot.TgBot/ListPushContents"
-	TgBot_AddRechargeConfig_FullMethodName    = "/tgbot.TgBot/AddRechargeConfig"
-	TgBot_DeleteRechargeConfig_FullMethodName = "/tgbot.TgBot/DeleteRechargeConfig"
-	TgBot_ListRechargeConfigs_FullMethodName  = "/tgbot.TgBot/ListRechargeConfigs"
+	TgBot_UpdateToken_FullMethodName                = "/tgbot.TgBot/UpdateToken"
+	TgBot_UpdateBotStatus_FullMethodName            = "/tgbot.TgBot/UpdateBotStatus"
+	TgBot_AddBot_FullMethodName                     = "/tgbot.TgBot/AddBot"
+	TgBot_BotCallback_FullMethodName                = "/tgbot.TgBot/BotCallback"
+	TgBot_AddOrUpdateMenu_FullMethodName            = "/tgbot.TgBot/AddOrUpdateMenu"
+	TgBot_DeleteMenu_FullMethodName                 = "/tgbot.TgBot/DeleteMenu"
+	TgBot_GetBotName_FullMethodName                 = "/tgbot.TgBot/GetBotName"
+	TgBot_GetBotDetail_FullMethodName               = "/tgbot.TgBot/GetBotDetail"
+	TgBot_GetBotSonMenu_FullMethodName              = "/tgbot.TgBot/GetBotSonMenu"
+	TgBot_GetBotMainMenu_FullMethodName             = "/tgbot.TgBot/GetBotMainMenu"
+	TgBot_DeleteBot_FullMethodName                  = "/tgbot.TgBot/DeleteBot"
+	TgBot_GetBotList_FullMethodName                 = "/tgbot.TgBot/GetBotList"
+	TgBot_CheckAddBot_FullMethodName                = "/tgbot.TgBot/CheckAddBot"
+	TgBot_UpdatePushbotInfo_FullMethodName          = "/tgbot.TgBot/UpdatePushbotInfo"
+	TgBot_ListPushContents_FullMethodName           = "/tgbot.TgBot/ListPushContents"
+	TgBot_AddRechargeConfig_FullMethodName          = "/tgbot.TgBot/AddRechargeConfig"
+	TgBot_DeleteRechargeConfig_FullMethodName       = "/tgbot.TgBot/DeleteRechargeConfig"
+	TgBot_UpdateRechargeConfigStatus_FullMethodName = "/tgbot.TgBot/UpdateRechargeConfigStatus"
+	TgBot_ListRechargeConfigs_FullMethodName        = "/tgbot.TgBot/ListRechargeConfigs"
 )
 
 // TgBotClient is the client API for TgBot service.
@@ -79,6 +80,8 @@ type TgBotClient interface {
 	AddRechargeConfig(ctx context.Context, in *AddRechargeConfigRequest, opts ...grpc.CallOption) (*BaseResponse, error)
 	// 删除充值配置
 	DeleteRechargeConfig(ctx context.Context, in *DeleteRechargeConfigRequest, opts ...grpc.CallOption) (*BaseResponse, error)
+	// 更新充值配置状态: 1=正常 2=停用 3=删除
+	UpdateRechargeConfigStatus(ctx context.Context, in *UpdateRechargeConfigStatusRequest, opts ...grpc.CallOption) (*BaseResponse, error)
 	// 获取充值配置列表
 	ListRechargeConfigs(ctx context.Context, in *ListRechargeConfigsRequest, opts ...grpc.CallOption) (*ListRechargeConfigsResponse, error)
 }
@@ -261,6 +264,16 @@ func (c *tgBotClient) DeleteRechargeConfig(ctx context.Context, in *DeleteRechar
 	return out, nil
 }
 
+func (c *tgBotClient) UpdateRechargeConfigStatus(ctx context.Context, in *UpdateRechargeConfigStatusRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BaseResponse)
+	err := c.cc.Invoke(ctx, TgBot_UpdateRechargeConfigStatus_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *tgBotClient) ListRechargeConfigs(ctx context.Context, in *ListRechargeConfigsRequest, opts ...grpc.CallOption) (*ListRechargeConfigsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListRechargeConfigsResponse)
@@ -309,6 +322,8 @@ type TgBotServer interface {
 	AddRechargeConfig(context.Context, *AddRechargeConfigRequest) (*BaseResponse, error)
 	// 删除充值配置
 	DeleteRechargeConfig(context.Context, *DeleteRechargeConfigRequest) (*BaseResponse, error)
+	// 更新充值配置状态: 1=正常 2=停用 3=删除
+	UpdateRechargeConfigStatus(context.Context, *UpdateRechargeConfigStatusRequest) (*BaseResponse, error)
 	// 获取充值配置列表
 	ListRechargeConfigs(context.Context, *ListRechargeConfigsRequest) (*ListRechargeConfigsResponse, error)
 	mustEmbedUnimplementedTgBotServer()
@@ -371,6 +386,9 @@ func (UnimplementedTgBotServer) AddRechargeConfig(context.Context, *AddRechargeC
 }
 func (UnimplementedTgBotServer) DeleteRechargeConfig(context.Context, *DeleteRechargeConfigRequest) (*BaseResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteRechargeConfig not implemented")
+}
+func (UnimplementedTgBotServer) UpdateRechargeConfigStatus(context.Context, *UpdateRechargeConfigStatusRequest) (*BaseResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateRechargeConfigStatus not implemented")
 }
 func (UnimplementedTgBotServer) ListRechargeConfigs(context.Context, *ListRechargeConfigsRequest) (*ListRechargeConfigsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListRechargeConfigs not implemented")
@@ -702,6 +720,24 @@ func _TgBot_DeleteRechargeConfig_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _TgBot_UpdateRechargeConfigStatus_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateRechargeConfigStatusRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TgBotServer).UpdateRechargeConfigStatus(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TgBot_UpdateRechargeConfigStatus_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TgBotServer).UpdateRechargeConfigStatus(ctx, req.(*UpdateRechargeConfigStatusRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _TgBot_ListRechargeConfigs_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ListRechargeConfigsRequest)
 	if err := dec(in); err != nil {
@@ -794,6 +830,10 @@ var TgBot_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteRechargeConfig",
 			Handler:    _TgBot_DeleteRechargeConfig_Handler,
+		},
+		{
+			MethodName: "UpdateRechargeConfigStatus",
+			Handler:    _TgBot_UpdateRechargeConfigStatus_Handler,
 		},
 		{
 			MethodName: "ListRechargeConfigs",

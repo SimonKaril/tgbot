@@ -53,6 +53,7 @@ type Config struct {
 	UserGroupRpc zrpc.RpcClientConf
 	ReportsRpc   zrpc.RpcClientConf
 	CashflowRpc  zrpc.RpcClientConf
+	SmsRpc       zrpc.RpcClientConf
 	Temporal     Temporal
 
 	// CacheExpire 缓存基础 TTL（秒），默认 86400

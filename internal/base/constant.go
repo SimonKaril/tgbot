@@ -61,6 +61,7 @@ const (
 // 提款会话步骤
 const (
 	WithdrawStepPhone          = "phone"
+	WithdrawStepPhoneCode      = "phone_code"
 	WithdrawStepPassword1      = "password_1"
 	WithdrawStepPassword2      = "password_2"
 	WithdrawStepRealName       = "realname"
@@ -83,6 +84,11 @@ const (
 	WithdrawFormatError             = "withdraw_format_error"
 	WithdrawPhoneInvalidFormat      = "withdraw_phone_invalid_format"
 	WithdrawPhoneRegionNotSupported = "withdraw_phone_region_not_supported"
+	WithdrawEnterSmsCode            = "withdraw_enter_sms_code"
+	WithdrawSmsCodeInvalid          = "withdraw_sms_code_invalid"
+	WithdrawSmsSendFail             = "withdraw_sms_send_fail"
+	WithdrawSmsSendCooldown         = "withdraw_sms_send_cooldown"
+	WithdrawSmsVerifyFail           = "withdraw_sms_verify_fail"
 	WithdrawPromptDefault           = "withdraw_default_prompt"
 	WithdrawSelectCryptoAddress     = "withdraw_select_crypto_address"
 	WithdrawEnterCryptoAddress      = "withdraw_enter_crypto_address"

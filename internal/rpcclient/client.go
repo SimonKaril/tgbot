@@ -6,6 +6,7 @@ import (
 	"git.168tzi.com/cash/common/protocol/cashFlow"
 	"git.168tzi.com/cash/common/protocol/finance"
 	"git.168tzi.com/cash/common/protocol/reports"
+	"git.168tzi.com/cash/common/protocol/sms"
 	"git.168tzi.com/cash/common/protocol/system"
 	"git.168tzi.com/cash/common/protocol/userGroup"
 	"git.168tzi.com/cash/common/protocol/users"
@@ -37,6 +38,10 @@ type RpcClient struct {
 	ReportsCli zrpc.Client
 	ReportsCfg zrpc.RpcClientConf
 	ReportsMtx *sync.Mutex
+
+	SmsCli zrpc.Client
+	SmsCfg zrpc.RpcClientConf
+	SmsMtx *sync.Mutex
 }
 
 func (r *RpcClient) GetUserRpcClient() users.UsersClient {
@@ -123,4 +128,21 @@ func (r *RpcClient) GetReportsRpcClient() reports.ReportsClient {
 		}
 	}
 	return reports.NewReportsClient(r.ReportsCli.Conn())
+}
+
+func (r *RpcClient) GetSmsRpcClient() sms.SmsClient {
+	r.SmsMtx.Lock()
+	defer r.SmsMtx.Unlock()
+	if r.SmsCli == nil {
+		cli, err := zrpc.NewClient(r.SmsCfg)
+		if err != nil {
+			logx.Errorf("init sms rpc client err(%+v)", err)
+			return nil
+		}
+		r.SmsCli = cli
+	}
+	if r.SmsCli == nil {
+		return nil
+	}
+	return sms.NewSmsClient(r.SmsCli.Conn())
 }

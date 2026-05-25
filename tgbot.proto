@@ -40,6 +40,8 @@ service TgBot {
   rpc AddRechargeConfig(AddRechargeConfigRequest) returns (BaseResponse);
   // 删除充值配置
   rpc DeleteRechargeConfig(DeleteRechargeConfigRequest) returns (BaseResponse);
+  // 更新充值配置状态: 1=正常 2=停用 3=删除
+  rpc UpdateRechargeConfigStatus(UpdateRechargeConfigStatusRequest) returns (BaseResponse);
   // 获取充值配置列表
   rpc ListRechargeConfigs(ListRechargeConfigsRequest) returns (ListRechargeConfigsResponse);
 }
@@ -325,6 +327,13 @@ message RechargeConfig {
   string aliasName = 8;
   int32 sortOrder = 9;
   int64 muneId=10;
+  int32 status = 11; // 1=正常 2=停用 3=删除
+}
+
+message UpdateRechargeConfigStatusRequest {
+  int64 id = 1;
+  int32 status = 2; // 1=正常 2=停用 3=删除
+  int64 operatorId = 3;
 }
 
 message AddRechargeConfigRequest {

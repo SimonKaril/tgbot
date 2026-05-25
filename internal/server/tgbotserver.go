@@ -125,6 +125,12 @@ func (s *TgBotServer) DeleteRechargeConfig(ctx context.Context, in *tgbot.Delete
 	return l.DeleteRechargeConfig(in)
 }
 
+// 更新充值配置状态: 1=正常 2=停用 3=删除
+func (s *TgBotServer) UpdateRechargeConfigStatus(ctx context.Context, in *tgbot.UpdateRechargeConfigStatusRequest) (*tgbot.BaseResponse, error) {
+	l := logic.NewUpdateRechargeConfigStatusLogic(ctx, s.svcCtx)
+	return l.UpdateRechargeConfigStatus(in)
+}
+
 // 获取充值配置列表
 func (s *TgBotServer) ListRechargeConfigs(ctx context.Context, in *tgbot.ListRechargeConfigsRequest) (*tgbot.ListRechargeConfigsResponse, error) {
 	l := logic.NewListRechargeConfigsLogic(ctx, s.svcCtx)

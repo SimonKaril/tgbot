@@ -14,45 +14,46 @@ import (
 )
 
 type (
-	AddBotRequest               = tgbot.AddBotRequest
-	AddOrUpdateMenuRequest      = tgbot.AddOrUpdateMenuRequest
-	AddRechargeConfigRequest    = tgbot.AddRechargeConfigRequest
-	BaseResponse                = tgbot.BaseResponse
-	BotCallbackRequest          = tgbot.BotCallbackRequest
-	BotToken                    = tgbot.BotToken
-	CheckAddBotRequest          = tgbot.CheckAddBotRequest
-	CheckAddBotResponse         = tgbot.CheckAddBotResponse
-	ContentDetail               = tgbot.ContentDetail
-	DeleteBotRequest            = tgbot.DeleteBotRequest
-	DeleteMenuRequest           = tgbot.DeleteMenuRequest
-	DeleteRechargeConfigRequest = tgbot.DeleteRechargeConfigRequest
-	GetBotDetailRequest         = tgbot.GetBotDetailRequest
-	GetBotDetailResponse        = tgbot.GetBotDetailResponse
-	GetBotListInfo              = tgbot.GetBotListInfo
-	GetBotListRequest           = tgbot.GetBotListRequest
-	GetBotListResponse          = tgbot.GetBotListResponse
-	GetBotNameRequest           = tgbot.GetBotNameRequest
-	GetBotNameResponse          = tgbot.GetBotNameResponse
-	GetBotTokensRequest         = tgbot.GetBotTokensRequest
-	GetMainMenuRequest          = tgbot.GetMainMenuRequest
-	GetMainMenuResponse         = tgbot.GetMainMenuResponse
-	GetSonMenuRequest           = tgbot.GetSonMenuRequest
-	GetSonMenuResponse          = tgbot.GetSonMenuResponse
-	ListPushBotContentsRequest  = tgbot.ListPushBotContentsRequest
-	ListPushBotContentsResponse = tgbot.ListPushBotContentsResponse
-	ListRechargeConfigsRequest  = tgbot.ListRechargeConfigsRequest
-	ListRechargeConfigsResponse = tgbot.ListRechargeConfigsResponse
-	MenuLocation                = tgbot.MenuLocation
-	PushCategory                = tgbot.PushCategory
-	PushContent                 = tgbot.PushContent
-	PushbotInfo                 = tgbot.PushbotInfo
-	RechargeConfig              = tgbot.RechargeConfig
-	SonMenuData                 = tgbot.SonMenuData
-	TitleDetail                 = tgbot.TitleDetail
-	UpdateBotStatusRequest      = tgbot.UpdateBotStatusRequest
-	UpdatePushConfigRequest     = tgbot.UpdatePushConfigRequest
-	UpdatePushConfigResponse    = tgbot.UpdatePushConfigResponse
-	UpdateTokenRequest          = tgbot.UpdateTokenRequest
+	AddBotRequest                     = tgbot.AddBotRequest
+	AddOrUpdateMenuRequest            = tgbot.AddOrUpdateMenuRequest
+	AddRechargeConfigRequest          = tgbot.AddRechargeConfigRequest
+	BaseResponse                      = tgbot.BaseResponse
+	BotCallbackRequest                = tgbot.BotCallbackRequest
+	BotToken                          = tgbot.BotToken
+	CheckAddBotRequest                = tgbot.CheckAddBotRequest
+	CheckAddBotResponse               = tgbot.CheckAddBotResponse
+	ContentDetail                     = tgbot.ContentDetail
+	DeleteBotRequest                  = tgbot.DeleteBotRequest
+	DeleteMenuRequest                 = tgbot.DeleteMenuRequest
+	DeleteRechargeConfigRequest       = tgbot.DeleteRechargeConfigRequest
+	GetBotDetailRequest               = tgbot.GetBotDetailRequest
+	GetBotDetailResponse              = tgbot.GetBotDetailResponse
+	GetBotListInfo                    = tgbot.GetBotListInfo
+	GetBotListRequest                 = tgbot.GetBotListRequest
+	GetBotListResponse                = tgbot.GetBotListResponse
+	GetBotNameRequest                 = tgbot.GetBotNameRequest
+	GetBotNameResponse                = tgbot.GetBotNameResponse
+	GetBotTokensRequest               = tgbot.GetBotTokensRequest
+	GetMainMenuRequest                = tgbot.GetMainMenuRequest
+	GetMainMenuResponse               = tgbot.GetMainMenuResponse
+	GetSonMenuRequest                 = tgbot.GetSonMenuRequest
+	GetSonMenuResponse                = tgbot.GetSonMenuResponse
+	ListPushBotContentsRequest        = tgbot.ListPushBotContentsRequest
+	ListPushBotContentsResponse       = tgbot.ListPushBotContentsResponse
+	ListRechargeConfigsRequest        = tgbot.ListRechargeConfigsRequest
+	ListRechargeConfigsResponse       = tgbot.ListRechargeConfigsResponse
+	MenuLocation                      = tgbot.MenuLocation
+	PushCategory                      = tgbot.PushCategory
+	PushContent                       = tgbot.PushContent
+	PushbotInfo                       = tgbot.PushbotInfo
+	RechargeConfig                    = tgbot.RechargeConfig
+	SonMenuData                       = tgbot.SonMenuData
+	TitleDetail                       = tgbot.TitleDetail
+	UpdateBotStatusRequest            = tgbot.UpdateBotStatusRequest
+	UpdatePushConfigRequest           = tgbot.UpdatePushConfigRequest
+	UpdatePushConfigResponse          = tgbot.UpdatePushConfigResponse
+	UpdateRechargeConfigStatusRequest = tgbot.UpdateRechargeConfigStatusRequest
+	UpdateTokenRequest                = tgbot.UpdateTokenRequest
 
 	TgBot interface {
 		// 创建或更新Bot Token
@@ -89,6 +90,8 @@ type (
 		AddRechargeConfig(ctx context.Context, in *AddRechargeConfigRequest, opts ...grpc.CallOption) (*BaseResponse, error)
 		// 删除充值配置
 		DeleteRechargeConfig(ctx context.Context, in *DeleteRechargeConfigRequest, opts ...grpc.CallOption) (*BaseResponse, error)
+		// 更新充值配置状态: 1=正常 2=停用 3=删除
+		UpdateRechargeConfigStatus(ctx context.Context, in *UpdateRechargeConfigStatusRequest, opts ...grpc.CallOption) (*BaseResponse, error)
 		// 获取充值配置列表
 		ListRechargeConfigs(ctx context.Context, in *ListRechargeConfigsRequest, opts ...grpc.CallOption) (*ListRechargeConfigsResponse, error)
 	}
@@ -204,6 +207,12 @@ func (m *defaultTgBot) AddRechargeConfig(ctx context.Context, in *AddRechargeCon
 func (m *defaultTgBot) DeleteRechargeConfig(ctx context.Context, in *DeleteRechargeConfigRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
 	client := tgbot.NewTgBotClient(m.cli.Conn())
 	return client.DeleteRechargeConfig(ctx, in, opts...)
+}
+
+// 更新充值配置状态: 1=正常 2=停用 3=删除
+func (m *defaultTgBot) UpdateRechargeConfigStatus(ctx context.Context, in *UpdateRechargeConfigStatusRequest, opts ...grpc.CallOption) (*BaseResponse, error) {
+	client := tgbot.NewTgBotClient(m.cli.Conn())
+	return client.UpdateRechargeConfigStatus(ctx, in, opts...)
 }
 
 // 获取充值配置列表

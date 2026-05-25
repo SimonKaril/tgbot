@@ -130,25 +130,3 @@ CREATE TABLE `tg_bot_push_receivers`
     PRIMARY KEY (`id`),
     UNIQUE KEY `idx_receiver_tg_id` (`receiver_tg_id`)
 ) COMMENT '电报机器人推送接收者表';
---TG Bot 充值配置明细表
-CREATE TABLE IF NOT EXISTS `tg_bot_recharge_configs` (
-                                                         `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-                                                         `bot_id` bigint NOT NULL DEFAULT '0' COMMENT '关联的 tg_bot_tokens 表的 id',
-                                                         `company_id` bigint NOT NULL DEFAULT '0' COMMENT '公司 id',
-                                                         `wallet_type` varchar(16) NOT NULL DEFAULT '' COMMENT '钱包类型: CNY, USDT',
-    `channel_type` tinyint NOT NULL DEFAULT '1' COMMENT '通道类型: 1=自营通道 2=三方通道',
-    `deposit_config_id` bigint NOT NULL DEFAULT '0' COMMENT '对应充值配置ID(关联具体的支付配置表)',
-    `pay_mode` varchar(32) NOT NULL DEFAULT '' COMMENT '支付类型/模式',
-    `alias_name` varchar(126) NOT NULL DEFAULT '' COMMENT '前台别名(TG界面按钮显示的名称)',
-    `sort_order` int NOT NULL DEFAULT '0' COMMENT '排序: 数值越小越靠前',
-    `operator_id` bigint NOT NULL DEFAULT '0' COMMENT '最后操作者 id',
-    `created_at` bigint NOT NULL DEFAULT '0' COMMENT '创建时间',
-    `updated_at` bigint NOT NULL DEFAULT '0' COMMENT '更新时间',
-    `create_by` bigint NOT NULL DEFAULT '0' COMMENT '创建者',
-    `deleted_at` bigint NOT NULL DEFAULT '0' COMMENT '删除时间: 0=未删除',
-    PRIMARY KEY (`id`),
-    KEY `idx_bot_id` (`bot_id`),
-    KEY `idx_company_id` (`company_id`),
-    KEY `idx_wallet_type` (`wallet_type`),
-    KEY `idx_deleted_at` (`deleted_at`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='TG Bot 充值配置明细表';
