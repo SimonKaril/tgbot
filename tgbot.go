@@ -4,6 +4,7 @@ import (
 	"context"
 	"flag"
 
+	"git.168tzi.com/cash/common/logx/logwriter"
 	"git.168tzi.com/cash/common/rpc/interceptor/rpcserver"
 	"git.168tzi.com/cash/tgbot/internal/config"
 	"git.168tzi.com/cash/tgbot/internal/server"
@@ -33,6 +34,8 @@ func main() {
 
 	ctx := svc.NewServiceContext(c)
 	c.MustSetUp()
+
+	logx.SetWriter(logwriter.NewDefaultWriter(c.Log, c.Name))
 
 	workers := workflows.Init(ctx)
 	for _, w := range workers {
