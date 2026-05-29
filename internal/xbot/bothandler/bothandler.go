@@ -267,7 +267,6 @@ func getCompanyDomain(ctx context.Context, b *bot.Bot, update *base.TgUpdateStru
 		logx.WithContext(ctx).Errorf("getCompanyDomain oneClickLogin error: %+v Account(%s), CompanyId(%d)", err, account, companyId)
 		return nil, err
 	}
-	logx.WithContext(ctx).Errorf("getCompanyDomain apiResp(%+v)", apiResp)
 
 	if apiResp.Token == "" {
 		logx.WithContext(ctx).Errorf("getCompanyDomain oneClickLogin token is nil, Account(%s), CompanyId(%d)", account, companyId)
